@@ -3,7 +3,7 @@
 // nuit), note, qui l'a proposé, qui l'a choisi, et les actions : Mon choix,
 // Discuter (commentaires), Voir l'annonce.
 
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Animated, { FadeInDown, LinearTransition, ZoomIn } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -33,6 +33,8 @@ interface LodgingOptionCardProps {
   me: string;
   onPick: () => void;
   onDiscuss: () => void;
+  /** Ouvre la fiche complète */
+  onOpen: () => void;
   onOpenListing: () => void;
 }
 
@@ -50,21 +52,23 @@ export function LodgingOptionCard(p: LodgingOptionCardProps) {
       layout={LinearTransition}
       style={[styles.card, p.isChosen && styles.cardChosen, p.someoneElseChosen && styles.cardFaded]}
     >
-      <OptionPhotos
-        photos={photos}
-        emptyIcon="bed-outline"
-        ribbon={p.isChosen ? { icon: o.booked_at ? 'checkmark-done' : 'trophy', label: o.booked_at ? 'Réservé' : 'Choix du groupe' } : null}
-        priceLabel={o.price_per_person !== null ? `${formatEuros(o.price_per_person)}/pers.` : null}
-      />
+      <Pressable onPress={p.onOpen} accessibilityRole="button" accessibilityLabel={`Voir ${o.title}`}>
+        <OptionPhotos
+          photos={photos}
+          emptyIcon="bed-outline"
+          ribbon={p.isChosen ? { icon: o.booked_at ? 'checkmark-done' : 'trophy', label: o.booked_at ? 'Réservé' : 'Choix du groupe' } : null}
+          priceLabel={o.price_per_person !== null ? `${formatEuros(o.price_per_person)}/pers.` : null}
+        />
+      </Pressable>
 
       {/* Infos */}
       <View style={styles.body}>
-        <View style={styles.titleRow}>
+        <Pressable style={styles.titleRow} onPress={p.onOpen}>
           <Text style={styles.title} numberOfLines={2}>{o.title}</Text>
           {o.google_rating ? (
             <View style={styles.rating}><Ionicons name="star" size={12} color={Colors.accent} /><Text style={styles.ratingText}>{String(o.google_rating).replace('.', ',')}</Text></View>
           ) : null}
-        </View>
+        </Pressable>
         {total !== null && (
           <View style={styles.totalRow}>
             <Text style={styles.totalAmount}>{formatEuros(total)}</Text>

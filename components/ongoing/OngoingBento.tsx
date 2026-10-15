@@ -63,7 +63,7 @@ export function OngoingBento({ tripId, ongoing: o, region, onMapPress, available
   const openFocus = () => {
     if (focus && o.focusTicket) openDoc(o.focusTicket.id);
     else if (focus) openActivity(focus.id);
-    else if (idea) router.push({ pathname: '/trip/[id]/envies', params: { id: tripId, wish: idea.id } });
+    else if (idea) router.push({ pathname: '/trip/[id]/option', params: { id: tripId, wish: idea.id } });
     else router.push({ pathname: '/trip/[id]/help', params: { id: tripId, tab: 'activities' } });
   };
 

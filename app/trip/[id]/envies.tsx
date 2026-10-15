@@ -431,6 +431,7 @@ function DetailSheet({
     }
     setBooking(true);
     const { data, error } = await markWishBooked({
+      kind: isLodging ? 'lodging' : 'activity',
       wishId: wish.id,
       tripId: wish.trip_id,
       title: wish.title,
@@ -1092,6 +1093,22 @@ export default function EnviesScreen() {
     () => detailId ? (wishes.find(w => w.id === detailId) ?? null) : null,
     [wishes, detailId]
   );
+  /* Logements et activités (lieux) ont leur propre fiche ; la feuille reste pour les inspirations */
+  const openOption = useCallback((wishId: string) => {
+    router.push({ pathname: '/trip/[id]/option', params: { id: tripId ?? '', wish: wishId } });
+  }, [tripId]);
+  const openDetail = useCallback((w: Wish) => {
+    if (w.type === 'place') openOption(w.id);
+    else setDetailId(w.id);
+  }, [openOption]);
+  // Lien direct vers un lieu (?wish=…) : on ouvre sa fiche une seule fois
+  const redirected = useRef<string | null>(null);
+  useEffect(() => {
+    if (!detailWish || detailWish.type !== 'place' || redirected.current === detailWish.id) return;
+    redirected.current = detailWish.id;
+    openOption(detailWish.id);
+  }, [detailWish, openOption]);
+  const sheetWish = detailWish?.type === 'place' ? null : detailWish;
 
   /* ── Fetch Supabase ── */
   const fetchWishes = useCallback(async () => {
@@ -1257,10 +1274,15 @@ export default function EnviesScreen() {
     return st ? { checkin: st.start_date, checkout: st.end_date, guests: Math.max(1, members.length) } : null;
   }, [stops, members.length]);
   const handleRowStatus = useCallback((w: Wish, kind: ValidatedStatusKind) => {
-    if (kind === 'book' && w.link_url) { openLodgingListing(w.link_url, w.trip_id, 'wish_lodging', stayFor(w.stop_id ?? null)); return; }
+    if (kind === 'book' && w.link_url) {
+      const stay = stayFor(w.stop_id ?? null);
+      if (w.category === 'hotel') openLodgingListing(w.link_url, w.trip_id, 'wish_lodging', stay);
+      else openActivityListing(w.link_url, w.trip_id, 'wish_activity', stay ? { from: stay.checkin, to: stay.checkout } : null);
+      return;
+    }
     if (kind === 'plan') { planWish(w.id); return; }
-    setDetailId(w.id);
-  }, [planWish, stayFor]);
+    openDetail(w);
+  }, [planWish, stayFor, openDetail]);
 
 
   /* ── À voter / Toutes : inspirations (vidéos, liens) et lieux ── */
@@ -1301,7 +1323,7 @@ export default function EnviesScreen() {
       members={members}
       currentUserId={currentUserId}
       onVote={vote => handleVote(w.id, vote)}
-      onPress={() => setDetailId(w.id)}
+      onPress={() => openDetail(w)}
     />
   );
 
@@ -1404,7 +1426,7 @@ export default function EnviesScreen() {
                       subtitle={wishTag(w, null)}
                       imageUri={w.image_url ?? w.cover_url ?? null}
                       status={status}
-                      onPress={() => setDetailId(w.id)}
+                      onPress={() => openDetail(w)}
                       onStatusPress={() => handleRowStatus(w, status.kind)}
                     />
                   );
@@ -1524,7 +1546,7 @@ export default function EnviesScreen() {
 
       {/* ── Modals ── */}
       <DetailSheet
-        wish={detailWish} currentUserId={currentUserId}
+        wish={sheetWish} currentUserId={currentUserId}
         isAuthor={detailWish?.added_by === currentUserId}
         onVote={handleVote} onUpdate={handleUpdate}
         onArchive={handleArchive} onDelete={handleDelete}

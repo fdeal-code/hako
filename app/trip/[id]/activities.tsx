@@ -42,7 +42,10 @@ export default function ActivitiesScreen() {
   }) : [];
 
   const propose = () => router.push({ pathname: '/trip/[id]/activity-new', params: stop ? { id: tripId, stop: stop.id } : { id: tripId } });
-  const openWish = (wishId: string) => router.push({ pathname: '/trip/[id]/envies', params: { id: tripId, wish: wishId } });
+  const openWish = (wishId: string, comments = false) => router.push({
+    pathname: '/trip/[id]/option',
+    params: comments ? { id: tripId, wish: wishId, focus: 'comments' } : { id: tripId, wish: wishId },
+  });
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
@@ -99,7 +102,8 @@ export default function ActivitiesScreen() {
               busy={a.busyId === o.id}
               me={a.me}
               onVote={vote => { void a.vote(o, vote); }}
-              onDiscuss={() => openWish(o.id)}
+              onDiscuss={() => openWish(o.id, true)}
+              onOpen={() => openWish(o.id)}
               onOpenListing={() => {
                 if (o.link_url) openActivityListing(o.link_url, tripId, 'activity_board', oStop ? { from: oStop.start_date, to: oStop.end_date } : null);
               }}

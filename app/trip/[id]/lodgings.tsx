@@ -44,7 +44,10 @@ export default function LodgingsScreen() {
   }) : [];
 
   const propose = () => router.push({ pathname: '/trip/[id]/lodging-new', params: stop ? { id: tripId, stop: stop.id } : { id: tripId } });
-  const openWish = (wishId: string) => router.push({ pathname: '/trip/[id]/envies', params: { id: tripId, wish: wishId } });
+  const openWish = (wishId: string, comments = false) => router.push({
+    pathname: '/trip/[id]/option',
+    params: comments ? { id: tripId, wish: wishId, focus: 'comments' } : { id: tripId, wish: wishId },
+  });
   const chosen = board?.candidates.find(c => c.id === board.chosenId) ?? null;
 
   return (
@@ -115,7 +118,8 @@ export default function LodgingsScreen() {
             busy={b.busyId === o.id}
             me={b.me}
             onPick={() => { void b.pick(o); }}
-            onDiscuss={() => openWish(o.id)}
+            onDiscuss={() => openWish(o.id, true)}
+            onOpen={() => openWish(o.id)}
             onOpenListing={() => {
               if (o.link_url && stop) openLodgingListing(o.link_url, tripId, 'lodging_board', { checkin: stop.start_date, checkout: stop.end_date, guests: b.memberCount });
             }}

@@ -1,7 +1,9 @@
 // HAKO — « J'ai réservé » : une réservation met à jour trois écrans d'un coup
 //  1. l'envie est marquée réservée (qui, quand, combien) ;
-//  2. un item « Check-in » est ajouté au planning, le 1er jour de l'étape ;
-//  3. une dépense « Hébergement » est créée et partagée entre tous les membres.
+//  2. logement : un item « Check-in » est ajouté au planning, le 1er jour de
+//     l'étape (une activité, elle, se place au planning à son jour) ;
+//  3. une dépense (« Logement » ou « Activité ») est créée et partagée entre
+//     tous les membres.
 // Pattern service : ServiceResult<T> (voir tripService.ts).
 
 import { supabase } from '@/services/supabase';
@@ -9,10 +11,11 @@ import { serviceError, ServiceResult } from '@/services/tripService';
 
 const CHECK_IN_START = '15:00';
 const CHECK_IN_END = '16:00';
-const EXPENSE_CATEGORY = 'accommodation';
+
 const CENTS = 100;
 
 export interface MarkBookedInput {
+  kind: 'lodging' | 'activity';
   wishId: string;
   tripId: string;
   title: string;
@@ -38,9 +41,10 @@ export async function markWishBooked(input: MarkBookedInput): Promise<ServiceRes
 
   // 2. Planning — sauf si l'envie y est déjà
   let planned = false;
-  const { data: existing } = await supabase
-    .from('planning_items').select('id').eq('wish_id', input.wishId).limit(1);
-  if (!existing || existing.length === 0) {
+  const { data: existing } = input.kind === 'lodging'
+    ? await supabase.from('planning_items').select('id').eq('wish_id', input.wishId).limit(1)
+    : { data: null };
+  if (input.kind === 'lodging' && (!existing || existing.length === 0)) {
     const { error } = await supabase.from('planning_items').insert({
       trip_id: input.tripId,
       wish_id: input.wishId,
@@ -65,7 +69,7 @@ export async function markWishBooked(input: MarkBookedInput): Promise<ServiceRes
         paid_by: input.userId,
         title: input.title,
         amount: input.amount,
-        category: EXPENSE_CATEGORY,
+        category: input.kind === 'lodging' ? 'accommodation' : 'activity',
         date: input.today,
         split_type: 'equal',
         ...(input.stopId ? { stop_id: input.stopId } : {}),

@@ -59,3 +59,12 @@ export interface ActivityOption extends LodgingOption {
   duration_minutes: number | null;
   category: string | null;
 }
+
+// ─── Fiche d'un logement ou d'une activité (page app/trip/[id]/option.tsx) ──
+export interface WishOptionDetail extends ActivityOption {
+  trip_id: string;
+  type: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  booked_amount: number | null;
+}

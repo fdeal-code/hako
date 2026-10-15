@@ -3,7 +3,7 @@
 // personne, durée, note, qui est partant, et les actions : Partant, Bof,
 // Discuter (commentaires), Billets.
 
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Animated, { FadeInDown, LinearTransition, ZoomIn } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -36,6 +36,8 @@ interface ActivityOptionCardProps {
   me: string;
   onVote: (vote: ActivityVote) => void;
   onDiscuss: () => void;
+  /** Ouvre la fiche complète */
+  onOpen: () => void;
   onOpenListing: () => void;
 }
 
@@ -54,20 +56,22 @@ export function ActivityOptionCard(p: ActivityOptionCardProps) {
       layout={LinearTransition}
       style={[styles.card, done && styles.cardDone]}
     >
-      <OptionPhotos
-        photos={photos}
-        emptyIcon="ticket-outline"
-        ribbon={done ? { icon: o.booked_at ? 'checkmark-done' : 'trophy', label: o.booked_at ? 'Réservé' : 'Validée par le groupe' } : null}
-        priceLabel={o.price_per_person !== null ? (o.price_per_person === 0 ? 'Gratuit' : `${formatPrice(o.price_per_person)}/pers.`) : null}
-      />
+      <Pressable onPress={p.onOpen} accessibilityRole="button" accessibilityLabel={`Voir ${o.title}`}>
+        <OptionPhotos
+          photos={photos}
+          emptyIcon="ticket-outline"
+          ribbon={done ? { icon: o.booked_at ? 'checkmark-done' : 'trophy', label: o.booked_at ? 'Réservé' : 'Validée par le groupe' } : null}
+          priceLabel={o.price_per_person !== null ? (o.price_per_person === 0 ? 'Gratuit' : `${formatPrice(o.price_per_person)}/pers.`) : null}
+        />
+      </Pressable>
 
       <View style={styles.body}>
-        <View style={styles.titleRow}>
+        <Pressable style={styles.titleRow} onPress={p.onOpen}>
           <Text style={styles.title} numberOfLines={2}>{o.title}</Text>
           {o.google_rating ? (
             <View style={styles.rating}><Ionicons name="star" size={12} color={Colors.accent} /><Text style={styles.ratingText}>{String(o.google_rating).replace('.', ',')}</Text></View>
           ) : null}
-        </View>
+        </Pressable>
 
         {total !== null && (
           <View style={styles.totalRow}>

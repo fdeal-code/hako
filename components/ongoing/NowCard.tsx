@@ -47,7 +47,7 @@ export function NowCard({ tripId, ongoing: o }: { tripId: string; ongoing: Ongoi
   const open = () => {
     if (ticket) router.push({ pathname: '/trip/[id]/document/[docId]', params: { id: tripId, docId: ticket.id } });
     else if (focus) router.push({ pathname: '/trip/[id]/planning-detail', params: { id: tripId, itemId: focus.id } });
-    else if (idea) router.push({ pathname: '/trip/[id]/envies', params: { id: tripId, wish: idea.id } });
+    else if (idea) router.push({ pathname: '/trip/[id]/option', params: { id: tripId, wish: idea.id } });
     else router.push({ pathname: '/trip/[id]/help', params: { id: tripId, tab: 'activities' } });
   };
 
