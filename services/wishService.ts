@@ -223,10 +223,28 @@ const LODGING_MAX_KM = 40; // plus loin que la ville de l'étape : ce n'est pas 
 
 export interface LodgingFound { place: FoundPlace; photos: string[] }
 
-export async function findLodgingByName(
+export function findLodgingByName(
   name: string,
   city: string,
   near: { lat: number | null; lng: number | null } | null,
+): Promise<LodgingFound | null> {
+  return findByName(name, city, near, 'lodging');
+}
+
+/** Activité retrouvée sur Google à partir de son nom (photos, note, adresse, position). */
+export function findActivityByName(
+  name: string,
+  city: string,
+  near: { lat: number | null; lng: number | null } | null,
+): Promise<LodgingFound | null> {
+  return findByName(name, city, near, null);
+}
+
+async function findByName(
+  name: string,
+  city: string,
+  near: { lat: number | null; lng: number | null } | null,
+  onlyType: string | null,
 ): Promise<LodgingFound | null> {
   const query = `${name} ${city}`.trim();
   if (!GOOGLE_API_KEY || name.trim().length < MIN_QUERY_LENGTH) return null;
@@ -235,7 +253,7 @@ export async function findLodgingByName(
   try {
     const found = await fetch(`${PLACES_URL}/findplacefromtext/json?${params.toString()}`);
     const search = (await found.json()) as { status?: string; candidates?: PlaceResult[] };
-    const candidate = search.status === STATUS_OK ? search.candidates?.find(c => (c.types ?? []).includes('lodging')) : undefined;
+    const candidate = search.status === STATUS_OK ? search.candidates?.find(c => !onlyType || (c.types ?? []).includes(onlyType)) : undefined;
     if (!candidate?.place_id) return null;
     const loc = candidate.geometry?.location;
     if (loc && near?.lat != null && near.lng != null && distanceKm(near.lat, near.lng, loc.lat, loc.lng) > LODGING_MAX_KM) return null;

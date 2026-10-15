@@ -1,6 +1,7 @@
 // HAKO — Fiche d'une activité (page app/trip/[id]/planning-detail.tsx)
 
 import { MapTicket } from '@/types/tripMap';
+import { LodgingOption } from '@/types/lodging';
 
 export interface ActivityLink { url: string; title?: string; thumbnail?: string }
 
@@ -49,4 +50,12 @@ export interface ActivityDetail {
   members: ActivityMember[];
   stop: { id: string; position: number; place_name: string } | null;
   dayDocs: MapTicket[];
+}
+
+// ─── Activités à comparer (page app/trip/[id]/activities.tsx) ───────────────
+// Les envies « lieu » (hors logements) rattachées à une étape ; chacun dit
+// s'il est partant, la majorité valide.
+export interface ActivityOption extends LodgingOption {
+  duration_minutes: number | null;
+  category: string | null;
 }

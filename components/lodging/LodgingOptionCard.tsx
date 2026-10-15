@@ -3,23 +3,21 @@
 // nuit), note, qui l'a proposé, qui l'a choisi, et les actions : Mon choix,
 // Discuter (commentaires), Voir l'annonce.
 
-import { useState } from 'react';
-import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Animated, { FadeInDown, LinearTransition, ZoomIn } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 
 import { Colors, Motion, Radii, Shadows, Spacing, Typography } from '@/constants/theme';
 import { AnimatedPressable } from '@/components/ui/AnimatedPressable';
 import { MemberAvatar } from '@/components/ui/MemberAvatar';
+import { OptionPhotos } from '@/components/options/OptionPhotos';
 import { LodgingMember, LodgingOption } from '@/types/lodging';
 import { formatEuros } from '@/utils/dashboardSummary';
 import { perPersonPerNight, stayTotal } from '@/utils/lodgingDecision';
 import { LODGING_SITE_LABEL, lodgingSite } from '@/utils/lodgingLinks';
 
-const PHOTO_HEIGHT = 190;
 const AVATAR = 26;
 const AVATAR_OVERLAP = -8;
-const GUTTER = Spacing.md2 * 2;
 
 interface LodgingOptionCardProps {
   option: LodgingOption;
@@ -39,9 +37,6 @@ interface LodgingOptionCardProps {
 }
 
 export function LodgingOptionCard(p: LodgingOptionCardProps) {
-  const { width } = useWindowDimensions();
-  const cardWidth = width - GUTTER;
-  const [photoIndex, setPhotoIndex] = useState(0);
   const o = p.option;
   const photos = (o.photos && o.photos.length > 0 ? o.photos : o.image_url ? [o.image_url] : []);
   const site = o.link_url ? lodgingSite(o.link_url) : 'other';
@@ -55,37 +50,12 @@ export function LodgingOptionCard(p: LodgingOptionCardProps) {
       layout={LinearTransition}
       style={[styles.card, p.isChosen && styles.cardChosen, p.someoneElseChosen && styles.cardFaded]}
     >
-      {/* Photos */}
-      <View style={styles.photoWrap}>
-        {photos.length > 0 ? (
-          <ScrollView
-            horizontal
-            pagingEnabled
-            showsHorizontalScrollIndicator={false}
-            onMomentumScrollEnd={e => setPhotoIndex(Math.round(e.nativeEvent.contentOffset.x / cardWidth))}
-          >
-            {photos.map(uri => <Image key={uri} source={{ uri }} style={[styles.photo, { width: cardWidth }]} resizeMode="cover" />)}
-          </ScrollView>
-        ) : (
-          <View style={[styles.photo, styles.photoEmpty, { width: cardWidth }]}><Ionicons name="bed-outline" size={36} color={Colors.textOnDark} /></View>
-        )}
-        <View style={styles.photoTop}>
-          {p.isChosen && (
-            <View style={styles.ribbon}>
-              <Ionicons name={o.booked_at ? 'checkmark-done' : 'trophy'} size={13} color={Colors.white} />
-              <Text style={styles.ribbonText}>{o.booked_at ? 'Réservé' : 'Choix du groupe'}</Text>
-            </View>
-          )}
-          {o.price_per_person !== null && (
-            <View style={styles.price}><Text style={styles.priceText}>{formatEuros(o.price_per_person)}/pers.</Text></View>
-          )}
-        </View>
-        {photos.length > 1 && (
-          <View style={styles.dots}>
-            {photos.map((uri, i) => <View key={uri} style={[styles.dot, i === photoIndex && styles.dotOn]} />)}
-          </View>
-        )}
-      </View>
+      <OptionPhotos
+        photos={photos}
+        emptyIcon="bed-outline"
+        ribbon={p.isChosen ? { icon: o.booked_at ? 'checkmark-done' : 'trophy', label: o.booked_at ? 'Réservé' : 'Choix du groupe' } : null}
+        priceLabel={o.price_per_person !== null ? `${formatEuros(o.price_per_person)}/pers.` : null}
+      />
 
       {/* Infos */}
       <View style={styles.body}>
@@ -159,17 +129,6 @@ const styles = StyleSheet.create({
   card: { borderRadius: Radii.pill, backgroundColor: Colors.surface, overflow: 'hidden', ...Shadows.card },
   cardChosen: { borderWidth: 2, borderColor: Colors.accent },
   cardFaded: { opacity: 0.6 },
-  photoWrap: { height: PHOTO_HEIGHT, backgroundColor: Colors.line },
-  photo: { height: PHOTO_HEIGHT },
-  photoEmpty: { alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.primary },
-  photoTop: { position: 'absolute', top: Spacing.sm2, left: Spacing.sm2, right: Spacing.sm2, flexDirection: 'row', justifyContent: 'space-between' },
-  ribbon: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs, paddingHorizontal: Spacing.sm2, paddingVertical: Spacing.xs, borderRadius: Radii.full, backgroundColor: Colors.accent },
-  ribbonText: { ...Typography.chip, color: Colors.white },
-  price: { marginLeft: 'auto', paddingHorizontal: Spacing.sm2, paddingVertical: Spacing.xs, borderRadius: Radii.full, backgroundColor: Colors.background },
-  priceText: { ...Typography.chip, color: Colors.textPrimary },
-  dots: { position: 'absolute', bottom: Spacing.sm, alignSelf: 'center', flexDirection: 'row', gap: Spacing.xs },
-  dot: { width: Spacing.xs + 2, height: Spacing.xs + 2, borderRadius: Radii.full, backgroundColor: Colors.glassLight, opacity: 0.6 },
-  dotOn: { opacity: 1 },
   body: { padding: Spacing.md, gap: Spacing.sm },
   titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.sm },
   title: { flex: 1, ...Typography.cardTitle, color: Colors.textInk },

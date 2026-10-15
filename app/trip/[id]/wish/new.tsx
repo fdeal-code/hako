@@ -1,8 +1,9 @@
 // HAKO — Nouvelle envie (maquettes « Envie · Nouvelle envie » 711:2841
 // et « Envie · Aperçu TikTok » 711:2962). Page plein écran ouverte par le ➕
-// des Envies. Trois choix : une activité / un lieu (Google), un logement
-// (page dédiée, voté par étape), une vidéo TikTok / Reel. Le bouton « Coller »
-// reconnaît le lien copié et l'aiguille tout seul : annonce de logement →
+// des Envies. Trois choix : une activité (page dédiée, comme les logements),
+// un logement (page dédiée, voté par étape), une vidéo TikTok / Reel. Le
+// bouton « Coller » reconnaît le lien copié et l'aiguille tout seul :
+// activité (GetYourGuide, Viator…) → page activité, annonce de logement →
 // page logement, vidéo ou autre lien → aperçu + lieu trouvé + ambiances.
 // Pas de tâche d'orga ici : elles s'ajoutent depuis les Préparatifs.
 
@@ -22,6 +23,7 @@ import { PriceDurationFields } from '@/components/envies/PriceDurationFields';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNewWish } from '@/hooks/useNewWish';
 import { LINK_SOURCE_META } from '@/types/wishDraft';
+import { ACTIVITY_SITE_LABEL, activitySite, isActivityLink } from '@/utils/activityLinks';
 import { LODGING_SITE_LABEL, lodgingSite, pastedLinkKind } from '@/utils/lodgingLinks';
 import { detectLinkSource, extractUrl, formatStopRange } from '@/utils/wishLinks';
 
@@ -29,6 +31,10 @@ import { detectLinkSource, extractUrl, formatStopRange } from '@/utils/wishLinks
 /** « Lien Booking », « Vidéo TikTok »… pour le bouton Coller (iOS ne dit pas ce qui est copié). */
 function clipboardLabel(url: string | null): string {
   if (!url) return 'Un lien';
+  if (isActivityLink(url)) {
+    const site = activitySite(url);
+    return site !== 'other' ? `Activité ${ACTIVITY_SITE_LABEL[site]}` : 'Lien d’activité';
+  }
   const kind = pastedLinkKind(url);
   if (kind === 'lodging') {
     const site = lodgingSite(url);
@@ -59,11 +65,15 @@ export default function NewWishScreen() {
   const linkRef = useRef<TextInput>(null);
   const [videoHint, setVideoHint] = useState(false);
 
-  /** Aiguille un lien : annonce de logement → page logement, le reste → aperçu. */
+  /** Aiguille un lien : activité → page activité, annonce de logement → page logement, le reste → aperçu. */
   const openLink = w.openLink;
   const handleLink = useCallback((raw: string) => {
     const url = extractUrl(raw) ?? raw.trim();
     if (!url) return;
+    if (isActivityLink(url)) {
+      router.replace({ pathname: '/trip/[id]/activity-new', params: { id: tripId, link: url } });
+      return;
+    }
     if (pastedLinkKind(url) === 'lodging') {
       router.replace({ pathname: '/trip/[id]/lodging-new', params: { id: tripId, link: url } });
       return;
@@ -74,7 +84,7 @@ export default function NewWishScreen() {
   const paste = async () => {
     const url = await w.readClipboardLink();
     if (url) handleLink(url);
-    else Alert.alert('Rien à coller', 'Copie d’abord un lien (TikTok, Reel, annonce Booking ou Airbnb, Google Maps…) puis reviens ici.');
+    else Alert.alert('Rien à coller', 'Copie d’abord un lien (TikTok, Reel, GetYourGuide, Booking, Airbnb, Google Maps…) puis reviens ici.');
   };
 
   // Lien déjà collé sur la page « Ajouter » → aiguillé direct
@@ -131,8 +141,8 @@ export default function NewWishScreen() {
                   <KindTile
                     icon="ticket-outline"
                     title="Activité"
-                    subtitle="Resto, visite, plage…"
-                    onPress={() => w.goTo('place')}
+                    subtitle="GetYourGuide, visite…"
+                    onPress={() => router.replace({ pathname: '/trip/[id]/activity-new', params: { id: tripId } })}
                   />
                   <KindTile
                     icon="bed-outline"
@@ -160,6 +170,12 @@ export default function NewWishScreen() {
                 <Text style={styles.hint}>Dans TikTok ou Insta : « Partager » puis « Copier le lien », reviens et touche « Coller ».</Text>
               )}
 
+              <OptionRow
+                icon="location-outline"
+                title="Un lieu"
+                subtitle="Resto, bar, plage… via Google Maps"
+                onPress={() => w.goTo('place')}
+              />
               <OptionRow
                 icon="sparkles-outline"
                 title="Pas d’idée ?"

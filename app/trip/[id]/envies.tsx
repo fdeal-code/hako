@@ -38,11 +38,12 @@ import { tripEvents } from '@/utils/events';
 import { buildWishVoteReminderUrl } from '@/utils/shareLinks';
 import { useTripStops } from '@/hooks/useTripStops';
 import { useWishFilters } from '@/hooks/useWishFilters';
-import { openLodgingListing, openPartner } from '@/services/partnerService';
+import { openActivityListing, openLodgingListing, openPartner } from '@/services/partnerService';
 import { useLodgingGaps } from '@/hooks/useLodgingGaps';
 import { LODGING_SITE_LABEL, lodgingSite, Stay } from '@/utils/lodgingLinks';
 import { formatEuros } from '@/utils/dashboardSummary';
 import { stayTotal, stopLodging } from '@/utils/lodgingDecision';
+import { ACTIVITY_SITE_LABEL, activitySite, isActivityLink } from '@/utils/activityLinks';
 import { ticketLinks } from '@/utils/affiliateLinks';
 import { track } from '@/services/telemetryService';
 import { PrepPill } from '@/components/preparation/PrepParts';
@@ -542,6 +543,22 @@ function DetailSheet({
             {needsTickets && (
               <View style={dv.section}>
                 <Text style={dv.sectionLabel}>BESOIN DE BILLETS ?</Text>
+                {/* L'activité proposée (GetYourGuide, Viator…) : ouverte aux dates de l'étape */}
+                {wish.link_url && isActivityLink(wish.link_url) && (
+                  <TouchableOpacity
+                    style={dv.ticketRow}
+                    onPress={() => { if (wish.link_url) openActivityListing(wish.link_url, wish.trip_id, 'wish_activity', stay ? { from: stay.checkin, to: stay.checkout } : null); }}
+                    activeOpacity={0.85}
+                    accessibilityRole="link"
+                  >
+                    <View style={dv.ticketIcon}><Ionicons name="ticket-outline" size={18} color={Colors.textInk} /></View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={dv.ticketName}>Voir l’activité et réserver</Text>
+                      <Text style={dv.ticketTagline}>{ACTIVITY_SITE_LABEL[activitySite(wish.link_url)]}</Text>
+                    </View>
+                    <Ionicons name="open-outline" size={16} color={Colors.textMuted} />
+                  </TouchableOpacity>
+                )}
                 {ticketLinks(wish.title, cityName, null).map(link => (
                   <TouchableOpacity
                     key={link.id}
@@ -1458,15 +1475,33 @@ export default function EnviesScreen() {
                   </ScrollView>
                 </View>
               )}
-              {places.length > 0 && (
-                <View style={sc.group}>
-                  <View style={sc.groupHeader}>
-                    <Text style={sc.groupTitle}>LIEUX</Text>
-                    <Text style={sc.groupCount}>{places.length}</Text>
-                  </View>
-                  {places.map(w => renderVoteCard(w))}
+              <View style={sc.group}>
+                <View style={sc.groupHeader}>
+                  <Text style={sc.groupTitle}>ACTIVITÉS & LIEUX</Text>
+                  <TouchableOpacity
+                    onPress={() => router.push({ pathname: places.length > 0 ? '/trip/[id]/activities' : '/trip/[id]/activity-new', params: { id: tripId ?? '' } })}
+                    hitSlop={10}
+                    accessibilityRole="button"
+                  >
+                    <Text style={sc.groupAction}>{places.length > 0 ? `Comparer (${places.length})` : '+ Proposer'}</Text>
+                  </TouchableOpacity>
                 </View>
-              )}
+                {places.map(w => renderVoteCard(w))}
+                {places.length === 0 && (
+                  <TouchableOpacity
+                    style={sc.lodgingPrompt}
+                    onPress={() => router.push({ pathname: '/trip/[id]/activity-new', params: { id: tripId ?? '' } })}
+                    activeOpacity={0.85}
+                  >
+                    <View style={sc.lodgingIcon}><Ionicons name="ticket-outline" size={18} color={Colors.accent} /></View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={sc.lodgingTitle}>On fait quoi sur place ?</Text>
+                      <Text style={sc.lodgingSub}>Propose une activité GetYourGuide, Viator… chacun dit s’il est partant.</Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color={Colors.textMuted} />
+                  </TouchableOpacity>
+                )}
+              </View>
             </>
           )}
         </ScrollView>

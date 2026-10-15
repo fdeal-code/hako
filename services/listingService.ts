@@ -1,4 +1,4 @@
-// HAKO — Service Annonces de logement : lecture du lien ou d'une capture
+// HAKO — Service Annonces (logements, activités) : lecture du lien ou d'une capture
 // (fonction serveur parse-listing). Rien n'est écrit en base.
 // Pattern service : ServiceResult<T> (voir tripService.ts).
 
@@ -16,6 +16,8 @@ export interface ListingPreview {
   address: string | null;
   rating: number | null;
   priceTotal: number | null;
+  /** Prix par personne lu sur une capture d'activité */
+  pricePerPerson?: number | null;
   currency: string | null;
 }
 
@@ -43,11 +45,13 @@ export async function readListingUrl(tripId: string, url: string): Promise<Servi
   return { data: { blocked: !!data?.blocked, unsupported: !!data?.unsupported, listing: data?.listing ?? null }, error: null };
 }
 
-export async function readListingScreenshot(tripId: string, uri: string, mimeType: string, nights: number): Promise<ServiceResult<ListingPreview | null>> {
+export async function readListingScreenshot(
+  tripId: string, uri: string, mimeType: string, nights: number, kind: 'lodging' | 'activity' = 'lodging',
+): Promise<ServiceResult<ListingPreview | null>> {
   let base64: string;
   try { base64 = await new File(uri).base64(); } catch { return serviceError('Impossible de lire cette image.'); }
   const { data, error } = await supabase.functions.invoke<ListingRead>(FN_PARSE_LISTING, {
-    body: { trip_id: tripId, image: { base64, media_type: mimeType }, nights },
+    body: { trip_id: tripId, image: { base64, media_type: mimeType }, nights, kind },
   });
   if (error) return serviceError(await functionError(error));
   return { data: data?.listing ?? null, error: null };

@@ -41,7 +41,7 @@ export async function getLodgingBoard(tripId: string): Promise<ServiceResult<{ o
 }
 
 /** Recalcule le statut (À voter / En débat / Validée) des logements touchés. */
-async function refreshStatuses(wishIds: readonly string[], memberCount: number): Promise<void> {
+export async function refreshStatuses(wishIds: readonly string[], memberCount: number): Promise<void> {
   if (wishIds.length === 0) return;
   const { data } = await supabase.from('wishes').select('id, status, booked_at, wish_votes(vote)').in('id', wishIds);
   const rows = (data ?? []) as { id: string; status: string; booked_at: string | null; wish_votes: { vote: WishVoteValue }[] | null }[];

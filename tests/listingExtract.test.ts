@@ -55,3 +55,25 @@ describe('extractListing', () => {
     assert.equal(d.priceTotal, null);
   });
 });
+
+describe('activités', () => {
+  test('plateformes d’activités autorisées', () => {
+    assert.equal(isAllowedListingUrl('https://www.getyourguide.fr/lisbonne-l42/sintra-t25017/'), true);
+    assert.equal(isAllowedListingUrl('https://www.civitatis.com/fr/lisbonne/excursion-sintra/'), true);
+    assert.equal(isAllowedListingUrl('https://www.tiqets.com/fr/x-p1/'), true);
+    assert.equal(isAllowedListingUrl('https://getyourguide.evil.com/'), false);
+  });
+
+  test('JSON-LD TouristTrip : nom, photo et prix par personne', () => {
+    const html = `<html><head>
+      <script type="application/ld+json">{"@context":"https://schema.org","@type":"TouristTrip","name":"Excursion à Sintra et Cascais",
+      "image":["https://cdn.example.com/sintra.jpg"],"offers":{"@type":"Offer","price":"49.00","priceCurrency":"EUR"},
+      "aggregateRating":{"ratingValue":"4.7"}}</script></head></html>`;
+    const r = extractListing(html, 'https://www.civitatis.com/fr/lisbonne/excursion-sintra/');
+    assert.equal(r.name, 'Excursion à Sintra et Cascais');
+    assert.deepEqual(r.photos, ['https://cdn.example.com/sintra.jpg']);
+    assert.equal(r.priceTotal, 49);
+    assert.equal(r.currency, 'EUR');
+    assert.equal(r.rating, 4.7);
+  });
+});

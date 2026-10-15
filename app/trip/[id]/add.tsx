@@ -98,8 +98,8 @@ export default function AddToTripScreen() {
                 key="activity"
                 icon="ticket-outline"
                 title="Une activité"
-                subtitle="Idées & événements"
-                onPress={() => go({ pathname: '/trip/[id]/help', params: { id: tripId, tab: 'activities' } })}
+                subtitle="Proposer, comparer, voter"
+                onPress={() => go({ pathname: '/trip/[id]/activities', params: { id: tripId } })}
               />,
               <ShortcutTile
                 key="expense"

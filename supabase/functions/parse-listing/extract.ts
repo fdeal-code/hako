@@ -1,4 +1,4 @@
-// HAKO — Lecture d'une page d'annonce de logement (fonctions pures)
+// HAKO — Lecture d'une page d'annonce de logement ou d'activité (fonctions pures)
 // Nom, photos, adresse, note et prix quand la page les publie : balises
 // Open Graph (aperçus de partage), données structurées schema.org (JSON-LD)
 // et photos des CDN des plateformes. Aucun import : testable avec node --test.
@@ -13,10 +13,15 @@ export interface ListingData {
 }
 
 const MAX_PHOTOS = 8;
-const LODGING_TYPES = ['Hotel', 'LodgingBusiness', 'Hostel', 'Motel', 'Resort', 'BedAndBreakfast', 'Accommodation', 'VacationRental', 'House', 'Apartment', 'Product', 'Place'];
+const LODGING_TYPES = ['Hotel', 'LodgingBusiness', 'Hostel', 'Motel', 'Resort', 'BedAndBreakfast', 'Accommodation', 'VacationRental', 'House', 'Apartment', 'Product', 'Place',
+  // Activités (GetYourGuide, Civitatis, Tiqets…)
+  'TouristTrip', 'TouristAttraction'];
 
 // Seules ces plateformes sont lues (pas de requête serveur vers n'importe quelle adresse)
-const ALLOWED_HOSTS = ['booking.com', 'hostelworld.com', 'airbnb.fr', 'airbnb.com', 'airbnb.co.uk', 'airbnb.es', 'airbnb.it', 'airbnb.de', 'hotels.com', 'expedia.fr', 'expedia.com', 'agoda.com', 'vrbo.com', 'abritel.fr'];
+const ALLOWED_HOSTS = ['booking.com', 'hostelworld.com', 'airbnb.fr', 'airbnb.com', 'airbnb.co.uk', 'airbnb.es', 'airbnb.it', 'airbnb.de', 'hotels.com', 'expedia.fr', 'expedia.com', 'agoda.com', 'vrbo.com', 'abritel.fr',
+  // Activités
+  'getyourguide.com', 'getyourguide.fr', 'getyourguide.de', 'getyourguide.es', 'getyourguide.it', 'getyourguide.co.uk',
+  'viator.com', 'civitatis.com', 'tiqets.com', 'klook.com', 'musement.com', 'headout.com'];
 
 export function isAllowedListingUrl(raw: string): boolean {
   let u: URL;

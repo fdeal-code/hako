@@ -60,7 +60,7 @@ export function PasteCard({ detected, onPaste }: {
       </View>
       <View style={styles.rowText}>
         <Text style={styles.bannerTitle} numberOfLines={1}>{detected ? `${detected} copié` : 'Coller un lien'}</Text>
-        <Text style={styles.bannerSub} numberOfLines={2}>Vidéo, logement, lieu… Hako reconnaît tout seul</Text>
+        <Text style={styles.bannerSub} numberOfLines={2}>Vidéo, activité, logement… Hako reconnaît tout seul</Text>
       </View>
       <View style={styles.pasteBtn}><Text style={styles.pasteText}>Coller</Text></View>
     </AnimatedPressable>
