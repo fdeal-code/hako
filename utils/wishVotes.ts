@@ -27,13 +27,37 @@ export function computeWishStatus(
   return 'debate';
 }
 
-/** Envies encore ouvertes au vote (À voter, En débat) où `userId` n'a pas voté. */
+/**
+ * Ce qui attend le vote de `userId` :
+ *  - chaque envie encore ouverte (À voter, En débat) où il n'a pas voté ;
+ *  - pour les logements (un seul par étape), chaque étape sans logement
+ *    choisi ni réservé où il n'a pas encore désigné son préféré.
+ */
 export function countUnvoted(
-  wishes: readonly { status: string; wish_votes: readonly { user_id: string }[] | null }[],
+  wishes: readonly {
+    status: string;
+    wish_votes: readonly { user_id: string }[] | null;
+    category?: string | null;
+    stop_id?: string | null;
+    booked_at?: string | null;
+  }[],
   userId: string,
 ): number {
-  return wishes.filter(w =>
-    (w.status === 'pending' || w.status === 'debate')
-    && !(w.wish_votes ?? []).some(v => v.user_id === userId),
-  ).length;
+  const voted = (w: { wish_votes: readonly { user_id: string }[] | null }) => (w.wish_votes ?? []).some(v => v.user_id === userId);
+  const open = (w: { status: string }) => w.status === 'pending' || w.status === 'debate';
+
+  const others = wishes.filter(w => w.category !== 'hotel' && open(w) && !voted(w)).length;
+
+  const byStop = new Map<string, typeof wishes[number][]>();
+  for (const w of wishes) {
+    if (w.category !== 'hotel' || w.status === 'archived') continue;
+    const key = w.stop_id ?? 'none';
+    byStop.set(key, [...(byStop.get(key) ?? []), w]);
+  }
+  let stops = 0;
+  for (const list of byStop.values()) {
+    const decided = list.some(w => w.status === 'validated' || !!w.booked_at);
+    if (!decided && !list.some(voted)) stops += 1;
+  }
+  return others + stops;
 }

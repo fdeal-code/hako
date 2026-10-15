@@ -198,7 +198,7 @@ export default function PreparationScreen() {
                 hint={item.key === 'lodging' && gaps.length > 0 ? `Manque : ${gaps.map(g => g.place_name).join(', ')}` : undefined}
                 action={item.key === 'lodging' && firstGap ? {
                   label: 'Trouver',
-                  onPress: () => router.push({ pathname: '/trip/[id]/help', params: { id: tripId, tab: 'lodging', stop: firstGap.id } }),
+                  onPress: () => router.push({ pathname: '/trip/[id]/lodgings', params: { id: tripId, stop: firstGap.id } }),
                 } : undefined}
               />
             ))}

@@ -25,7 +25,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/services/supabase';
 import { BACK_ICON, NavButton, floatingNavBottom, floatingNavSpace } from '@/components/ui/NavButton';
 import { FilterButton } from '@/components/ui/FilterButton';
-import { computeWishStatus, majorityThreshold } from '@/utils/wishVotes';
+import { computeWishStatus, countUnvoted, majorityThreshold } from '@/utils/wishVotes';
 import { VoteCard, VoteCardMember } from '@/components/envies/VoteCard';
 import { ValidatedRow, ValidatedStatusKind } from '@/components/envies/ValidatedRow';
 import { HelpShortcut } from '@/components/ui/HelpShortcut';
@@ -38,9 +38,10 @@ import { tripEvents } from '@/utils/events';
 import { buildWishVoteReminderUrl } from '@/utils/shareLinks';
 import { useTripStops } from '@/hooks/useTripStops';
 import { useWishFilters } from '@/hooks/useWishFilters';
-import { openPartner } from '@/services/partnerService';
+import { openLodgingListing, openPartner } from '@/services/partnerService';
 import { useLodgingGaps } from '@/hooks/useLodgingGaps';
-import { LODGING_SITE_LABEL, lodgingSite, withLodgingAffiliate } from '@/utils/lodgingLinks';
+import { LODGING_SITE_LABEL, lodgingSite } from '@/utils/lodgingLinks';
+import { stopLodging } from '@/utils/lodgingDecision';
 import { ticketLinks } from '@/utils/affiliateLinks';
 import { track } from '@/services/telemetryService';
 import { PrepPill } from '@/components/preparation/PrepParts';
@@ -130,17 +131,9 @@ const CATEGORY_LABEL: Record<Category, string> = {
   restaurant: 'Resto', monument: 'Monument', cafe: 'Café', hotel: 'Logement', activity: 'Activité',
   photo: 'Spot photo', photo_spot: 'Spot photo', bar: 'Bar', other: 'Lieu',
 };
-/** Ouvre une annonce de logement avec l'identifiant affilié de Hako (Booking, Hostelworld). */
-function openLodgingListing(url: string, tripId: string) {
-  const withAid = withLodgingAffiliate(url, {
-    bookingAid: process.env.EXPO_PUBLIC_BOOKING_AID ?? null,
-    hostelworld: process.env.EXPO_PUBLIC_HOSTELWORLD_AFFILIATE ?? null,
-  });
-  openPartner(withAid, lodgingSite(url), 'wish_lodging', tripId);
-}
-
 const NO_TICKET_CATEGORIES: readonly string[] = ['hotel', 'restaurant', 'cafe', 'bar']; // pas de billets à proposer
 const TICKET_ICON = 36;
+const LODGING_THUMB = 52;
 const GALLERY_W = 160;
 const GALLERY_H = 110;
 const INSPIRATION_WIDTH_RATIO = 0.72; // la carte suivante dépasse : on comprend qu'on peut glisser
@@ -992,6 +985,18 @@ function DetailSheet({
               <Ionicons name="checkmark" size={22} color={Colors.textInverted} />
               <Text style={dv.ctaText}>J’ai réservé</Text>
             </TouchableOpacity>
+          ) : isLodging && !isValidated ? (
+            <TouchableOpacity
+              style={[dv.cta, dv.ctaAccent]}
+              onPress={() => {
+                onClose();
+                router.push({ pathname: '/trip/[id]/lodgings', params: wish.stop_id ? { id: wish.trip_id, stop: wish.stop_id } : { id: wish.trip_id } });
+              }}
+              activeOpacity={0.85}
+            >
+              <Ionicons name="git-compare-outline" size={22} color={Colors.textInverted} />
+              <Text style={dv.ctaText}>Comparer et choisir</Text>
+            </TouchableOpacity>
           ) : isValidated ? (
             <TouchableOpacity
               style={[dv.cta, isBooked ? dv.ctaDark : dv.ctaAccent]}
@@ -1137,14 +1142,10 @@ export default function EnviesScreen() {
   }, [wishes, statusFilter, stopFilter, filters]);
 
 
-  /* ── Unvoted count (excluding orga) ── */
-  const unvotedCount = useMemo(() =>
-    wishes.filter(w =>
-      w.status !== 'archived' &&
-      w.type !== 'orga' &&
-      !w.wish_votes.some(v => v.user_id === currentUserId)
-    ).length,
-    [wishes, currentUserId]
+  /* ── À toi de voter : envies ouvertes + étapes où tu n'as pas choisi de logement ── */
+  const unvotedCount = useMemo(
+    () => countUnvoted(wishes.filter(w => w.type !== 'orga'), currentUserId),
+    [wishes, currentUserId],
   );
 
   /* ── Vote ── */
@@ -1234,7 +1235,17 @@ export default function EnviesScreen() {
 
 
   /* ── À voter / Toutes : inspirations (vidéos, liens) et lieux ── */
-  const lodgings = useMemo(() => filtered.filter(w => w.category === 'hotel'), [filtered]);
+  // Logements : résumé par étape (le choix se fait sur la page Logements)
+  const lodgingStops = useMemo(() => {
+    const all = wishes.filter(w => w.category === 'hotel' && w.status !== 'archived');
+    return stops
+      .map(st => ({ stop: st, board: stopLodging(all.filter(w => w.stop_id === st.id).map(w => ({ ...w, booked_at: w.booked_at ?? null, stop_id: w.stop_id ?? null })), currentUserId, Math.max(1, members.length)) }))
+      .filter(x => x.board.candidates.length > 0);
+  }, [wishes, stops, currentUserId, members.length]);
+  const openLodgings = (stopId?: string) => router.push({
+    pathname: '/trip/[id]/lodgings',
+    params: stopId ? { id: tripId ?? '', stop: stopId } : { id: tripId ?? '' },
+  });
   const inspirations = useMemo(() => filtered.filter(w => w.type !== 'place' && w.category !== 'hotel'), [filtered]);
   const places = useMemo(() => filtered.filter(w => w.type === 'place' && w.category !== 'hotel'), [filtered]);
   // Étape sans logement et sans aucune proposition : on invite à en proposer un
@@ -1375,7 +1386,7 @@ export default function EnviesScreen() {
             /* À voter / Toutes : deux sections — les inspirations (vidéos) en
                slider horizontal, puis les lieux en cartes de vote */
             <>
-              {(lodgings.length > 0 || lodgingToPropose) && (
+              {(lodgingStops.length > 0 || lodgingToPropose) && (
                 <View style={sc.group}>
                   <View style={sc.groupHeader}>
                     <Text style={sc.groupTitle}>LOGEMENTS</Text>
@@ -1383,6 +1394,28 @@ export default function EnviesScreen() {
                       <Text style={sc.groupAction}>+ Proposer</Text>
                     </TouchableOpacity>
                   </View>
+                  {lodgingStops.map(({ stop: st, board }) => {
+                    const chosen = board.candidates.find(c => c.id === board.chosenId);
+                    const mine = board.candidates.find(c => c.id === board.myPickId);
+                    const n = board.candidates.length;
+                    const cover = (board.candidates[0]?.photos?.[0] ?? board.candidates[0]?.image_url) || null;
+                    const line = board.status === 'booked' ? `Réservé : ${chosen?.title ?? ''}`
+                      : board.status === 'chosen' ? `Choisi : ${chosen?.title ?? ''}`
+                        : mine ? `${n} option${n > 1 ? 's' : ''} · ton choix : ${mine.title}`
+                          : `${n} option${n > 1 ? 's' : ''} · à toi de choisir`;
+                    return (
+                      <TouchableOpacity key={st.id} style={sc.lodgingRow} onPress={() => openLodgings(st.id)} activeOpacity={0.85}>
+                        {cover
+                          ? <Image source={{ uri: cover }} style={sc.lodgingThumb} />
+                          : <View style={[sc.lodgingThumb, sc.lodgingThumbEmpty]}><Ionicons name="bed-outline" size={18} color={Colors.textOnDark} /></View>}
+                        <View style={{ flex: 1 }}>
+                          <Text style={sc.lodgingTitle}>{st.place_name}</Text>
+                          <Text style={[sc.lodgingSub, board.status === 'debate' && !mine && sc.lodgingSubTodo]} numberOfLines={1}>{line}</Text>
+                        </View>
+                        <Ionicons name="chevron-forward" size={18} color={Colors.textMuted} />
+                      </TouchableOpacity>
+                    );
+                  })}
                   {lodgingToPropose && (
                     <TouchableOpacity style={sc.lodgingPrompt} onPress={() => proposeLodging(lodgingToPropose.id)} activeOpacity={0.85}>
                       <View style={sc.lodgingIcon}><Ionicons name="bed-outline" size={18} color={Colors.accent} /></View>
@@ -1393,7 +1426,6 @@ export default function EnviesScreen() {
                       <Ionicons name="chevron-forward" size={18} color={Colors.textMuted} />
                     </TouchableOpacity>
                   )}
-                  {lodgings.map(w => renderVoteCard(w))}
                 </View>
               )}
               {inspirations.length > 0 && (
@@ -1497,6 +1529,13 @@ const sc = StyleSheet.create({
   lodgingIcon:   { width: TICKET_ICON, height: TICKET_ICON, borderRadius: Radii.full, backgroundColor: Colors.background, alignItems: 'center', justifyContent: 'center' },
   lodgingTitle:  { ...Typography.rowTitle, color: Colors.textInk },
   lodgingSub:    { ...Typography.bodySmall, color: Colors.textMuted },
+  lodgingSubTodo: { color: Colors.accent, fontWeight: '600' },
+  lodgingRow: {
+    flexDirection: 'row', alignItems: 'center', gap: Spacing.sm2, padding: Spacing.sm2,
+    borderRadius: Radii.lg, backgroundColor: Colors.surface, ...Shadows.card,
+  },
+  lodgingThumb:  { width: LODGING_THUMB, height: LODGING_THUMB, borderRadius: Radii.sm, backgroundColor: Colors.line },
+  lodgingThumbEmpty: { alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.primary },
   chip:          { paddingHorizontal: 14, paddingVertical: 9, borderRadius: Radii.full, backgroundColor: '#F0F0F0' },
   chipActive:    { backgroundColor: Colors.primary },
   chipText:      { fontSize: 13, fontWeight: '600', color: Colors.textPrimary },

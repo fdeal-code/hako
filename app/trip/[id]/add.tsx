@@ -91,8 +91,8 @@ export default function AddToTripScreen() {
                 key="lodging"
                 icon="bed-outline"
                 title="Un logement"
-                subtitle="Hôtels & apparts à vos dates"
-                onPress={() => go({ pathname: '/trip/[id]/help', params: { id: tripId, tab: 'lodging' } })}
+                subtitle="Proposer, comparer, choisir"
+                onPress={() => go({ pathname: '/trip/[id]/lodgings', params: { id: tripId } })}
               />,
               <ShortcutTile
                 key="activity"

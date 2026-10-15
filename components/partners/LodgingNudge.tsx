@@ -1,6 +1,6 @@
 // HAKO — Bandeau « Pas encore de logement à Kyoto » (affiliation au bon moment)
-// Affiché seulement quand une étape n'a aucun logement ; ouvre « On t'aide »
-// directement sur cette étape (ville, dates et voyageurs déjà remplis).
+// Affiché seulement quand une étape n'a aucun logement ; ouvre la page
+// Logements sur cette étape (recherches pré-remplies, propositions, vote).
 
 import { StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -24,7 +24,7 @@ interface LodgingNudgeProps {
 }
 
 export function LodgingNudge({ tripId, stop }: LodgingNudgeProps) {
-  const open = () => router.push({ pathname: '/trip/[id]/help', params: { id: tripId, tab: 'lodging', stop: stop.id } });
+  const open = () => router.push({ pathname: '/trip/[id]/lodgings', params: { id: tripId, stop: stop.id } });
   return (
     <Animated.View entering={FadeIn.duration(Motion.enter)}>
       <AnimatedPressable style={styles.card} onPress={open} accessibilityRole="button" accessibilityLabel={`Voir les logements à ${stop.place_name}`}>

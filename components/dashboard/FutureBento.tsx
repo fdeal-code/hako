@@ -171,10 +171,10 @@ export function FutureBento({
           height={tileHeight}
           stopCount={stops.length}
           lodgingGapCity={lodgingGap?.place_name ?? null}
-          onOpen={tab => router.push({
-            pathname: '/trip/[id]/help',
-            params: tab === 'lodging' && lodgingGap ? { id: tripId, tab, stop: lodgingGap.id } : { id: tripId, tab },
-          })}
+          onOpen={tab => (tab === 'lodging'
+            // Logements : proposer, comparer et choisir ensemble (page Logements)
+            ? router.push({ pathname: '/trip/[id]/lodgings', params: lodgingGap ? { id: tripId, stop: lodgingGap.id } : { id: tripId } })
+            : router.push({ pathname: '/trip/[id]/help', params: { id: tripId, tab } }))}
         />
         <GlassCard
           flex={1}

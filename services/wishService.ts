@@ -206,12 +206,12 @@ export async function getWishFacets(tripId: string): Promise<ServiceResult<WishF
 export async function countWishesToVote(tripId: string, userId: string): Promise<ServiceResult<number>> {
   const { data, error } = await supabase
     .from('wishes')
-    .select('status, wish_votes(user_id)')
+    .select('status, category, stop_id, booked_at, wish_votes(user_id)')
     .eq('trip_id', tripId)
-    .in('status', ['pending', 'debate'])
+    .neq('status', 'archived')
     .or('type.is.null,type.neq.orga'); // sans les tâches d'orga
   if (error) return serviceError(error.message);
-  return { data: countUnvoted((data ?? []) as { status: string; wish_votes: { user_id: string }[] | null }[], userId), error: null };
+  return { data: countUnvoted((data ?? []) as Parameters<typeof countUnvoted>[0], userId), error: null };
 }
 
 // ─── Logement retrouvé sur Google (photos, note, adresse, position) ─────────
