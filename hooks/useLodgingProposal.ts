@@ -18,7 +18,7 @@ import { createWish, findLodgingByName } from '@/services/wishService';
 import { FoundPlace } from '@/types/wishDraft';
 import { partnerLinks } from '@/utils/affiliateLinks';
 import { parseAmount } from '@/utils/expenseForm';
-import { LODGING_SITE_LABEL, lodgingNameFromUrl, lodgingSite } from '@/utils/lodgingLinks';
+import { LODGING_SITE_LABEL, lodgingNameFromUrl, lodgingSite, withStayDates } from '@/utils/lodgingLinks';
 import { lodgingPerNight } from '@/utils/tripBudget';
 import { nightsBetween } from '@/utils/tripStops';
 import { extractUrl } from '@/utils/wishLinks';
@@ -84,7 +84,9 @@ export function useLodgingProposal(tripId: string, initialStopId: string | null)
     lastRead.current = url;
     setReading(true);
     setBlocked(false);
-    const { data } = await readListingUrl(tripId, url);
+    // Annonce lue aux dates de l'étape : le prix trouvé est celui du séjour
+    const target = stop ? withStayDates(url, { checkin: stop.start_date, checkout: stop.end_date, guests: travelers }) : url;
+    const { data } = await readListingUrl(tripId, target);
     if (lastRead.current !== url) return; // un autre lien a été collé entre-temps
     setReading(false);
     const guessed = lodgingNameFromUrl(url);
@@ -104,7 +106,7 @@ export function useLodgingProposal(tripId: string, initialStopId: string | null)
       setTotalTextRaw(String(listing.priceTotal).replace('.', ','));
       setCurrency(listing.currency);
     }
-  }, [tripId, nameTouched, priceTouched, findOnGoogle]);
+  }, [tripId, nameTouched, priceTouched, findOnGoogle, stop, travelers]);
 
   /** Lien collé ou tapé : nom deviné depuis l'adresse, puis lecture de l'annonce. */
   const setLink = useCallback((value: string) => {
@@ -159,7 +161,8 @@ export function useLodgingProposal(tripId: string, initialStopId: string | null)
       kind: 'place',
       title: name,
       description: [site && site !== 'other' ? `Annonce ${LODGING_SITE_LABEL[site]}` : null, address].filter(Boolean).join(' · ') || null,
-      linkUrl: url,
+      // Le lien garde les dates et voyageurs de l'étape : il s'ouvre au bon prix
+      linkUrl: withStayDates(url, { checkin: stop.start_date, checkout: stop.end_date, guests: travelers }),
       imageUrl: null,
       place, // position sur la carte, note et adresse quand le logement a été retrouvé
       category: 'hotel',
@@ -173,9 +176,11 @@ export function useLodgingProposal(tripId: string, initialStopId: string | null)
     if (error !== null) return error;
     tripEvents.emit();
     return null;
-  }, [session?.user?.id, stop, url, tripId, name, site, address, perPerson, photos, place]);
+  }, [session?.user?.id, stop, url, tripId, name, site, address, perPerson, photos, place, travelers]);
 
   return {
+    // ready : étape et voyageurs connus (un lien reçu en paramètre est lu à ces dates)
+    ready: !!stop && !!overview,
     stops, gaps, stop, setStopId, travelers, nights, searches,
     clipboard, paste, link, setLink, url, site,
     name, setName: (v: string) => { setNameTouched(true); setName(v); },

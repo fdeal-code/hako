@@ -12,7 +12,8 @@ import { Colors, Motion, Radii, Shadows, Spacing, Typography } from '@/constants
 import { AnimatedPressable } from '@/components/ui/AnimatedPressable';
 import { MemberAvatar } from '@/components/ui/MemberAvatar';
 import { LodgingMember, LodgingOption } from '@/types/lodging';
-import { perPersonPerNight } from '@/utils/lodgingDecision';
+import { formatEuros } from '@/utils/dashboardSummary';
+import { perPersonPerNight, stayTotal } from '@/utils/lodgingDecision';
 import { LODGING_SITE_LABEL, lodgingSite } from '@/utils/lodgingLinks';
 
 const PHOTO_HEIGHT = 190;
@@ -45,6 +46,7 @@ export function LodgingOptionCard(p: LodgingOptionCardProps) {
   const photos = (o.photos && o.photos.length > 0 ? o.photos : o.image_url ? [o.image_url] : []);
   const site = o.link_url ? lodgingSite(o.link_url) : 'other';
   const night = perPersonPerNight(o.price_per_person, p.nights);
+  const total = stayTotal(o.price_per_person, p.memberCount);
   const proposerName = p.proposer ? (p.proposer.id === p.me ? 'toi' : p.proposer.nickname) : 'un membre';
 
   return (
@@ -75,7 +77,7 @@ export function LodgingOptionCard(p: LodgingOptionCardProps) {
             </View>
           )}
           {o.price_per_person !== null && (
-            <View style={styles.price}><Text style={styles.priceText}>{Math.round(o.price_per_person)} €/pers.</Text></View>
+            <View style={styles.price}><Text style={styles.priceText}>{formatEuros(o.price_per_person)}/pers.</Text></View>
           )}
         </View>
         {photos.length > 1 && (
@@ -93,8 +95,16 @@ export function LodgingOptionCard(p: LodgingOptionCardProps) {
             <View style={styles.rating}><Ionicons name="star" size={12} color={Colors.accent} /><Text style={styles.ratingText}>{String(o.google_rating).replace('.', ',')}</Text></View>
           ) : null}
         </View>
+        {total !== null && (
+          <View style={styles.totalRow}>
+            <Text style={styles.totalAmount}>{formatEuros(total)}</Text>
+            <Text style={styles.totalHint}>
+              {[`au total pour ${p.memberCount} pers.`, p.nights > 0 ? `${p.nights} nuit${p.nights > 1 ? 's' : ''}` : null, night !== null ? `≈ ${night} €/pers./nuit` : null].filter(Boolean).join(' · ')}
+            </Text>
+          </View>
+        )}
         <Text style={styles.meta} numberOfLines={1}>
-          {[site !== 'other' ? LODGING_SITE_LABEL[site] : null, night !== null ? `≈ ${night} €/pers./nuit` : null, `proposé par ${proposerName}`].filter(Boolean).join(' · ')}
+          {[site !== 'other' ? LODGING_SITE_LABEL[site] : null, `proposé par ${proposerName}`].filter(Boolean).join(' · ')}
         </Text>
 
         {/* Qui l'a choisi */}
@@ -166,6 +176,9 @@ const styles = StyleSheet.create({
   rating: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   ratingText: { ...Typography.chip, color: Colors.textInk },
   meta: { ...Typography.bodySmall, color: Colors.textMuted },
+  totalRow: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: Spacing.sm },
+  totalAmount: { ...Typography.displayValue, color: Colors.textPrimary },
+  totalHint: { ...Typography.bodySmall, color: Colors.textSecondary, flexShrink: 1 },
   pickRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   avatars: { flexDirection: 'row' },
   overlap: { marginLeft: AVATAR_OVERLAP },

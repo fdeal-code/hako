@@ -55,3 +55,13 @@ export function perPersonPerNight(pricePerPerson: number | null, nights: number)
   if (pricePerPerson === null || nights <= 0) return null;
   return Math.round(pricePerPerson / nights);
 }
+
+/**
+ * Prix complet du séjour pour tout le groupe. Le prix est enregistré par
+ * personne (total ÷ voyageurs à l'ajout) : on le remultiplie par le nombre
+ * de membres.
+ */
+export function stayTotal(pricePerPerson: number | null, members: number): number | null {
+  if (pricePerPerson === null || members <= 0) return null;
+  return Math.round(pricePerPerson * members);
+}

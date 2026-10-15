@@ -12,7 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Radii, Shadows, Spacing, Typography } from '@/constants/theme';
-import { BackBar, CreateTripHeader, SectionLabel, StepTitle, createCardStyles } from '@/components/createTrip/CreateTripChrome';
+import { BackBar, CreateTripHeader, SectionLabel, StepTitle, createCardStyles, stepActionsSpace } from '@/components/createTrip/CreateTripChrome';
 import { MemberAvatar } from '@/components/ui/MemberAvatar';
 import { EmailIssue, useTripInvite } from '@/hooks/useTripInvite';
 import { InvitationStatus } from '@/services/invitationService';
@@ -48,7 +48,7 @@ export default function InviteScreen() {
     <KeyboardAvoidingView style={[styles.root, { paddingTop: insets.top }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <CreateTripHeader title="Inviter des amis" />
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: Spacing.xl }]}
+        contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >

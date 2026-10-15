@@ -11,7 +11,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Radii, Shadows, Spacing, Typography } from '@/constants/theme';
-import { CreateTripHeader, SectionLabel, StepActions, StepTitle } from '@/components/createTrip/CreateTripChrome';
+import { CreateTripHeader, SectionLabel, StepActions, StepTitle, stepActionsSpace } from '@/components/createTrip/CreateTripChrome';
 import { useWishFilters } from '@/hooks/useWishFilters';
 import { getWishFacets, WishFacet } from '@/services/wishService';
 import { WISH_VIBES, WishCategory, WishKind } from '@/types/wishDraft';
@@ -73,7 +73,7 @@ export default function WishFiltersScreen() {
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <CreateTripHeader title="Filtres" />
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} showsVerticalScrollIndicator={false}>
         <View style={styles.titleRow}>
           <View style={styles.flex}><StepTitle title="On cherche quoi ?" /></View>
           {active > 0 && (

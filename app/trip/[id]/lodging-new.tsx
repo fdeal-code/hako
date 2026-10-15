@@ -5,15 +5,16 @@
 // le prix lu sur une capture quand le site bloque la lecture (Booking).
 // Le logement devient une envie que le groupe vote.
 // Paramètre stop : l'étape concernée (ex. depuis « Pas encore de logement »).
+// Paramètre link : annonce déjà collée sur « Nouvelle envie » → lue directement.
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Radii, Spacing, Typography } from '@/constants/theme';
-import { CreateTripHeader, SectionLabel, StepActions, StepTitle, createCardStyles } from '@/components/createTrip/CreateTripChrome';
+import { CreateTripHeader, SectionLabel, StepActions, StepTitle, createCardStyles, stepActionsSpace } from '@/components/createTrip/CreateTripChrome';
 import { ClipboardBanner } from '@/components/envies/NewWishParts';
 import { FilterButton } from '@/components/ui/FilterButton';
 import { useLodgingProposal } from '@/hooks/useLodgingProposal';
@@ -32,11 +33,20 @@ function shortDay(day: string): string {
 }
 
 export default function LodgingProposalScreen() {
-  const { id, stop: stopParam } = useLocalSearchParams<{ id: string; stop?: string }>();
+  const { id, stop: stopParam, link: linkParam } = useLocalSearchParams<{ id: string; stop?: string; link?: string }>();
   const tripId = id ?? '';
   const insets = useSafeAreaInsets();
   const l = useLodgingProposal(tripId, stopParam ?? null);
   const [error, setError] = useState<string | null>(null);
+
+  // Lien collé sur « Nouvelle envie » : lu dès que l'étape et le groupe sont connus
+  const { ready, setLink } = l;
+  const linkUsed = useRef(false);
+  useEffect(() => {
+    if (!linkParam || !ready || linkUsed.current) return;
+    linkUsed.current = true;
+    setLink(linkParam);
+  }, [linkParam, ready, setLink]);
 
   const findPhotos = async () => {
     setError(null);
@@ -60,7 +70,7 @@ export default function LodgingProposalScreen() {
   return (
     <KeyboardAvoidingView style={[styles.root, { paddingTop: insets.top }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <CreateTripHeader title="Proposer un logement" />
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <StepTitle title="Où dort-on ?" subtitle="Trouve une annonce, colle son lien ici : le groupe vote comme pour une envie." />
 
         {/* Étape du voyage */}
@@ -79,13 +89,13 @@ export default function LodgingProposalScreen() {
 
         {/* 1. Chercher */}
         <View>
-          <SectionLabel>1. Cherche une annonce</SectionLabel>
+          <SectionLabel>{l.url ? 'Le séjour' : '1. Cherche une annonce'}</SectionLabel>
           {l.stop && (
             <Text style={styles.stopInfo}>
               {l.stop.place_name} · du {shortDay(l.stop.start_date)} au {shortDay(l.stop.end_date)} · {l.nights} nuit{l.nights > 1 ? 's' : ''} · {l.travelers} voyageur{l.travelers > 1 ? 's' : ''}
             </Text>
           )}
-          <View style={styles.searches}>
+          {!l.url && <View style={styles.searches}>
             {l.searches.map(link => (
               <TouchableOpacity
                 key={link.id}
@@ -102,8 +112,8 @@ export default function LodgingProposalScreen() {
                 <Ionicons name="open-outline" size={18} color={Colors.textMuted} />
               </TouchableOpacity>
             ))}
-          </View>
-          <Text style={styles.hint}>Sur l’annonce qui te plaît, touche « Partager » puis « Copier le lien », et reviens ici.</Text>
+          </View>}
+          {!l.url && <Text style={styles.hint}>Sur l’annonce qui te plaît, touche « Partager » puis « Copier le lien », et reviens ici.</Text>}
         </View>
 
         {/* 2. Coller l'annonce */}

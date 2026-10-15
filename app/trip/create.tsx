@@ -12,12 +12,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from '
 
 import { Colors, Spacing, Typography } from '@/constants/theme';
 import { useCreateTripForm } from '@/hooks/useCreateTripForm';
-import {
-  CreateTripHeader,
-  ProgressSegments,
-  StepActions,
-  StepTitle,
-} from '@/components/createTrip/CreateTripChrome';
+import { CreateTripHeader, ProgressSegments, StepActions, StepTitle, stepActionsSpace } from '@/components/createTrip/CreateTripChrome';
 import { NightsSplit } from '@/components/createTrip/NightsSplit';
 import { StyleBudgetStep } from '@/components/createTrip/StyleBudgetStep';
 import { DatesStep } from '@/components/createTrip/steps/DatesStep';
@@ -33,7 +28,6 @@ const STEP_NAME_COVER = 5;
 const STEP_STYLE = 6;
 const TOTAL_SLIDES = 6;
 const SLIDE_DURATION_MS = 340;
-const ACTIONS_SPACE = 140; // place réservée à la barre ⟵ / Continuer
 
 export default function CreateTripScreen() {
   const insets = useSafeAreaInsets();
@@ -93,7 +87,7 @@ export default function CreateTripScreen() {
     <ScrollView
       key={key}
       style={{ width }}
-      contentContainerStyle={[styles.slide, { paddingBottom: ACTIONS_SPACE + insets.bottom }]}
+      contentContainerStyle={[styles.slide, { paddingBottom: stepActionsSpace(insets.bottom) }]}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
     >

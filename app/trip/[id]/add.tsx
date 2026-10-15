@@ -11,7 +11,7 @@ import Animated, { FadeInDown, ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Motion, Spacing, Typography } from '@/constants/theme';
-import { BackBar, CreateTripHeader } from '@/components/createTrip/CreateTripChrome';
+import { BackBar, CreateTripHeader, stepActionsSpace } from '@/components/createTrip/CreateTripChrome';
 import { ClipboardBanner, OptionRow, SectionTitle } from '@/components/envies/NewWishParts';
 import { HeroShortcut, ShortcutTile, TileGrid } from '@/components/trip/AddShortcuts';
 import { useClipboardLink } from '@/hooks/useClipboardLink';
@@ -43,7 +43,7 @@ export default function AddToTripScreen() {
       <CreateTripHeader title="Ajouter" />
 
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: Spacing.xl }]}
+        contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]}
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.titleBlock}>

@@ -21,20 +21,13 @@ import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Radii, Spacing, Typography } from '@/constants/theme';
-import {
-  CreateTripHeader,
-  SectionLabel,
-  StepActions,
-  StepTitle,
-  createCardStyles as card,
-} from '@/components/createTrip/CreateTripChrome';
+import { CreateTripHeader, SectionLabel, StepActions, StepTitle, createCardStyles as card, stepActionsSpace } from '@/components/createTrip/CreateTripChrome';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTripOverview } from '@/hooks/useTripOverview';
 import { LocalFile, uploadDocument } from '@/services/documentService';
 import { DOC_CATEGORIES, DocCategory, PRIVATE_BY_DEFAULT, TicketDetails, docCategoryMeta } from '@/types/documents';
 import { tripDays } from '@/utils/tripStops';
 
-const ACTIONS_SPACE = 140;
 const TILE_ICON = 40;
 const PREVIEW = 64;
 const WEEKDAYS = ['DIM', 'LUN', 'MAR', 'MER', 'JEU', 'VEN', 'SAM'];
@@ -139,7 +132,7 @@ export default function AddDocumentScreen() {
       <CreateTripHeader title="Nouveau document" />
 
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: ACTIONS_SPACE + insets.bottom }]}
+        contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >

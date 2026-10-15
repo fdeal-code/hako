@@ -117,6 +117,14 @@ export function StepActions({
   );
 }
 
+/**
+ * Espace à laisser sous le contenu des pages qui ont StepActions ou BackBar :
+ * la barre est posée par-dessus la page, le dernier élément doit finir au-dessus.
+ */
+export function stepActionsSpace(bottomInset: number): number {
+  return Math.max(bottomInset, Spacing.md) + ACTION_SIZE + Spacing.md + Spacing.xl;
+}
+
 // ─── Barre du bas avec seulement la flèche retour ────────────────────────────
 // Pages sans action principale (réglages, invitations…) : même place et même
 // bouton que la flèche de StepActions.

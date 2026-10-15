@@ -12,7 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 
 import { Colors, Spacing, Typography } from '@/constants/theme';
-import { BackBar, CreateTripHeader } from '@/components/createTrip/CreateTripChrome';
+import { BackBar, CreateTripHeader, stepActionsSpace } from '@/components/createTrip/CreateTripChrome';
 import { StyleBudgetStep } from '@/components/createTrip/StyleBudgetStep';
 import {
   CoverEditor, Divider, MemberRow, NameRow, SettingsGroup, SettingsRow, ShiftStepper,
@@ -106,7 +106,7 @@ export default function TripSettingsScreen() {
 
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
-          contentContainerStyle={[styles.content, { paddingBottom: Spacing.xl }]}
+          contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >

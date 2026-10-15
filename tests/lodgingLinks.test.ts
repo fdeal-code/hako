@@ -1,7 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { lodgingNameFromUrl, lodgingSite, withLodgingAffiliate } from '../utils/lodgingLinks.ts';
+import { isLodgingLink, lodgingNameFromUrl, lodgingSite, pastedLinkKind, withLodgingAffiliate, withStayDates } from '../utils/lodgingLinks.ts';
 
 describe('lodgingSite', () => {
   test('reconnaît les sites', () => {
@@ -43,4 +43,41 @@ describe('withLodgingAffiliate', () => {
     assert.equal(withLodgingAffiliate('https://www.booking.com/hotel/jp/x.html', {}), 'https://www.booking.com/hotel/jp/x.html');
     assert.equal(withLodgingAffiliate('https://www.airbnb.fr/rooms/1', { bookingAid: '1' }), 'https://www.airbnb.fr/rooms/1');
   });
+});
+
+describe('withStayDates', () => {
+  const stay = { checkin: '2026-11-06', checkout: '2026-11-09', guests: 4 };
+  test('Booking', () => {
+    const u = new URL(withStayDates('https://www.booking.com/hotel/jp/x.fr.html?aid=1', stay));
+    assert.equal(u.searchParams.get('checkin'), '2026-11-06');
+    assert.equal(u.searchParams.get('checkout'), '2026-11-09');
+    assert.equal(u.searchParams.get('group_adults'), '4');
+    assert.equal(u.searchParams.get('aid'), '1');
+  });
+  test('Hostelworld et Airbnb', () => {
+    assert.match(withStayDates('https://www.hostelworld.com/hostels/p/1/x/', stay), /from=2026-11-06&to=2026-11-09&guests=4/);
+    assert.match(withStayDates('https://www.airbnb.fr/rooms/1', stay), /check_in=2026-11-06&check_out=2026-11-09&adults=4/);
+  });
+  test('autre site : inchangé', () => {
+    assert.equal(withStayDates('https://example.com/h', stay), 'https://example.com/h');
+  });
+});
+
+describe('isLodgingLink', () => {
+  test('plateformes connues', () => {
+    assert.ok(isLodgingLink('https://www.booking.com/hotel/jp/x.html'));
+    assert.ok(isLodgingLink('https://fr.hotels.com/ho123'));
+    assert.ok(!isLodgingLink('https://vm.tiktok.com/abc'));
+  });
+});
+
+test('pastedLinkKind : reconnaît ce qui est collé', () => {
+  assert.equal(pastedLinkKind('https://www.booking.com/hotel/pt/casa.fr.html'), 'lodging');
+  assert.equal(pastedLinkKind('https://www.airbnb.fr/rooms/12345'), 'lodging');
+  assert.equal(pastedLinkKind('https://vm.tiktok.com/ZMabc/'), 'video');
+  assert.equal(pastedLinkKind('https://www.instagram.com/reel/Cxyz/'), 'video');
+  assert.equal(pastedLinkKind('https://youtu.be/abc'), 'video');
+  assert.equal(pastedLinkKind('https://maps.app.goo.gl/AbC123'), 'place');
+  assert.equal(pastedLinkKind('https://www.google.com/maps/place/Time+Out+Market'), 'place');
+  assert.equal(pastedLinkKind('https://www.getyourguide.fr/lisbonne-l42/'), 'other');
 });

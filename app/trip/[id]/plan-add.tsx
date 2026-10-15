@@ -13,7 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Fonts, Radii, Shadows, Spacing, Typography } from '@/constants/theme';
-import { CreateTripHeader, StepActions } from '@/components/createTrip/CreateTripChrome';
+import { CreateTripHeader, StepActions, stepActionsSpace } from '@/components/createTrip/CreateTripChrome';
 import { OptionRow } from '@/components/envies/NewWishParts';
 import { placeMeta } from '@/components/map/TripMapParts';
 import { DayChip } from '@/components/planning/PlanningParts';
@@ -24,7 +24,6 @@ import { localDayIso, stopColor, stopsForDay } from '@/utils/tripStops';
 import { formatStopRange } from '@/utils/wishLinks';
 import { DURATION_PRESETS, formatMinutes, formatPrice } from '@/utils/wishPriceDuration';
 
-const ACTIONS_SPACE = 120;
 const THUMB = 56;
 const STEP = 15;
 const QUICK_TIMES: { label: string; time: string }[] = [
@@ -61,7 +60,7 @@ export default function PlanAddScreen() {
 
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
-          contentContainerStyle={[styles.content, { paddingBottom: ACTIONS_SPACE + insets.bottom }]}
+          contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >

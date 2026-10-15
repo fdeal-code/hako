@@ -5,7 +5,7 @@
 import * as WebBrowser from 'expo-web-browser';
 
 import { track } from '@/services/telemetryService';
-import { lodgingSite, withLodgingAffiliate } from '@/utils/lodgingLinks';
+import { lodgingSite, Stay, withLodgingAffiliate, withStayDates } from '@/utils/lodgingLinks';
 
 export type PartnerPlacement = 'help_page' | 'dashboard_tile' | 'planning_day' | 'wish_tickets' | 'wish_lodging' | 'lodging_board' | 'preparation' | 'esim_reminder';
 
@@ -14,9 +14,12 @@ export function openPartner(url: string, partner: string, placement: PartnerPlac
   void WebBrowser.openBrowserAsync(url);
 }
 
-/** Ouvre une annonce de logement avec l'identifiant affilié de Hako (Booking, Hostelworld). */
-export function openLodgingListing(url: string, tripId: string, placement: PartnerPlacement = 'wish_lodging'): void {
-  const withAid = withLodgingAffiliate(url, {
+/**
+ * Ouvre une annonce de logement aux dates de l'étape (le prix affiché est le
+ * bon) et avec l'identifiant affilié de Hako (Booking, Hostelworld).
+ */
+export function openLodgingListing(url: string, tripId: string, placement: PartnerPlacement = 'wish_lodging', stay: Stay | null = null): void {
+  const withAid = withLodgingAffiliate(stay ? withStayDates(url, stay) : url, {
     bookingAid: process.env.EXPO_PUBLIC_BOOKING_AID ?? null,
     hostelworld: process.env.EXPO_PUBLIC_HOSTELWORLD_AFFILIATE ?? null,
   });

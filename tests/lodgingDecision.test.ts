@@ -1,7 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { perPersonPerNight, pickChanges, stopLodging } from '../utils/lodgingDecision.ts';
+import { perPersonPerNight, pickChanges, stayTotal, stopLodging } from '../utils/lodgingDecision.ts';
 
 const c = (id: string, ups: string[], extra: Partial<{ booked_at: string | null; created_at: string }> = {}) => ({
   id, stop_id: 'kyoto', status: 'pending', booked_at: null, created_at: `2026-10-0${id.length}`,
@@ -50,4 +50,11 @@ describe('perPersonPerNight', () => {
     assert.equal(perPersonPerNight(null, 3), null);
     assert.equal(perPersonPerNight(300, 0), null);
   });
+});
+
+test('stayTotal : prix complet pour le groupe', () => {
+  assert.equal(stayTotal(310, 4), 1240);
+  assert.equal(stayTotal(33.34, 3), 100);
+  assert.equal(stayTotal(null, 4), null);
+  assert.equal(stayTotal(100, 0), null);
 });

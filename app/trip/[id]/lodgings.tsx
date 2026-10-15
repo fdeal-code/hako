@@ -12,7 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Radii, Shadows, Spacing, Typography } from '@/constants/theme';
-import { CreateTripHeader, StepActions, StepTitle, createCardStyles } from '@/components/createTrip/CreateTripChrome';
+import { CreateTripHeader, StepActions, StepTitle, createCardStyles, stepActionsSpace } from '@/components/createTrip/CreateTripChrome';
 import { LodgingOptionCard } from '@/components/lodging/LodgingOptionCard';
 import { FilterButton } from '@/components/ui/FilterButton';
 import { useLodgingBoard } from '@/hooks/useLodgingBoard';
@@ -50,7 +50,7 @@ export default function LodgingsScreen() {
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <CreateTripHeader title="Logements" />
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} showsVerticalScrollIndicator={false}>
         <StepTitle title="Où dort-on ?" subtitle="Proposez des logements, chacun choisit son préféré : la majorité l’emporte." />
 
         {/* Étapes */}
@@ -116,7 +116,9 @@ export default function LodgingsScreen() {
             me={b.me}
             onPick={() => { void b.pick(o); }}
             onDiscuss={() => openWish(o.id)}
-            onOpenListing={() => { if (o.link_url) openLodgingListing(o.link_url, tripId, 'lodging_board'); }}
+            onOpenListing={() => {
+              if (o.link_url && stop) openLodgingListing(o.link_url, tripId, 'lodging_board', { checkin: stop.start_date, checkout: stop.end_date, guests: b.memberCount });
+            }}
           />
         ))}
 

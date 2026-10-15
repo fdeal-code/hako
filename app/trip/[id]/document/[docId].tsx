@@ -22,7 +22,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Fonts, Radii, Shadows, Spacing, Typography } from '@/constants/theme';
-import { CreateTripHeader, StepActions } from '@/components/createTrip/CreateTripChrome';
+import { CreateTripHeader, StepActions, stepActionsSpace } from '@/components/createTrip/CreateTripChrome';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   SHARE_LINK_TTL_SECONDS,
@@ -35,7 +35,6 @@ import {
 } from '@/services/documentService';
 import { TicketDetails, TripDocumentRow, docCategoryMeta } from '@/types/documents';
 
-const ACTIONS_SPACE = 140;
 const FILE_PREVIEW_HEIGHT = 300;
 const MONTHS_SHORT = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 const WEEKDAYS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
@@ -135,7 +134,7 @@ export default function DocumentDetailScreen() {
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <CreateTripHeader title={meta.isTicket ? 'Billet' : 'Document'} />
 
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: ACTIONS_SPACE + insets.bottom }]} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} showsVerticalScrollIndicator={false}>
         <View style={styles.titleBlock}>
           <Text style={styles.title}>{doc.title}</Text>
           <Text style={styles.subtitle}>

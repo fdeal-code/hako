@@ -11,7 +11,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Fonts, Radii, Shadows, Spacing, Typography } from '@/constants/theme';
-import { CreateTripHeader, StepActions } from '@/components/createTrip/CreateTripChrome';
+import { CreateTripHeader, StepActions, stepActionsSpace } from '@/components/createTrip/CreateTripChrome';
 import { StarRating } from '@/components/past/StarRating';
 import { Avatar } from '@/components/ui/Avatar';
 import { PrintAlbumBanner } from '@/components/past/PrintAlbumBanner';
@@ -23,7 +23,6 @@ import { formatStopRange } from '@/utils/wishLinks';
 const HERO_HEIGHT = 220;
 const MOMENT_SIZE = 96;
 const MAX_MOMENTS = 10;
-const ACTIONS_SPACE = 120;
 const RANK_SIZE = 28;
 
 export default function RecapScreen() {
@@ -60,7 +59,7 @@ export default function RecapScreen() {
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <CreateTripHeader title="Récap" />
 
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: ACTIONS_SPACE + insets.bottom }]} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} showsVerticalScrollIndicator={false}>
         <Text style={styles.intro}>
           Le résumé de votre voyage : les chiffres, vos lieux préférés et les trophées du groupe. À garder, et à partager.
         </Text>

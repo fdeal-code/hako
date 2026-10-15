@@ -12,7 +12,7 @@ import * as Linking from 'expo-linking';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { Colors, Radii, Shadows, Spacing, Typography } from '@/constants/theme';
-import { CreateTripHeader, StepActions, StepTitle, createCardStyles } from '@/components/createTrip/CreateTripChrome';
+import { CreateTripHeader, StepActions, StepTitle, createCardStyles, stepActionsSpace } from '@/components/createTrip/CreateTripChrome';
 import { Avatar } from '@/components/ui/Avatar';
 import { useTripMatch } from '@/hooks/useTripMatch';
 import { buildMatchWhatsAppReminderUrl } from '@/utils/shareLinks';
@@ -48,7 +48,7 @@ export default function MatchWaitingScreen() {
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <CreateTripHeader title="Trip Match" />
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} showsVerticalScrollIndicator={false}>
         <StepTitle
           title={isGenerating ? 'L’IA cherche vos destinations…' : 'Réponse envoyée !'}
           subtitle={isGenerating

@@ -12,7 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Radii, Spacing, Typography } from '@/constants/theme';
-import { CreateTripHeader, StepActions } from '@/components/createTrip/CreateTripChrome';
+import { CreateTripHeader, StepActions, stepActionsSpace } from '@/components/createTrip/CreateTripChrome';
 import { Avatar } from '@/components/ui/Avatar';
 import { PrintAlbumBanner } from '@/components/past/PrintAlbumBanner';
 import { usePastTrip } from '@/hooks/usePastTrip';
@@ -22,7 +22,6 @@ import { BACK_ICON } from '@/components/ui/NavButton';
 
 const COLUMNS = 3;
 const GRID_GAP = Spacing.xs;
-const ACTIONS_SPACE = 120;
 const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 
 function addedOn(iso: string): string {
@@ -59,7 +58,7 @@ export default function AlbumScreen() {
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <CreateTripHeader title="Album" />
 
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: ACTIONS_SPACE + insets.bottom }]} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} showsVerticalScrollIndicator={false}>
         <View style={styles.titleBlock}>
           <Text style={styles.title}>Nos photos</Text>
           <Text style={styles.subtitle}>

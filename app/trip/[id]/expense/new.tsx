@@ -10,9 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Radii, Shadows, Spacing, Typography } from '@/constants/theme';
-import {
-  CreateTripHeader, ProgressSegments, SectionLabel, StepActions, StepTitle, createCardStyles,
-} from '@/components/createTrip/CreateTripChrome';
+import { CreateTripHeader, ProgressSegments, SectionLabel, StepActions, StepTitle, createCardStyles, stepActionsSpace } from '@/components/createTrip/CreateTripChrome';
 import { DayChip } from '@/components/planning/PlanningParts';
 import { MemberAvatar } from '@/components/ui/MemberAvatar';
 import { EXPENSE_STEPS, useAddExpense } from '@/hooks/useAddExpense';
@@ -51,7 +49,7 @@ export default function NewExpenseScreen() {
       <CreateTripHeader title="Nouvelle dépense" />
       <ProgressSegments total={EXPENSE_STEPS} current={x.step} />
 
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <Animated.View key={x.step} entering={FadeInRight.duration(300)}>
           {x.step === 1 && (
             <>

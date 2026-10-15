@@ -11,14 +11,13 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Fonts, Radii, Shadows, Spacing, Typography } from '@/constants/theme';
-import { CreateTripHeader, StepActions } from '@/components/createTrip/CreateTripChrome';
+import { CreateTripHeader, StepActions, stepActionsSpace } from '@/components/createTrip/CreateTripChrome';
 import { usePastTrip } from '@/hooks/usePastTrip';
 import { usePrintAlbum } from '@/hooks/usePrintAlbum';
 import { PRINT_FORMATS, PrintFormat } from '@/types/printAlbum';
 import { plural } from '@/utils/dashboardSummary';
 import { formatStopRange } from '@/utils/wishLinks';
 
-const ACTIONS_SPACE = 120;
 const COVER_HEIGHT = 260;
 const PAGE_HEIGHT = 150;
 const PREVIEW_PAGES = 4;
@@ -56,7 +55,7 @@ export default function PrintAlbumScreen() {
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <CreateTripHeader title="Album imprimé" />
 
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: ACTIONS_SPACE + insets.bottom }]} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} showsVerticalScrollIndicator={false}>
         <View style={styles.titleBlock}>
           <Text style={styles.title}>Votre voyage, en vrai</Text>
           <Text style={styles.subtitle}>

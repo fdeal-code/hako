@@ -1,27 +1,43 @@
 // HAKO — Nouvelle envie (maquettes « Envie · Nouvelle envie » 711:2841
 // et « Envie · Aperçu TikTok » 711:2962). Page plein écran ouverte par le ➕
-// des Envies : coller un lien (TikTok, Reel, YouTube…) → aperçu + lieu trouvé
-// + ambiances ; ou un lieu Google, les idées Hako. Pas de tâche d'orga ici :
-// elles s'ajoutent uniquement depuis les Préparatifs.
+// des Envies. Trois choix : une activité / un lieu (Google), un logement
+// (page dédiée, voté par étape), une vidéo TikTok / Reel. Le bouton « Coller »
+// reconnaît le lien copié et l'aiguille tout seul : annonce de logement →
+// page logement, vidéo ou autre lien → aperçu + lieu trouvé + ambiances.
+// Pas de tâche d'orga ici : elles s'ajoutent depuis les Préparatifs.
 
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Alert, BackHandler, KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, Text, View,
+  Alert, BackHandler, KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Spacing, Typography } from '@/constants/theme';
-import { CreateTripHeader, StepActions } from '@/components/createTrip/CreateTripChrome';
+import { BackBar, CreateTripHeader, StepActions, stepActionsSpace } from '@/components/createTrip/CreateTripChrome';
 import {
-  ClipboardBanner, LinkField, OptionRow, ShareTip, PlaceCard, PlacePhoto, PlaceSearch, SectionTitle, VibeChips, VideoPreview,
+  KindTile, LinkField, OptionRow, PasteCard, ShareTip, PlaceCard, PlacePhoto, PlaceSearch, SectionTitle, VibeChips, VideoPreview,
 } from '@/components/envies/NewWishParts';
 import { PriceDurationFields } from '@/components/envies/PriceDurationFields';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNewWish } from '@/hooks/useNewWish';
-import { formatStopRange } from '@/utils/wishLinks';
+import { LINK_SOURCE_META } from '@/types/wishDraft';
+import { LODGING_SITE_LABEL, lodgingSite, pastedLinkKind } from '@/utils/lodgingLinks';
+import { detectLinkSource, extractUrl, formatStopRange } from '@/utils/wishLinks';
 
-const ACTIONS_SPACE = 120;
+
+/** « Lien Booking », « Vidéo TikTok »… pour le bouton Coller (iOS ne dit pas ce qui est copié). */
+function clipboardLabel(url: string | null): string {
+  if (!url) return 'Un lien';
+  const kind = pastedLinkKind(url);
+  if (kind === 'lodging') {
+    const site = lodgingSite(url);
+    return site !== 'other' ? `Lien ${LODGING_SITE_LABEL[site]}` : 'Lien de logement';
+  }
+  if (kind === 'video') return `Vidéo ${LINK_SOURCE_META[detectLinkSource(url)].label}`;
+  if (kind === 'place') return 'Lieu Google Maps';
+  return 'Lien';
+}
 
 function Title({ title, subtitle }: { title: string; subtitle: string }) {
   return (
@@ -40,14 +56,34 @@ export default function NewWishScreen() {
   const { session } = useAuth();
   const w = useNewWish(tripId, session?.user?.id, mode === 'place' ? 'place' : 'choose');
 
-  // Lien déjà collé sur la page « Ajouter » → aperçu direct
+  const linkRef = useRef<TextInput>(null);
+  const [videoHint, setVideoHint] = useState(false);
+
+  /** Aiguille un lien : annonce de logement → page logement, le reste → aperçu. */
   const openLink = w.openLink;
+  const handleLink = useCallback((raw: string) => {
+    const url = extractUrl(raw) ?? raw.trim();
+    if (!url) return;
+    if (pastedLinkKind(url) === 'lodging') {
+      router.replace({ pathname: '/trip/[id]/lodging-new', params: { id: tripId, link: url } });
+      return;
+    }
+    void openLink(url);
+  }, [tripId, openLink]);
+
+  const paste = async () => {
+    const url = await w.readClipboardLink();
+    if (url) handleLink(url);
+    else Alert.alert('Rien à coller', 'Copie d’abord un lien (TikTok, Reel, annonce Booking ou Airbnb, Google Maps…) puis reviens ici.');
+  };
+
+  // Lien déjà collé sur la page « Ajouter » → aiguillé direct
   const linkOpened = useRef(false);
   useEffect(() => {
     if (!link || linkOpened.current) return;
     linkOpened.current = true;
-    void openLink(link);
-  }, [link, openLink]);
+    handleLink(link);
+  }, [link, handleLink]);
 
   // Android : le bouton retour revient au choix avant de fermer la page
   useEffect(() => {
@@ -77,43 +113,59 @@ export default function NewWishScreen() {
 
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
-          contentContainerStyle={[styles.content, { paddingBottom: ACTIONS_SPACE + insets.bottom }]}
+          contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
           {/* ── Choix ── */}
           {w.screen === 'choose' && (
             <>
-              <Title title="Tu as vu quoi ?" subtitle="Un TikTok, un Reel, un lieu… tout finit ici." />
-              {w.clipboard && (
-                <ClipboardBanner url={w.clipboard.url} onPaste={() => { void w.pasteFromClipboard(); }} />
-              )}
+              <Title title="Tu ajoutes quoi ?" subtitle="Une activité, un logement ou une vidéo : le groupe vote." />
+
+              {/* Coller : Hako reconnaît le lien et l'envoie au bon endroit */}
+              <PasteCard detected={w.clipboard ? clipboardLabel(w.clipboard.url) : null} onPaste={() => { void paste(); }} />
+
+              <View style={styles.options}>
+                <SectionTitle>OU CHOISIS</SectionTitle>
+                <View style={styles.tiles}>
+                  <KindTile
+                    icon="ticket-outline"
+                    title="Activité"
+                    subtitle="Resto, visite, plage…"
+                    onPress={() => w.goTo('place')}
+                  />
+                  <KindTile
+                    icon="bed-outline"
+                    title="Logement"
+                    subtitle="Booking, Airbnb…"
+                    onPress={() => router.replace({ pathname: '/trip/[id]/lodging-new', params: { id: tripId } })}
+                  />
+                  <KindTile
+                    icon="play-circle-outline"
+                    title="Vidéo"
+                    subtitle="TikTok, Reel…"
+                    onPress={() => { setVideoHint(true); linkRef.current?.focus(); }}
+                  />
+                </View>
+              </View>
+
               <LinkField
+                inputRef={linkRef}
                 value={w.linkInput}
                 onChange={w.setLinkInput}
-                onSubmit={() => { void w.openLink(w.linkInput); }}
+                onSubmit={() => handleLink(w.linkInput)}
+                placeholder="Ou tape un lien ici…"
               />
-              <View style={styles.options}>
-                <SectionTitle>AUTRES FAÇONS D’AJOUTER</SectionTitle>
-                <OptionRow
-                  icon="location-outline"
-                  title="Un lieu"
-                  subtitle="Resto, bar, plage… via Google Maps"
-                  onPress={() => w.goTo('place')}
-                />
-                <OptionRow
-                  icon="bed-outline"
-                  title="Un logement"
-                  subtitle="Une annonce Booking, Hostelworld… à voter"
-                  onPress={() => router.replace({ pathname: '/trip/[id]/lodging-new', params: { id: tripId } })}
-                />
-                <OptionRow
-                  icon="sparkles-outline"
-                  title="Les idées Hako"
-                  subtitle="Logements & activités à vos dates"
-                  onPress={() => router.replace({ pathname: '/trip/[id]/help', params: { id: tripId, tab: 'activities' } })}
-                />
-              </View>
+              {videoHint && (
+                <Text style={styles.hint}>Dans TikTok ou Insta : « Partager » puis « Copier le lien », reviens et touche « Coller ».</Text>
+              )}
+
+              <OptionRow
+                icon="sparkles-outline"
+                title="Pas d’idée ?"
+                subtitle="Les idées Hako : activités & logements à vos dates"
+                onPress={() => router.replace({ pathname: '/trip/[id]/help', params: { id: tripId, tab: 'activities' } })}
+              />
               <ShareTip />
             </>
           )}
@@ -173,6 +225,7 @@ export default function NewWishScreen() {
         </ScrollView>
       </KeyboardAvoidingView>
 
+      {w.screen === 'choose' && <BackBar onBack={() => router.back()} bottomInset={insets.bottom} />}
       {w.screen !== 'choose' && (
         <StepActions
           onBack={() => w.goTo('choose')}
@@ -195,4 +248,6 @@ const styles = StyleSheet.create({
   title: { ...Typography.displayTitle, color: Colors.textPrimary },
   subtitle: { ...Typography.body, color: Colors.textMuted },
   options: { gap: Spacing.sm + 2 },
+  tiles: { flexDirection: 'row', gap: Spacing.sm },
+  hint: { ...Typography.bodySmall, color: Colors.textMuted },
 });

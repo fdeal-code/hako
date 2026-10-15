@@ -11,7 +11,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Radii, Shadows, Spacing, Typography } from '@/constants/theme';
-import { CreateTripHeader, StepActions, StepTitle, createCardStyles } from '@/components/createTrip/CreateTripChrome';
+import { CreateTripHeader, StepActions, StepTitle, createCardStyles, stepActionsSpace } from '@/components/createTrip/CreateTripChrome';
 import { useResetPassword } from '@/hooks/useResetPassword';
 import { MIN_PASSWORD, PasswordStrength } from '@/utils/authValidation';
 
@@ -90,7 +90,7 @@ export default function ResetPasswordScreen() {
   return (
     <KeyboardAvoidingView style={[styles.root, { paddingTop: insets.top }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <CreateTripHeader title="Mot de passe" />
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} keyboardShouldPersistTaps="handled">
         <StepTitle title="Nouveau mot de passe" subtitle={`Au moins ${MIN_PASSWORD} caractères. Un chiffre ou une majuscule le rend plus solide.`} />
         <View style={styles.fields}>
           {field(r.password, r.setPassword, 'Nouveau mot de passe', true)}

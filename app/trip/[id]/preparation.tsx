@@ -15,7 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Motion, Radii, Shadows, Spacing, Typography } from '@/constants/theme';
-import { BackBar, CreateTripHeader, SectionLabel, StepTitle, createCardStyles } from '@/components/createTrip/CreateTripChrome';
+import { BackBar, CreateTripHeader, SectionLabel, StepTitle, createCardStyles, stepActionsSpace } from '@/components/createTrip/CreateTripChrome';
 import { EssentialRow, TaskRow, VisibilityToggle } from '@/components/preparation/PrepParts';
 import { AnimatedPressable } from '@/components/ui/AnimatedPressable';
 import { useLodgingGaps } from '@/hooks/useLodgingGaps';
@@ -88,7 +88,7 @@ export default function PreparationScreen() {
       <CreateTripHeader title="Préparatifs" />
 
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: Spacing.xl }]}
+        contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >

@@ -40,8 +40,9 @@ import { useTripStops } from '@/hooks/useTripStops';
 import { useWishFilters } from '@/hooks/useWishFilters';
 import { openLodgingListing, openPartner } from '@/services/partnerService';
 import { useLodgingGaps } from '@/hooks/useLodgingGaps';
-import { LODGING_SITE_LABEL, lodgingSite } from '@/utils/lodgingLinks';
-import { stopLodging } from '@/utils/lodgingDecision';
+import { LODGING_SITE_LABEL, lodgingSite, Stay } from '@/utils/lodgingLinks';
+import { formatEuros } from '@/utils/dashboardSummary';
+import { stayTotal, stopLodging } from '@/utils/lodgingDecision';
 import { ticketLinks } from '@/utils/affiliateLinks';
 import { track } from '@/services/telemetryService';
 import { PrepPill } from '@/components/preparation/PrepParts';
@@ -217,7 +218,7 @@ async function fetchPlaceDetails(placeId: string): Promise<PlaceDetails | null> 
 
 /* ─── DetailSheet ────────────────────────────────────────────── */
 function DetailSheet({
-  wish, currentUserId, isAuthor, members: tripMembers, cityName, checkInDay, stopId, onBooked,
+  wish, currentUserId, isAuthor, members: tripMembers, cityName, checkInDay, stopId, stay, onBooked,
   onVote, onUpdate, onArchive, onDelete, onClose, onAddToPlanning,
 }: {
   wish:            Wish | null;
@@ -226,6 +227,8 @@ function DetailSheet({
   /** Jour du check-in si « J'ai réservé » (début de l'étape de l'envie). */
   checkInDay:      string;
   stopId:          string | null;
+  /** Dates et voyageurs de l'étape (annonce ouverte au bon prix) */
+  stay:            Stay | null;
   /** Rafraîchit la liste après une réservation. */
   onBooked:        () => void;
   currentUserId:   string;
@@ -387,6 +390,8 @@ function DetailSheet({
   const minutes = durationMinutes(wish.duration_minutes, wish.duration);
   const durationLabel = minutes !== null ? formatMinutes(minutes) : null;
   const budgetLabel = priceLabel(wish.price_per_person, wish.budget);
+  // Prix complet pour le groupe, à côté du prix par personne
+  const groupTotal = stayTotal(wish.price_per_person ?? null, tripMembers.length);
   const pendingMembers = tripMembers.filter(m => !wish.wish_votes.some(v => v.user_id === m.user_id));
   const sourceHost = (() => {
     if (!wish.link_url) return null;
@@ -567,7 +572,7 @@ function DetailSheet({
                   <Text style={dv.afterText}>Dépense partagée entre {tripMembers.length} personne{tripMembers.length > 1 ? 's' : ''}</Text>
                 </View>
                 {isLodging && wish.link_url && (
-                  <TouchableOpacity style={dv.ticketRow} onPress={() => { if (wish.link_url) openLodgingListing(wish.link_url, wish.trip_id); }} activeOpacity={0.85} accessibilityRole="link">
+                  <TouchableOpacity style={dv.ticketRow} onPress={() => { if (wish.link_url) openLodgingListing(wish.link_url, wish.trip_id, 'wish_lodging', stay); }} activeOpacity={0.85} accessibilityRole="link">
                     <View style={dv.ticketIcon}><Ionicons name="bed-outline" size={18} color={Colors.textInk} /></View>
                     <View style={{ flex: 1 }}>
                       <Text style={dv.ticketName}>Voir l’annonce et réserver</Text>
@@ -596,7 +601,9 @@ function DetailSheet({
                 <View style={[dv.box, dv.boxDark]}>
                   <Text style={[dv.boxLabel, dv.onDark]}>PRIX</Text>
                   <Text style={[dv.boxValue, dv.onDark]} numberOfLines={1}>{budgetLabel ?? '—'}</Text>
-                  <Text style={dv.boxSubAccent}>par personne</Text>
+                  <Text style={dv.boxSubAccent} numberOfLines={1}>
+                    {groupTotal !== null && tripMembers.length > 1 ? `par pers. · ${formatEuros(groupTotal)} au total` : 'par personne'}
+                  </Text>
                 </View>
               </View>
             )}
@@ -1227,11 +1234,16 @@ export default function EnviesScreen() {
     return { kind: 'plan', label: 'Planifier' };
   }, [plannedSlots]);
 
+  // Dates et voyageurs d'une étape : une annonce s'ouvre au bon prix
+  const stayFor = useCallback((stopId: string | null): Stay | null => {
+    const st = stops.find(x => x.id === stopId);
+    return st ? { checkin: st.start_date, checkout: st.end_date, guests: Math.max(1, members.length) } : null;
+  }, [stops, members.length]);
   const handleRowStatus = useCallback((w: Wish, kind: ValidatedStatusKind) => {
-    if (kind === 'book' && w.link_url) { openLodgingListing(w.link_url, w.trip_id); return; }
+    if (kind === 'book' && w.link_url) { openLodgingListing(w.link_url, w.trip_id, 'wish_lodging', stayFor(w.stop_id ?? null)); return; }
     if (kind === 'plan') { planWish(w.id); return; }
     setDetailId(w.id);
-  }, [planWish]);
+  }, [planWish, stayFor]);
 
 
   /* ── À voter / Toutes : inspirations (vidéos, liens) et lieux ── */
@@ -1485,6 +1497,7 @@ export default function EnviesScreen() {
         onAddToPlanning={(w) => { setDetailId(null); planWish(w.id); }}
         members={members}
         cityName={stops.find(st => st.id === detailWish?.stop_id)?.place_name ?? null}
+        stay={stayFor(detailWish?.stop_id ?? null)}
         stopId={detailWish?.stop_id ?? null}
         checkInDay={
           stops.find(st => st.id === detailWish?.stop_id)?.start_date

@@ -14,9 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 
 import { Colors, Fonts, Radii, Shadows, Spacing, Typography } from '@/constants/theme';
-import {
-  CreateTripHeader, ProgressSegments, StepActions, StepTitle, createCardStyles,
-} from '@/components/createTrip/CreateTripChrome';
+import { CreateTripHeader, ProgressSegments, StepActions, StepTitle, createCardStyles, stepActionsSpace } from '@/components/createTrip/CreateTripChrome';
 import { SIGNUP_STEPS, useAuthFlow } from '@/hooks/useAuthFlow';
 import { MIN_NICKNAME, MIN_PASSWORD, PasswordStrength } from '@/utils/authValidation';
 
@@ -144,7 +142,7 @@ export default function LoginScreen() {
       <CreateTripHeader title={signin ? 'Connexion' : 'Inscription'} />
       {!signin && <ProgressSegments total={SIGNUP_STEPS} current={step} />}
 
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <Animated.View key={signin ? 'signin' : `step-${step}`} entering={FadeInRight.duration(300)}>
           {signin && (
             <>

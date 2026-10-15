@@ -8,7 +8,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Radii, Spacing, Typography } from '@/constants/theme';
-import { BackBar, CreateTripHeader, StepTitle } from '@/components/createTrip/CreateTripChrome';
+import { BackBar, CreateTripHeader, StepTitle, stepActionsSpace } from '@/components/createTrip/CreateTripChrome';
 import { CelebrationOverlay } from '@/components/match/CelebrationOverlay';
 import { PROPOSAL_GRADIENTS, ProposalCard, pickWinner } from '@/components/match/ProposalCard';
 import { ProposalsFooter } from '@/components/match/ProposalsFooter';
@@ -101,7 +101,7 @@ export default function MatchProposalsScreen() {
       {loading && proposals.length === 0 ? (
         <ActivityIndicator size="large" color={Colors.primary} style={styles.loader} />
       ) : (
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.list}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.list, { paddingBottom: stepActionsSpace(insets.bottom) }]}>
           {proposals.length === 0 && (
             <Text style={styles.emptyText}>
               Pas encore de propositions : repasse quand l’IA aura fini de plancher.

@@ -10,7 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Animated, { FadeInUp, ReduceMotion } from 'react-native-reanimated';
 
 import { Colors, Radii, Spacing, Typography } from '@/constants/theme';
-import { CreateTripHeader, StepActions, StepTitle, createCardStyles } from '@/components/createTrip/CreateTripChrome';
+import { CreateTripHeader, StepActions, StepTitle, createCardStyles, stepActionsSpace } from '@/components/createTrip/CreateTripChrome';
 import { CompatibilityRing } from '@/components/match/CompatibilityRing';
 import { useTripMatch } from '@/hooks/useTripMatch';
 import { computeCompatibility, computeInsights } from '@/utils/matchInsights';
@@ -40,7 +40,7 @@ export default function MatchRevealScreen() {
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <CreateTripHeader title="Trip Match" />
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} showsVerticalScrollIndicator={false}>
         <StepTitle title="Votre match de groupe" subtitle="Ce qui vous rassemble, et là où il faudra négocier." />
 
         <View style={styles.ringZone}>

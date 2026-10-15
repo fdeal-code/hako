@@ -63,3 +63,55 @@ export function withLodgingAffiliate(url: string, ids: { bookingAid?: string | n
   else return url;
   return u.toString();
 }
+
+export interface Stay { checkin: string; checkout: string; guests: number }
+
+/**
+ * Ajoute les dates et le nombre de voyageurs à une annonce, pour qu'elle
+ * s'ouvre directement au bon prix (Booking, Hostelworld, Airbnb).
+ */
+export function withStayDates(url: string, stay: Stay): string {
+  const u = parse(url);
+  if (!u) return url;
+  const guests = String(Math.max(1, Math.round(stay.guests)));
+  const site = lodgingSite(url);
+  if (site === 'booking') {
+    u.searchParams.set('checkin', stay.checkin);
+    u.searchParams.set('checkout', stay.checkout);
+    u.searchParams.set('group_adults', guests);
+    if (!u.searchParams.has('no_rooms')) u.searchParams.set('no_rooms', '1');
+  } else if (site === 'hostelworld') {
+    u.searchParams.set('from', stay.checkin);
+    u.searchParams.set('to', stay.checkout);
+    u.searchParams.set('guests', guests);
+  } else if (site === 'airbnb') {
+    u.searchParams.set('check_in', stay.checkin);
+    u.searchParams.set('check_out', stay.checkout);
+    u.searchParams.set('adults', guests);
+  } else {
+    return url;
+  }
+  return u.toString();
+}
+
+/** Lien d'une plateforme de logement connue (pour router un lien collé). */
+export function isLodgingLink(url: string): boolean {
+  if (lodgingSite(url) !== 'other') return true;
+  const host = parse(url)?.hostname.toLowerCase() ?? '';
+  return ['hotels.com', 'expedia.', 'agoda.com', 'vrbo.com', 'abritel.fr', 'gites-de-france'].some(h => host.includes(h));
+}
+
+export type PastedLinkKind = 'lodging' | 'video' | 'place' | 'other';
+
+/**
+ * Ce qu'est un lien collé sur « Nouvelle envie » : une annonce de logement
+ * (page logement), une vidéo TikTok / Reel / YouTube, un lieu Google Maps,
+ * ou autre chose (aperçu simple).
+ */
+export function pastedLinkKind(url: string): PastedLinkKind {
+  if (isLodgingLink(url)) return 'lodging';
+  const lower = url.toLowerCase();
+  if (/(^|[/.])(tiktok\.com|instagram\.com|youtube\.com|youtu\.be)/.test(lower)) return 'video';
+  if (/maps\.app\.goo\.gl|goo\.gl\/maps|google\.[a-z.]+\/maps|maps\.google\.|maps\.apple\.com/.test(lower)) return 'place';
+  return 'other';
+}

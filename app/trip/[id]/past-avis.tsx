@@ -12,7 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Radii, Shadows, Spacing, Typography } from '@/constants/theme';
-import { BackBar, CreateTripHeader } from '@/components/createTrip/CreateTripChrome';
+import { BackBar, CreateTripHeader, stepActionsSpace } from '@/components/createTrip/CreateTripChrome';
 import { StarRating } from '@/components/past/StarRating';
 import { usePastTrip } from '@/hooks/usePastTrip';
 import { PastMember, ReviewableItem, ReviewRow } from '@/types/pastTrip';
@@ -57,7 +57,7 @@ export default function ReviewsScreen() {
 
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
-          contentContainerStyle={[styles.content, { paddingBottom: Spacing.xl }]}
+          contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >

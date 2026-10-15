@@ -92,11 +92,6 @@ export function useNewWish(tripId: string, userId: string | undefined, initialSc
     }
   }, [stops]);
 
-  const pasteFromClipboard = useCallback(async () => {
-    const url = await readLink();
-    if (url) await openLink(url);
-  }, [readLink, openLink]);
-
   const setPlaceQuery = useCallback((text: string) => {
     setPlaceQueryState(text);
     if (searchTimer.current) clearTimeout(searchTimer.current);
@@ -171,7 +166,8 @@ export function useNewWish(tripId: string, userId: string | undefined, initialSc
 
   return {
     screen, goTo,
-    clipboard, pasteFromClipboard,
+    // Le lien collé est aiguillé par l'écran (logement → page dédiée, le reste → aperçu)
+    clipboard, readClipboardLink: readLink,
     linkInput, setLinkInput, openLink,
     preview, loadingPreview, isVideo: preview ? detectLinkSource(preview.url) !== 'other' : false,
     place, placeDetected, findingPlace, stop,

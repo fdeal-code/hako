@@ -10,7 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Radii, Shadows, Spacing, Typography } from '@/constants/theme';
-import { BackBar } from '@/components/createTrip/CreateTripChrome';
+import { BackBar, stepActionsSpace } from '@/components/createTrip/CreateTripChrome';
 import { useInbox } from '@/hooks/useInbox';
 import { FriendRequest, PendingInvitation } from '@/types/inbox';
 import { AppNotification, TripActivityNotification, isTripActivity } from '@/types/notifications';
@@ -155,7 +155,7 @@ export default function NotificationsScreen() {
         <Text style={styles.headerTitle}>Notifications</Text>
       </View>
 
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: Spacing.xl }]} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} showsVerticalScrollIndicator={false}>
         {todoCount > 0 && (
           <View style={styles.section}>
             <View style={styles.sectionRow}>

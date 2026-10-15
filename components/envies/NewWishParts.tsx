@@ -2,7 +2,7 @@
 // Bandeau « Lien copié », champ lien, ligne d'option, aperçu vidéo,
 // carte « Lieu trouvé », recherche de lieu, pastilles d'ambiance.
 
-import { ComponentProps } from 'react';
+import { ComponentProps, RefObject } from 'react';
 import {
   ActivityIndicator, Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View,
 } from 'react-native';
@@ -47,19 +47,56 @@ export function ClipboardBanner({ url, onPaste }: { url: string | null; onPaste:
   );
 }
 
+// ─── Grand bouton « Coller » : Hako reconnaît le lien copié ─────────────────
+export function PasteCard({ detected, onPaste }: {
+  /** Ce qui est dans le presse-papier (« Lien Booking », « Vidéo TikTok »), null si inconnu ou vide */
+  detected: string | null;
+  onPaste: () => void;
+}) {
+  return (
+    <AnimatedPressable style={styles.paste} onPress={onPaste} accessibilityRole="button" accessibilityLabel="Coller un lien">
+      <View style={[styles.iconCircle, styles.iconAccent]}>
+        <Ionicons name="clipboard-outline" size={20} color={Colors.white} />
+      </View>
+      <View style={styles.rowText}>
+        <Text style={styles.bannerTitle} numberOfLines={1}>{detected ? `${detected} copié` : 'Coller un lien'}</Text>
+        <Text style={styles.bannerSub} numberOfLines={2}>Vidéo, logement, lieu… Hako reconnaît tout seul</Text>
+      </View>
+      <View style={styles.pasteBtn}><Text style={styles.pasteText}>Coller</Text></View>
+    </AnimatedPressable>
+  );
+}
+
+// ─── Tuile de choix (« Une activité », « Un logement », « Une vidéo ») ──────
+export function KindTile({ icon, title, subtitle, onPress }: {
+  icon: IoniconName; title: string; subtitle: string; onPress: () => void;
+}) {
+  return (
+    <AnimatedPressable style={styles.tile} onPress={onPress} accessibilityRole="button" accessibilityLabel={title}>
+      <View style={[styles.iconCircle, styles.iconCream]}>
+        <Ionicons name={icon} size={20} color={Colors.textInk} />
+      </View>
+      <Text style={styles.rowTitle} numberOfLines={1}>{title}</Text>
+      <Text style={styles.rowSub} numberOfLines={2}>{subtitle}</Text>
+    </AnimatedPressable>
+  );
+}
+
 // ─── Champ « Ou colle un lien… » ─────────────────────────────────────────────
-export function LinkField({ value, onChange, onSubmit }: {
+export function LinkField({ value, onChange, onSubmit, inputRef, placeholder = 'Ou colle un lien TikTok, Reel, YouTube…' }: {
   value: string; onChange: (text: string) => void; onSubmit: () => void;
+  inputRef?: RefObject<TextInput | null>; placeholder?: string;
 }) {
   return (
     <View style={styles.field}>
       <Ionicons name="link" size={20} color={Colors.textInk} />
       <TextInput
+        ref={inputRef}
         style={styles.fieldInput}
         value={value}
         onChangeText={onChange}
         onSubmitEditing={onSubmit}
-        placeholder="Ou colle un lien TikTok, Reel, YouTube…"
+        placeholder={placeholder}
         placeholderTextColor={Colors.textMuted}
         autoCapitalize="none"
         autoCorrect={false}
@@ -292,6 +329,15 @@ const styles = StyleSheet.create({
   },
   bannerTitle: { ...Typography.rowTitle, color: Colors.white },
   bannerSub: { ...Typography.bodySmall, color: Colors.textOnDark },
+  paste: {
+    flexDirection: 'row', alignItems: 'center', gap: Spacing.sm2,
+    padding: Spacing.md, borderRadius: Radii.lg,
+    backgroundColor: Colors.primary, ...Shadows.card,
+  },
+  tile: {
+    flex: 1, gap: Spacing.sm, padding: Spacing.sm2,
+    borderRadius: Radii.lg, backgroundColor: Colors.surface, ...Shadows.card,
+  },
   pasteBtn: {
     paddingHorizontal: Spacing.sm2, paddingVertical: Spacing.sm,
     borderRadius: Radii.full, backgroundColor: Colors.accent,
