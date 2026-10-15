@@ -3,9 +3,8 @@
 // prochaine (heure, compte à rebours, adresse ou billet). Un tap ouvre
 // directement la ressource : le billet, sinon la page de l'activité ;
 // « Y aller » lance l'itinéraire.
-// Quand plus rien n'est prévu, la carte change d'allure (claire, pointillés)
-// et propose d'ajouter une activité au planning du jour, avec une idée
-// d'envie dans le coin s'il y en a une.
+// Quand plus rien n'est prévu, la carte change d'allure (claire, pointillés) :
+// elle propose l'envie validée du coin, sinon les activités des partenaires.
 
 import { ActivityIndicator, Linking, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -80,25 +79,36 @@ export function NowCard({ tripId, ongoing: o }: { tripId: string; ongoing: Ongoi
   );
 }
 
-// ─── Plus rien de prévu : on propose d'ajouter une activité ─────────────────
+// ─── Plus rien de prévu ──────────────────────────────────────────────────────
+// Une envie validée dans le coin → on l'ajoute au planning du jour.
+// Sinon → les idées et billets des partenaires (GetYourGuide, Viator) pour
+// la ville du jour, via « On t'aide ».
 function FreeTimeCard({ tripId, ongoing: o }: { tripId: string; ongoing: OngoingTripState }) {
-  const idea = o.ideas[0] ?? null;
-  const addActivity = () => router.push({
-    pathname: '/trip/[id]/plan-add',
-    // Une envie validée dans le coin ? On la propose directement
-    params: idea && idea.status === 'validated' ? { id: tripId, day: o.today, wishId: idea.id } : { id: tripId, day: o.today },
-  });
+  const validated = o.ideas.find(i => i.status === 'validated') ?? null;
+  const city = o.stop?.place_name ?? null;
+  const open = () => {
+    if (validated) {
+      router.push({ pathname: '/trip/[id]/plan-add', params: { id: tripId, day: o.today, wishId: validated.id } });
+    } else {
+      router.push({ pathname: '/trip/[id]/help', params: o.stop ? { id: tripId, tab: 'activities', stop: o.stop.id } : { id: tripId, tab: 'activities' } });
+    }
+  };
   return (
-    <AnimatedPressable style={styles.free} onPress={addActivity} accessibilityRole="button" accessibilityLabel="Ajouter une activité aujourd’hui">
-      <View style={styles.freeIcon}><Ionicons name="add" size={24} color={Colors.white} /></View>
+    <AnimatedPressable
+      style={styles.free}
+      onPress={open}
+      accessibilityRole="button"
+      accessibilityLabel={validated ? `Ajouter ${validated.title} au planning` : 'Trouver une activité'}
+    >
+      <View style={styles.freeIcon}><Ionicons name={validated ? 'add' : 'ticket-outline'} size={22} color={Colors.white} /></View>
       <View style={styles.text}>
         <View style={styles.kickerRow}>
-          <Text style={styles.freeKicker} numberOfLines={1}>RIEN DE PRÉVU{o.stop ? ` · ${o.stop.place_name.toUpperCase()}` : ''}</Text>
+          <Text style={styles.freeKicker} numberOfLines={1}>RIEN DE PRÉVU{city ? ` · ${city.toUpperCase()}` : ''}</Text>
           <View style={styles.dayPill}><Text style={styles.dayPillText}>J{o.day.day}/{o.day.total}</Text></View>
         </View>
-        <Text style={styles.freeTitle} numberOfLines={1}>Ajouter une activité</Text>
+        <Text style={styles.freeTitle} numberOfLines={1}>{validated ? 'Ajouter une activité' : 'Trouver une activité'}</Text>
         <Text style={styles.freeSub} numberOfLines={1}>
-          {idea ? `Idée dans le coin : ${idea.title}` : 'Une envie validée ou un créneau libre'}
+          {validated ? `Validée par le groupe : ${validated.title}` : `Visites, billets et idées${city ? ` à ${city}` : ''}`}
         </Text>
       </View>
       <Ionicons name="chevron-forward" size={20} color={Colors.textMuted} />
