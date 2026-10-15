@@ -2,14 +2,17 @@
 // Posée au-dessus des tuiles habituelles : l'activité en cours ou la
 // prochaine (heure, compte à rebours, adresse ou billet). Un tap ouvre
 // directement la ressource : le billet, sinon la page de l'activité ;
-// quand plus rien n'est prévu, une envie à faire dans la ville du jour.
 // « Y aller » lance l'itinéraire.
+// Quand plus rien n'est prévu, la carte change d'allure (claire, pointillés)
+// et propose d'ajouter une activité au planning du jour, avec une idée
+// d'envie dans le coin s'il y en a une.
 
 import { ActivityIndicator, Linking, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 
 import { Colors, Radii, Shadows, Spacing, Typography } from '@/constants/theme';
+import { AnimatedPressable } from '@/components/ui/AnimatedPressable';
 import { OngoingTripState } from '@/hooks/useOngoingTrip';
 import { countdown, Destination, directionsUrl, shortTime, toMinutes } from '@/utils/ongoingTrip';
 
@@ -18,6 +21,7 @@ const GO_SIZE = 44;
 const OS: 'ios' | 'android' | 'other' = Platform.OS === 'ios' ? 'ios' : Platform.OS === 'android' ? 'android' : 'other';
 
 export function NowCard({ tripId, ongoing: o }: { tripId: string; ongoing: OngoingTripState }) {
+  if (o.data && !o.focus) return <FreeTimeCard tripId={tripId} ongoing={o} />;
   const focus = o.focus;
   const current = o.schedule.current;
   const idea = focus ? null : o.ideas[0] ?? null;
@@ -76,6 +80,32 @@ export function NowCard({ tripId, ongoing: o }: { tripId: string; ongoing: Ongoi
   );
 }
 
+// ─── Plus rien de prévu : on propose d'ajouter une activité ─────────────────
+function FreeTimeCard({ tripId, ongoing: o }: { tripId: string; ongoing: OngoingTripState }) {
+  const idea = o.ideas[0] ?? null;
+  const addActivity = () => router.push({
+    pathname: '/trip/[id]/plan-add',
+    // Une envie validée dans le coin ? On la propose directement
+    params: idea && idea.status === 'validated' ? { id: tripId, day: o.today, wishId: idea.id } : { id: tripId, day: o.today },
+  });
+  return (
+    <AnimatedPressable style={styles.free} onPress={addActivity} accessibilityRole="button" accessibilityLabel="Ajouter une activité aujourd’hui">
+      <View style={styles.freeIcon}><Ionicons name="add" size={24} color={Colors.white} /></View>
+      <View style={styles.text}>
+        <View style={styles.kickerRow}>
+          <Text style={styles.freeKicker} numberOfLines={1}>RIEN DE PRÉVU{o.stop ? ` · ${o.stop.place_name.toUpperCase()}` : ''}</Text>
+          <View style={styles.dayPill}><Text style={styles.dayPillText}>J{o.day.day}/{o.day.total}</Text></View>
+        </View>
+        <Text style={styles.freeTitle} numberOfLines={1}>Ajouter une activité</Text>
+        <Text style={styles.freeSub} numberOfLines={1}>
+          {idea ? `Idée dans le coin : ${idea.title}` : 'Une envie validée ou un créneau libre'}
+        </Text>
+      </View>
+      <Ionicons name="chevron-forward" size={20} color={Colors.textMuted} />
+    </AnimatedPressable>
+  );
+}
+
 const styles = StyleSheet.create({
   card: {
     height: NOW_CARD_HEIGHT, flexDirection: 'row', alignItems: 'center', gap: Spacing.sm2,
@@ -86,10 +116,19 @@ const styles = StyleSheet.create({
   kickerRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   kicker: { flex: 1, ...Typography.bodySmall, fontWeight: '700', color: Colors.accent },
   dayPill: { paddingHorizontal: Spacing.sm, paddingVertical: 1, borderRadius: Radii.full, backgroundColor: Colors.accent },
-  dayPillText: { fontSize: 11, fontWeight: '700', color: Colors.white },
+  dayPillText: { ...Typography.bodySmall, fontWeight: '700', color: Colors.white },
   title: { ...Typography.cardTitle, color: Colors.white },
   subRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   sub: { flex: 1, ...Typography.bodySmall, color: Colors.textOnDark },
+  free: {
+    height: NOW_CARD_HEIGHT, flexDirection: 'row', alignItems: 'center', gap: Spacing.sm2,
+    paddingHorizontal: Spacing.md2, borderRadius: Radii.lg, backgroundColor: Colors.surface,
+    borderWidth: 1, borderStyle: 'dashed', borderColor: Colors.accent,
+  },
+  freeIcon: { width: GO_SIZE, height: GO_SIZE, borderRadius: Radii.full, backgroundColor: Colors.accent, alignItems: 'center', justifyContent: 'center' },
+  freeKicker: { flex: 1, ...Typography.bodySmall, fontWeight: '700', color: Colors.textMuted },
+  freeTitle: { ...Typography.cardTitle, color: Colors.textInk },
+  freeSub: { ...Typography.bodySmall, color: Colors.textMuted },
   go: {
     width: GO_SIZE, height: GO_SIZE, borderRadius: Radii.full, backgroundColor: Colors.accent,
     alignItems: 'center', justifyContent: 'center',

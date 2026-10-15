@@ -1,7 +1,8 @@
 // HAKO — Accueil (maquettes « Accueil · Actif » / « Premier lancement »)
 // Salutation + cloche, titre, invitation en attente, carte du prochain
 // voyage (J-x + prochaine action), « Tes autres voyages » (à venir puis
-// terminés) en slider horizontal ou en liste de grandes cartes, Trip Match.
+// terminés) en slider horizontal ou en liste de grandes cartes.
+// (Trip Match retiré de l'accueil pour l'instant : components/match/TripMatchEntryCard.)
 // La cloche ouvre la page app/notifications.tsx.
 
 import { useCallback, useEffect, useState } from 'react';
@@ -17,7 +18,6 @@ import { FirstTripEmpty } from '@/components/home/FirstTripEmpty';
 import { InvitationBanner } from '@/components/home/InvitationBanner';
 import { NextTripCard } from '@/components/home/NextTripCard';
 import { OtherTripCard } from '@/components/home/OtherTripCard';
-import { TripMatchEntryCard } from '@/components/match/TripMatchEntryCard';
 import { Avatar } from '@/components/ui/Avatar';
 import { Colors, Fonts, Motion, Radii, Shadows, Spacing, Typography } from '@/constants/theme';
 import { Trip } from '@/constants/types';
@@ -226,8 +226,6 @@ export default function HomeScreen() {
           </>
         )}
 
-        {/* Trip Match — création ou reprise du match en cours */}
-        <TripMatchEntryCard />
       </ScrollView>
 
       {expandedTrip && (
