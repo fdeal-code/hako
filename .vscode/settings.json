@@ -3,5 +3,33 @@
     "source.fixAll": "explicit",
     "source.organizeImports": "explicit",
     "source.sortMembers": "explicit"
+  },
+
+  // TypeScript du projet (même version que `npx tsc`)
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "typescript.enablePromptUseWorkspaceTsdk": true,
+  "typescript.preferences.importModuleSpecifier": "non-relative",
+
+  // Les Edge Functions Supabase tournent sous Deno, pas sous Node
+  "deno.enablePaths": ["supabase/functions"],
+  "deno.lint": true,
+
+  // ESLint (expo lint)
+  "eslint.useFlatConfig": true,
+
+  // Moins de bruit dans l'explorateur et la recherche
+  "files.exclude": {
+    "**/.expo": true,
+    "**/.DS_Store": true
+  },
+  "search.exclude": {
+    "**/node_modules": true,
+    "**/.expo": true,
+    "**/dist": true,
+    "supabase/.temp": true
+  },
+
+  "files.associations": {
+    "CLAUDE.md": "markdown"
   }
 }

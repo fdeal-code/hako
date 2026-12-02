@@ -1,0 +1,76 @@
+{
+  // Terminal › Exécuter la tâche… (ou ⌘⇧P « Tasks: Run Task »)
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "HAKO · Lancer dans Expo Go",
+      "detail": "Serveur + QR code à scanner avec l'iPhone (même Wi-Fi)",
+      "type": "shell",
+      "command": "npx expo start --go --clear",
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "panel": "dedicated", "focus": true }
+    },
+    {
+      "label": "HAKO · Lancer dans Expo Go (tunnel)",
+      "detail": "Si l'iPhone ne trouve pas le serveur (autre réseau, Wi-Fi d'entreprise…)",
+      "type": "shell",
+      "command": "npx expo start --go --tunnel --clear",
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "panel": "dedicated", "focus": true }
+    },
+    {
+      "label": "HAKO · Lancer pour la version de développement",
+      "detail": "Avec l'app HAKO construite par EAS (icône, partage TikTok)",
+      "type": "shell",
+      "command": "npx expo start --dev-client --clear",
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "panel": "dedicated", "focus": true }
+    },
+    {
+      "label": "Vérifier · TypeScript",
+      "type": "shell",
+      "command": "npx tsc --noEmit",
+      "problemMatcher": "$tsc",
+      "group": "build"
+    },
+    {
+      "label": "Vérifier · Lint",
+      "type": "shell",
+      "command": "npm run lint",
+      "problemMatcher": "$eslint-stylish"
+    },
+    {
+      "label": "Vérifier · Tests",
+      "type": "shell",
+      "command": "npm run test:utils",
+      "problemMatcher": [],
+      "group": { "kind": "test", "isDefault": true }
+    },
+    {
+      "label": "Vérifier · Tout",
+      "detail": "TypeScript, puis lint, puis tests",
+      "dependsOrder": "sequence",
+      "dependsOn": ["Vérifier · TypeScript", "Vérifier · Lint", "Vérifier · Tests"],
+      "problemMatcher": [],
+      "group": { "kind": "build", "isDefault": true }
+    },
+    {
+      "label": "EAS · Construire l'app iPhone (développement)",
+      "detail": "Construction en ligne, sans Xcode (compte Expo + Apple Developer)",
+      "type": "shell",
+      "command": "npx eas-cli build --profile development --platform ios",
+      "problemMatcher": [],
+      "presentation": { "panel": "dedicated", "focus": true }
+    },
+    {
+      "label": "EAS · Enregistrer mon iPhone",
+      "type": "shell",
+      "command": "npx eas-cli device:create",
+      "problemMatcher": [],
+      "presentation": { "panel": "dedicated", "focus": true }
+    }
+  ]
+}

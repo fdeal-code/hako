@@ -1,1 +1,9 @@
-{ "recommendations": ["expo.vscode-expo-tools"] }
+{
+  "recommendations": [
+    "expo.vscode-expo-tools",
+    "dbaeumer.vscode-eslint",
+    "denoland.vscode-deno",
+    "yoavbls.pretty-ts-errors",
+    "anthropic.claude-code"
+  ]
+}
