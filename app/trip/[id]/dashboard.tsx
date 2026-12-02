@@ -25,7 +25,7 @@ import { supabase } from '@/services/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 
 /* ─── Constants ──────────────────────────────────────────────── */
-const AVATAR_COLORS = ['#E8C5A5', '#A5B8E0', '#A8D5B5', '#F0B0B0'];
+const AVATAR_COLORS = Colors.avatarPalette;
 const REGION_DELTA = 0.5;
 /* Dashboard V2 (maquette « V2 · Dashboard ») */
 const AVATAR_OVERLAP = -16;
@@ -226,7 +226,7 @@ export default function DashboardScreen() {
       {trip?.cover_image_url ? (
         <Image source={{ uri: trip.cover_image_url }} style={StyleSheet.absoluteFill} resizeMode="cover" />
       ) : (
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: '#0D1B2A' }]} />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: Colors.primary }]} />
       )}
       <View style={styles.bgDim} />
 
@@ -374,7 +374,7 @@ export default function DashboardScreen() {
 
 /* ─── Main styles ────────────────────────────────────────────── */
 const styles = StyleSheet.create({
-  root:  { flex: 1, backgroundColor: '#0D1B2A' },
+  root:  { flex: 1, backgroundColor: Colors.primary },
   bgDim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(10,15,30,0.25)' },
   fg:    { flex: 1 },
 
@@ -404,7 +404,7 @@ const styles = StyleSheet.create({
   },
   liveDot: {
     width: 7, height: 7, borderRadius: 4,
-    backgroundColor: '#4ADE80',
+    backgroundColor: Colors.positive,
   },
   dateBadgeText: {
     color: Colors.textPrimary, ...Typography.filter,
@@ -412,7 +412,7 @@ const styles = StyleSheet.create({
   avatarsRow:    { flexDirection: 'row', alignItems: 'center' },
   avatar: {
     width: 36, height: 36, borderRadius: 18,
-    borderWidth: 2, borderColor: '#fff',
+    borderWidth: 2, borderColor: Colors.surface,
     overflow: 'hidden', alignItems: 'center', justifyContent: 'center',
   },
   avatarImg:     { width: '100%', height: '100%' },
@@ -462,7 +462,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.28)',
     paddingHorizontal: 8, paddingVertical: 4, borderRadius: Radii.full,
   },
-  mapLabel:  { color: '#FFFFFF', fontSize: 11, fontWeight: '600' },
+  mapLabel:  { color: Colors.textInverted, fontSize: 11, fontWeight: '600' },
   addCircle: {
     width: 32, height: 32, borderRadius: Radii.full,
     borderWidth: 1, borderColor: Colors.accent,

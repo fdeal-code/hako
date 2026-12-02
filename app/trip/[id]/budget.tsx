@@ -104,7 +104,7 @@ function ExpenseItem({
 
   const renderRightActions = () => (
     <TouchableOpacity style={s.deleteAction} onPress={confirmDelete} activeOpacity={0.85}>
-      <Ionicons name="close-circle-outline" size={28} color="#fff" />
+      <Ionicons name="close-circle-outline" size={28} color={Colors.textInverted} />
     </TouchableOpacity>
   );
 

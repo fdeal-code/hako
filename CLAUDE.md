@@ -28,74 +28,68 @@ Types → Service → Hook → UI Components → Screen
 
 Développer **step by step**, feature par feature, jamais tout d'un coup.
 
-## Design System — Extrait des maquettes Figma
+## Design System — « éditorial calme » (v1.0, décembre 2026)
 
-**ZÉRO valeurs hardcodées** : tout référence les tokens du thème.
+Source de vérité : Figma `oYkLhtbgD5qedJU7TGCgKm`, page **DA** → cadre « Design system · HAKO ». Tokens dans `constants/theme.ts`.
 
-### Couleurs
+**ZÉRO valeurs hardcodées** : tout référence les tokens du thème (`Palette`, `Colors`, `Typography`, `Spacing`, `Radii`, `Shadows`, `Motion`). Ionicons uniquement. Bottom sheets → pages plein écran. Micro-animations via `react-native-reanimated` (`AnimatedPressable`, `AnimatedCard`).
 
-- `bg.primary` : `#f7f9fb` (fond d'écran)
-- `bg.card` : `#ffffff` (cartes et listes)
-- `bg.dark` : `#1c1c1c` (filtre actif, boutons primaires)
-- `bg.overlay` : `rgba(0,0,0,0.2)` (overlay sur images)
-- `text.primary` : `#000000` / `#1c1c1c`
-- `text.secondary` : `#8e8e8e`
-- `text.subtle` : `#cccccc`
-- `color.positive` : vert (montants positifs budget)
-- `color.negative` : rouge/coral (montants négatifs budget)
-- Badge Organisation : gradient `rgba(67,100,61,0.8)` → `rgba(45,78,46,0.6)`
-- Badge TikTok : gradient `rgba(255,65,5,0.6)` → `rgba(255,65,5,0.4)`
+### Couleurs — sept couleurs chaudes (`Palette`)
 
-### Glassmorphisme (3 niveaux)
+| Nom | Hex | Rôle | Token |
+|---|---|---|---|
+| Encre | `#1A1815` | texte principal, fonds sombres, filtres actifs | `Colors.primary`, `textPrimary`, `textInk` |
+| Crème | `#FBF8F2` | fond de l'app, texte sur sombre | `Colors.background`, `textInverted` |
+| Sable | `#EDE7DD` | fonds de section, emplacements, bordures | `Colors.line`, `border` |
+| Sable clair | `#F4EFE7` | contenu sous les cartes | `Colors.surfaceAlt` |
+| Brun | `#6B6155` | texte secondaire | `Colors.textSecondary`, `textMuted` |
+| Grès | `#B8AD9F` | texte tertiaire, bordures discrètes, sous-texte sur encre | `Colors.textTertiary`, `textOnDark` |
+| Braise | `#E4572E` | **accent unique** : action principale, alertes | `Colors.accent`, `negative` |
 
-- Composants (badges, filtres) : blur `5px`, gradient `rgba(255,255,255,0.5)` → `rgba(255,255,255,0.15)`, border white
-- Navigation & boutons action : blur `10px`, gradient `rgba(255,255,255,0.7)` → `rgba(255,255,255,0.2)`, border `rgba(255,255,255,0.8)`
-- Cards Organisation : blur `10px`, gradient `rgba(230,230,230,0.6)` → `rgba(128,128,128,0.4)`
+- **La braise est le seul accent** : elle signale l'action principale (un seul bouton braise par écran) ou une info importante, **jamais la déco**.
+- Proportions à l'écran : crème 60 %, encre 20 %, sable 12 %, braise 8 %.
+- Les cartes sont blanches (`Colors.surface`) posées sur la crème.
+- Couleurs « de données » hors palette tolérées : `positive` (vert budget), `stopPalette`, `placeColors`, `matchGradients`, catégories de documents.
 
 ### Typographie
 
-- `SF Pro` : interface (titres, nav, badges, filtres)
-- `Inter` : contenu (listes, descriptions)
-- Titre page : SF Pro Black 28px (1000) — ou 32px pour "Vos envies"
-- Titre hero : SF Pro Black 98px (nom de destination sur card voyage)
-- Section : SF Pro Semibold 20px (590)
-- Body : Inter Medium 14px / 12px pour sous-texte
-- Filter/Badge : SF Pro Medium 14px (510)
+| Rôle | Police | Token |
+|---|---|---|
+| Display | Bricolage Grotesque ExtraBold 92, −4 % | `Typography.display` (= `titleHero`) |
+| Titre d'écran | Bricolage SemiBold 32 | `Typography.displayTitle` (= `titlePage`) |
+| Titre de carte | Bricolage Bold 22 | `Typography.displayCard` |
+| Label de tuile | Bricolage Bold 14, **écrit en capitales** | `Typography.displayLabel` |
+| Corps | SF Pro Medium 17 | `Typography.bodyLarge` |
+| Secondaire | SF Pro Medium 14 | `Typography.body` |
+| Bouton | SF Pro Semibold 16 | `Typography.button` |
+| Légende | SF Pro Semibold 12 | `Typography.bodySmall` |
 
-### Spacing (grille 8px)
+Bricolage (titres, chiffres, magazine) est chargée dans `app/_layout.tsx` (`@expo-google-fonts/bricolage-grotesque` : 600, 700, 800) ; SF Pro = police système (interface, textes, boutons). Pas d'Inter.
 
-- `4px` micro-gap | `8px` entre composants | `12px` padding badges | `16px` gap sections | `20px` padding écran | `24px` padding badges | `32px` padding card voyage
+### Formes, espacements, ombre
 
-### Radius
+- **Rayons** (quatre seulement) : `99` pilules et boutons ronds (`Radii.full`) · `30` cartes et tuiles (`Radii.pill`) · `24` listes (`Radii.lg`) · `16` vignettes (`Radii.sm`).
+- **Grille de 4 px** : `4` micro · `8` entre éléments · `12` dans les pastilles · `16` entre sections · `20` marges d'écran · `32` grandes cartes · `40` blocs (`Spacing.xs … xxl`).
+- **Une seule ombre, la même partout** : `0 · 10 · 30 · noir 15 %` (`Shadows.card`) — cartes, boutons et menus flottants. Rien d'autre n'a d'ombre. Plus de glassmorphisme.
 
-- `16px` listes/petites cartes | `20px` cartes voyage | `24px` large | `30px` pills (filtres/badges) | `99px` boutons circulaires
+### Composants
 
-### Ombres
+- **Boutons** : principal braise (un seul par écran, ex. « Partant ! ») · secondaire contour encre (« Bof ») · confirmation encre (« Valider ») · boutons ronds 64 px pour la navigation (`StepActions`, `BackBar`, `NavButton`).
+- **Filtres** (`FilterButton`) : actif = encre, inactif = contour. **Menu flottant** : retour, ajouter, filtrer.
+- **Pastille d'info** : « 02 → 09 juin ».
+- **Tuiles du dashboard (bento)** : crème + contour = contenu neutre · encre = l'info qui compte maintenant · pointillés braise = vide, invite à agir · braise = suggestion HAKO (affiliation).
+- **Icônes** : Ionicons, trait fin, encre par défaut, braise seulement pour un état actif.
 
-- Subtle : `0px 4px 16px rgba(0,0,0,0.06)` (listes)
-- Standard : `0px 10px 30px rgba(0,0,0,0.1)` (cartes, filtres)
-- Heavy : `0px 10px 30px rgba(0,0,0,0.25)` (navigation)
+### Ton
 
-### Composants Figma identifiés
+Tutoiement, phrases courtes et humaines. Oui : « C'est à toi de voter sur 3 envies. », « Oups, la connexion a lâché. On réessaie ? ». Non : « Action requise : 3 éléments en attente de validation. », « Erreur 503 : service indisponible. »
 
-- **Filtre** : pill active (dark) / disable (white), 2 variants
-- **Badge** : glassmorphism pill info (sur cards voyage)
-- **Badge User** : avatar circulaire 42px (listes) ou 36px (wishlist cards), stack avec margin -12/-16px
-- **Card Voyage** : 353×400px, image + overlay + hero text 98px + avatars
-- **Card Text** : 353×56px, avatar + titre + sous-titre + chevron
-- **Card Wish Orga** : glassmorphism, badge vert, texte, avatars
-- **Card Wish TikTok** : image fond, badge coral/vert, bouton play 56px, footer titre + auteur
-- **Menu** : nav flottante glassmorphism, tabs 64px, heavy shadow
-- **Action Button** : circulaire 48-56px, glassmorphism
+### Logo — piste 2, « le hanko »
 
-### Patterns par page
-
-- **Accueil** : header (avatar + nom + settings), titre, filtres, cards voyage scrollables
-- **Envie** : masonry 2 colonnes, cards wish de hauteurs variables, nav bottom (back + add + filter)
-- **Planning** : tabs jour, timeline (heure gauche + ligne verticale + cards droite), séparateurs jour
-- **Budget** : montant hero centré, 3 stat boxes, dettes colorées (vert/rouge), liste dépenses
-- **Documents** : filtres pills, liste Card Text avec thumbnails emoji
-- **Carte** : fond gradient vert, points d'intérêt, filtres, liste Card Text en bas
+- Composant `components/brand/Logo.tsx` (`version` : `Sceau` | `Tampon` | `Mono` | `Mini` | `Horizontal` | `Empilé`, `fond` : `Clair` | `Sombre`, `size` = hauteur). SVG exportés de Figma dans `assets/images/logo/`, affichés avec `expo-image`.
+- Sceau = icône et app ; Tampon = magazine et impression (penché à −8°) ; Horizontal = navigation, pied de page ; Mini (« H » seul) en dessous de 24 px (automatique pour le Sceau).
+- Utilisé sur l'écran d'accueil (`app/(auth)/login.tsx`, Empilé) et l'écran de chargement (`app/_layout.tsx`, Sceau).
+- Icônes de l'app (`app.json`) : `icon.png` 1024 (sceau braise plein cadre), Android adaptive (fond braise + lettres crème, monochrome), `splash-icon.png` (fond crème / encre en sombre), `favicon.png` (Mini). Les régénérer depuis les SVG si le logo change.
 
 ## État actuel du projet
 

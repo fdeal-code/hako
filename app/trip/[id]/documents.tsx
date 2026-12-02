@@ -528,7 +528,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
   },
   saveBtnTxt: {
-    color: '#fff',
+    color: Colors.textInverted,
     fontSize: 14,
     fontWeight: '700',
   },
@@ -650,7 +650,7 @@ const s = StyleSheet.create({
   /* Viewer */
   viewer: {
     flex: 1,
-    backgroundColor: '#000',
+    backgroundColor: Colors.primary,
   },
   viewerClose: {
     position: 'absolute',
@@ -672,7 +672,7 @@ const s = StyleSheet.create({
     paddingTop: Spacing.md,
   },
   viewerTitle: {
-    color: '#fff',
+    color: Colors.textInverted,
     fontSize: 16,
     fontWeight: '700',
     marginBottom: Spacing.md,
@@ -693,10 +693,10 @@ const s = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.15)',
   },
   viewerBtnDanger: {
-    backgroundColor: '#EF444440',
+    backgroundColor: Colors.dangerSoft,
   },
   viewerBtnTxt: {
-    color: '#fff',
+    color: Colors.textInverted,
     fontSize: 13,
     fontWeight: '600',
   },

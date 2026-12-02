@@ -1,6 +1,6 @@
 import { takePendingInvite } from '@/utils/pendingInvite';
 import React, { useEffect, useRef } from 'react';
-import { View, ActivityIndicator, Text, TouchableOpacity } from 'react-native';
+import { View, Text, TouchableOpacity } from 'react-native';
 import { DefaultTheme, ThemeProvider } from 'expo-router/react-navigation';
 import { ErrorBoundaryProps, Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -10,15 +10,20 @@ import {
   useFonts,
   BricolageGrotesque_600SemiBold,
   BricolageGrotesque_700Bold,
+  BricolageGrotesque_800ExtraBold,
 } from '@expo-google-fonts/bricolage-grotesque';
 
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { ShareIntentProvider, useShareIntentContext } from 'expo-share-intent';
 
 import { Colors, Radii, Spacing, Typography } from '@/constants/theme';
+import { Logo } from '@/components/brand/Logo';
 import { installTelemetry, reportError, track } from '@/services/telemetryService';
 import { routeName } from '@/utils/telemetry';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
+
+// Sceau affiché pendant le chargement (même place que l'écran de lancement)
+const LOADING_LOGO_SIZE = 72;
 
 const hakoTheme = {
   ...DefaultTheme,
@@ -73,7 +78,7 @@ function AuthGate() {
   if (loading) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: Colors.background }}>
-        <ActivityIndicator size="large" color={Colors.primary} />
+        <Logo version="Sceau" size={LOADING_LOGO_SIZE} />
       </View>
     );
   }
@@ -163,17 +168,18 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 }
 
 export default function RootLayout() {
-  // Titres des maquettes V2 (Fonts.display / Fonts.displayBold dans constants/theme)
+  // Titres et chiffres de la DA (Fonts dans constants/theme)
   const [fontsLoaded, fontError] = useFonts({
     BricolageGrotesque_600SemiBold,
     BricolageGrotesque_700Bold,
+    BricolageGrotesque_800ExtraBold,
   });
 
   // En cas d'échec de chargement, on continue avec la police système
   if (!fontsLoaded && !fontError) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: Colors.background }}>
-        <ActivityIndicator size="large" color={Colors.primary} />
+        <Logo version="Sceau" size={LOADING_LOGO_SIZE} />
       </View>
     );
   }

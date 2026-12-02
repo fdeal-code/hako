@@ -13,13 +13,16 @@ import Animated, { FadeIn, FadeInDown, FadeInRight } from 'react-native-reanimat
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 
-import { Colors, Fonts, Radii, Shadows, Spacing, Typography } from '@/constants/theme';
+import { Colors, Radii, Shadows, Spacing, Typography } from '@/constants/theme';
+import { Logo } from '@/components/brand/Logo';
 import { CreateTripHeader, ProgressSegments, StepActions, StepTitle, createCardStyles, stepActionsSpace } from '@/components/createTrip/CreateTripChrome';
 import { SIGNUP_STEPS, useAuthFlow } from '@/hooks/useAuthFlow';
 import { MIN_NICKNAME, MIN_PASSWORD, PasswordStrength } from '@/utils/authValidation';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
+// Logo empilé (sceau + « hako ») de l'écran d'accueil
+const LOGO_SIZE = 120;
 const AVATAR = 132;
 const CTA_HEIGHT = 60;
 const BADGE = 40;
@@ -62,7 +65,7 @@ export default function LoginScreen() {
     return (
       <View style={[styles.root, { paddingTop: insets.top + Spacing.xxl, paddingBottom: Math.max(insets.bottom, Spacing.md) }]}>
         <Animated.View entering={FadeInDown.duration(500)} style={styles.welcomeTop}>
-          <Text style={styles.logo}>hako</Text>
+          <Logo version="Empilé" size={LOGO_SIZE} />
           <Text style={styles.tagline}>La boîte où tu mets tout pour organiser un voyage entre potes.</Text>
         </Animated.View>
 
@@ -296,7 +299,6 @@ const styles = StyleSheet.create({
 
   // Accueil
   welcomeTop: { paddingHorizontal: Spacing.md2, gap: Spacing.sm },
-  logo: { ...Typography.titleHero, fontFamily: Fonts.displayBold, fontWeight: undefined, color: Colors.textPrimary },
   tagline: { ...Typography.section, color: Colors.textMuted },
   promises: { flex: 1, justifyContent: 'center', gap: Spacing.sm2, paddingHorizontal: Spacing.md2 },
   promise: {

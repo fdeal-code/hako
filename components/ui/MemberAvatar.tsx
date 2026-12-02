@@ -1,6 +1,8 @@
 import { Image, Text, View } from 'react-native';
 
-const COLORS = ['#E8C5A5', '#A5B8E0', '#A8D5B5', '#E0A5A5', '#C5A5E8', '#A5E0D5'];
+import { Colors } from '@/constants/theme';
+
+const COLORS = Colors.avatarPalette;
 
 function getInitialColor(name?: string | null): string {
   if (!name) return COLORS[0];
@@ -26,7 +28,7 @@ export function MemberAvatar({ member, size = 40, index = 0 }: MemberAvatarProps
     height: size,
     borderRadius: size / 2,
     borderWidth: 2,
-    borderColor: '#FFF',
+    borderColor: Colors.surface,
     marginLeft: index > 0 ? -10 : 0,
   };
 
@@ -45,7 +47,7 @@ export function MemberAvatar({ member, size = 40, index = 0 }: MemberAvatarProps
       justifyContent: 'center',
       alignItems: 'center',
     }]}>
-      <Text style={{ color: '#FFF', fontSize: size * 0.4, fontWeight: '700' }}>
+      <Text style={{ color: Colors.textInverted, fontSize: size * 0.4, fontWeight: '700' }}>
         {initial}
       </Text>
     </View>

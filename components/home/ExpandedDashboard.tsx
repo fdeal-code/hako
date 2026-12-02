@@ -468,7 +468,7 @@ const styles = StyleSheet.create({
   destText: {
     fontFamily: Fonts.displayBold,
     fontSize: HERO_TITLE_SIZE,
-    color: '#FFFFFF',
+    color: Colors.textInverted,
     textAlign: 'center',
   },
   topBadgesRow: {
@@ -488,7 +488,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   heroBadgeText: {
-    color: '#fff',
+    color: Colors.textInverted,
     fontSize: 13,
     fontWeight: '600',
   },
@@ -538,7 +538,7 @@ const styles = StyleSheet.create({
     width: 7,
     height: 7,
     borderRadius: 4,
-    backgroundColor: '#22C55E',
+    backgroundColor: Colors.positive,
   },
   avatarsInline: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   avatar: {
@@ -546,7 +546,7 @@ const styles = StyleSheet.create({
     height: 32,
     borderRadius: 16,
     borderWidth: 2,
-    borderColor: '#fff',
+    borderColor: Colors.surface,
     overflow: 'hidden',
   },
   avatarImg: {
@@ -625,11 +625,11 @@ const styles = StyleSheet.create({
 
   /* Map */
   mapLabelWrap: { position: 'absolute', bottom: 10, right: 12, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(0,0,0,0.28)', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 9999 },
-  mapLabel: { color: '#FFFFFF', fontSize: 11, fontWeight: '600' },
+  mapLabel: { color: Colors.textInverted, fontSize: 11, fontWeight: '600' },
 
   /* Envies (card avec image de fond → contenu clair) */
   enviesEmpty: { fontSize: 11, color: 'rgba(255,255,255,0.85)', fontStyle: 'italic', marginTop: Spacing.xs },
-  enviesCount: { fontSize: 13, color: '#FFFFFF', fontWeight: '600', marginTop: Spacing.xs, lineHeight: 18 },
+  enviesCount: { fontSize: 13, color: Colors.textInverted, fontWeight: '600', marginTop: Spacing.xs, lineHeight: 18 },
 
   /* Budget */
   addCircle: { width: 40, height: 40, borderRadius: 20, borderWidth: 1.5, borderColor: Colors.accent, alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginVertical: 2 },
