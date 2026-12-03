@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { addWishComment, deleteWishComment, listWishComments } from '@/services/wishCommentService';
-import { supabase } from '@/services/supabase';
+import { realtimeChannel, supabase } from '@/services/supabase';
 import { WishComment } from '@/types/wishComment';
 
 const CHANNEL_PREFIX = 'wish-comments';
@@ -24,8 +24,7 @@ export function useWishComments(wishId: string | null, userId: string | null) {
   useEffect(() => {
     if (!wishId) return;
     void listWishComments(wishId).then(({ data }) => setComments(data ?? []));
-    const channel = supabase
-      .channel(`${CHANNEL_PREFIX}-${wishId}`)
+    const channel = realtimeChannel(`${CHANNEL_PREFIX}-${wishId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'wish_comments', filter: `wish_id=eq.${wishId}` }, refresh)
       .subscribe();
     return () => { void supabase.removeChannel(channel); };

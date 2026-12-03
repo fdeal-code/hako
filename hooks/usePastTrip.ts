@@ -11,7 +11,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { usePhotoImport } from '@/hooks/usePhotoImport';
 import { useTripStops } from '@/hooks/useTripStops';
 import { deleteTripPhoto, getPastTrip, saveReview } from '@/services/pastTripService';
-import { supabase } from '@/services/supabase';
+import { realtimeChannel, supabase } from '@/services/supabase';
 import { PastTripData, TripPhoto } from '@/types/pastTrip';
 import { summarizeBudget } from '@/utils/dashboardSummary';
 import { tripEvents } from '@/utils/events';
@@ -46,8 +46,7 @@ export function usePastTrip(tripId: string | undefined) {
       if (debounce.current) clearTimeout(debounce.current);
       debounce.current = setTimeout(refresh, REALTIME_DEBOUNCE_MS);
     };
-    const channel = supabase
-      .channel(`${CHANNEL_PREFIX}-${tripId}`)
+    const channel = realtimeChannel(`${CHANNEL_PREFIX}-${tripId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_photos', filter: `trip_id=eq.${tripId}` }, later)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'activity_reviews' }, later)
       .subscribe();

@@ -12,7 +12,7 @@ import { useTripStops } from '@/hooks/useTripStops';
 import { voteActivity } from '@/services/activityBoardService';
 import { markWishBooked, unmarkWishBooked } from '@/services/bookingService';
 import { pickLodging } from '@/services/lodgingBoardService';
-import { supabase } from '@/services/supabase';
+import { realtimeChannel, supabase } from '@/services/supabase';
 import { archiveWishOption, deleteWishOption, getWishOption, updateWishOption, WishOptionData } from '@/services/wishOptionService';
 import { ActivityVote, nextActivityVote } from '@/utils/activityDecision';
 import { tripEvents } from '@/utils/events';
@@ -46,8 +46,7 @@ export function useWishOption(tripId: string, wishId: string) {
     if (!tripId || !wishId) return;
     let timer: ReturnType<typeof setTimeout> | null = null;
     const later = () => { if (timer) clearTimeout(timer); timer = setTimeout(load, REALTIME_DEBOUNCE_MS); };
-    const channel = supabase
-      .channel(`${CHANNEL_PREFIX}-${wishId}`)
+    const channel = realtimeChannel(`${CHANNEL_PREFIX}-${wishId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'wishes', filter: `trip_id=eq.${tripId}` }, later)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'wish_votes' }, later)
       .subscribe();

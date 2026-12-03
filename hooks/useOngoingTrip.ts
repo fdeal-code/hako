@@ -11,7 +11,7 @@ import { useFocusEffect } from 'expo-router';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTripStops } from '@/hooks/useTripStops';
 import { getOngoingTrip } from '@/services/ongoingTripService';
-import { supabase } from '@/services/supabase';
+import { realtimeChannel, supabase } from '@/services/supabase';
 import { OngoingData } from '@/types/ongoingTrip';
 import { summarizeBudget } from '@/utils/dashboardSummary';
 import { tripEvents } from '@/utils/events';
@@ -64,7 +64,7 @@ export function useOngoingTrip(tripId: string | undefined, startDate: string, en
       if (debounce.current) clearTimeout(debounce.current);
       debounce.current = setTimeout(refresh, REALTIME_DEBOUNCE_MS);
     };
-    let channel = supabase.channel(`${CHANNEL_PREFIX}-${tripId}`);
+    let channel = realtimeChannel(`${CHANNEL_PREFIX}-${tripId}`);
     for (const table of WATCHED_TABLES) {
       channel = channel.on('postgres_changes', { event: '*', schema: 'public', table, filter: `trip_id=eq.${tripId}` }, later);
     }

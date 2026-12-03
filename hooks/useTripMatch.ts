@@ -8,7 +8,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
-import { supabase } from '@/services/supabase';
+import { realtimeChannel, supabase } from '@/services/supabase';
 import { getMatch } from '@/services/tripMatchService';
 import {
   MatchParticipant,
@@ -63,8 +63,7 @@ export function useTripMatch(matchId: string | null | undefined): UseTripMatchRe
   useEffect(() => {
     if (!matchId) return;
 
-    const channel = supabase
-      .channel(`${CHANNEL_PREFIX}-${matchId}`)
+    const channel = realtimeChannel(`${CHANNEL_PREFIX}-${matchId}`)
       .on(
         'postgres_changes',
         {
@@ -99,8 +98,7 @@ export function useTripMatch(matchId: string | null | undefined): UseTripMatchRe
   useEffect(() => {
     if (!matchId || proposalIdsKey.length === 0) return;
 
-    const channel = supabase
-      .channel(`${CHANNEL_PREFIX}-votes-${matchId}`)
+    const channel = realtimeChannel(`${CHANNEL_PREFIX}-votes-${matchId}`)
       .on(
         'postgres_changes',
         {

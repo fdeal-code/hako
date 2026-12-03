@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
-import { supabase } from '@/services/supabase';
+import { realtimeChannel, supabase } from '@/services/supabase';
 import {
   appendTripStop,
   deleteTripStop,
@@ -57,8 +57,7 @@ export function useTripStops(tripId: string | undefined): UseTripStopsResult {
   /* Realtime : un membre ajoute / déplace une étape → tout le monde est à jour */
   useEffect(() => {
     if (!tripId) return;
-    const channel = supabase
-      .channel(`${CHANNEL_PREFIX}-${tripId}`)
+    const channel = realtimeChannel(`${CHANNEL_PREFIX}-${tripId}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'trip_stops', filter: `trip_id=eq.${tripId}` },

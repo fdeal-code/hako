@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTripChecklist } from '@/hooks/useTripChecklist';
 import { addPrepTask, deletePrepTask, getPreparation, updatePrepTask } from '@/services/preparationService';
-import { supabase } from '@/services/supabase';
+import { realtimeChannel, supabase } from '@/services/supabase';
 import { CHECKLIST_ITEMS } from '@/types/checklist';
 import { PrepMember, PrepTask } from '@/types/preparation';
 import { tripEvents } from '@/utils/events';
@@ -40,8 +40,7 @@ export function usePreparation(tripId: string) {
   // Un ami coche une tâche → la liste se met à jour
   useEffect(() => {
     if (!tripId) return;
-    const channel = supabase
-      .channel(`${CHANNEL_PREFIX}-${tripId}`)
+    const channel = realtimeChannel(`${CHANNEL_PREFIX}-${tripId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'wishes', filter: `trip_id=eq.${tripId}` }, () => { void refresh(); })
       .subscribe();
     return () => { void supabase.removeChannel(channel); };

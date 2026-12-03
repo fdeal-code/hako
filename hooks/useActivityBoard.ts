@@ -10,7 +10,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useTripOverview } from '@/hooks/useTripOverview';
 import { useTripStops } from '@/hooks/useTripStops';
 import { getActivityBoard, voteActivity } from '@/services/activityBoardService';
-import { supabase } from '@/services/supabase';
+import { realtimeChannel, supabase } from '@/services/supabase';
 import { ActivityOption } from '@/types/activity';
 import { LodgingMember } from '@/types/lodging';
 import { activityBoard, ActivityVote, nextActivityVote } from '@/utils/activityDecision';
@@ -47,8 +47,7 @@ export function useActivityBoard(tripId: string, initialStopId: string | null) {
     if (!tripId) return;
     let timer: ReturnType<typeof setTimeout> | null = null;
     const later = () => { if (timer) clearTimeout(timer); timer = setTimeout(load, REALTIME_DEBOUNCE_MS); };
-    const channel = supabase
-      .channel(`${CHANNEL_PREFIX}-${tripId}`)
+    const channel = realtimeChannel(`${CHANNEL_PREFIX}-${tripId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'wishes', filter: `trip_id=eq.${tripId}` }, later)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'wish_votes' }, later)
       .subscribe();

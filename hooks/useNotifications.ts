@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
-import { supabase } from '@/services/supabase';
+import { realtimeChannel, supabase } from '@/services/supabase';
 import { getMyNotifications, markNotificationRead } from '@/services/notificationService';
 import { useAuth } from '@/contexts/AuthContext';
 import { AppNotification } from '@/types/notifications';
@@ -41,8 +41,7 @@ export function useNotifications(): UseNotificationsResult {
   /* Realtime : badge et liste à jour dès l'insertion */
   useEffect(() => {
     if (!userId) return;
-    const channel = supabase
-      .channel(`${CHANNEL_PREFIX}-${userId}`)
+    const channel = realtimeChannel(`${CHANNEL_PREFIX}-${userId}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` },

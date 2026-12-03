@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { useAuth } from '@/contexts/AuthContext';
 import { getChecklist, setChecklistItem } from '@/services/checklistService';
-import { supabase } from '@/services/supabase';
+import { realtimeChannel, supabase } from '@/services/supabase';
 import { ChecklistItemKey } from '@/types/checklist';
 
 const CHANNEL_PREFIX = 'trip-checklist';
@@ -32,8 +32,7 @@ export function useTripChecklist(tripId: string | undefined): UseTripChecklistRe
 
   useEffect(() => {
     if (!tripId) return;
-    const channel = supabase
-      .channel(`${CHANNEL_PREFIX}-${tripId}`)
+    const channel = realtimeChannel(`${CHANNEL_PREFIX}-${tripId}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'trip_checklist', filter: `trip_id=eq.${tripId}` },

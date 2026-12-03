@@ -7,7 +7,7 @@ import { useFocusEffect } from 'expo-router';
 
 import { useTripStops } from '@/hooks/useTripStops';
 import { deletePlanningEntry, getPlanning } from '@/services/planningService';
-import { supabase } from '@/services/supabase';
+import { realtimeChannel, supabase } from '@/services/supabase';
 import { PlanningData } from '@/types/planning';
 import { tripEvents } from '@/utils/events';
 import { arrivalIndex, dayHeader, stopsOnDay } from '@/utils/planningDay';
@@ -43,8 +43,7 @@ export function usePlanning(tripId: string | undefined, requestedDay?: string) {
       if (debounce.current) clearTimeout(debounce.current);
       debounce.current = setTimeout(refresh, REALTIME_DEBOUNCE_MS);
     };
-    const channel = supabase
-      .channel(`${CHANNEL_PREFIX}-${tripId}`)
+    const channel = realtimeChannel(`${CHANNEL_PREFIX}-${tripId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'planning_items', filter: `trip_id=eq.${tripId}` }, later)
       .subscribe();
     return () => {

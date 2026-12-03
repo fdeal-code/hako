@@ -13,3 +13,16 @@ export const supabase = createClient(
     },
   }
 );
+
+let channelSeq = 0;
+
+/**
+ * Canal temps réel à nom unique. Depuis supabase-js 2.1xx, `channel(nom)`
+ * renvoie le canal déjà ouvert sous ce nom : quand deux écrans écoutent le
+ * même voyage, le second ajoutait ses écoutes à un canal déjà abonné et
+ * l'app plantait (« cannot add postgres_changes callbacks after subscribe »).
+ */
+export function realtimeChannel(name: string) {
+  channelSeq += 1;
+  return supabase.channel(`${name}-${channelSeq}`);
+}
