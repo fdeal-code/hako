@@ -1,11 +1,6 @@
 import React, { useRef, useState, useCallback, useEffect, useMemo } from 'react';
 import {
-  View,
-  Text,
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  Image,
+  View, Text, ScrollView, StyleSheet, TouchableOpacity, Image, type ViewInstance,
 } from 'react-native';
 import Animated, { FadeIn, FadeInUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -93,7 +88,7 @@ export default function DashboardScreen() {
   const insets  = useSafeAreaInsets();
   const { session } = useAuth();
 
-  const mapCardRef = useRef<View>(null);
+  const mapCardRef = useRef<ViewInstance>(null);
   /* Tuiles « à venir » : hauteur ajustée pour tenir au-dessus de la barre du bas */
   const [sheetHeight, setSheetHeight] = useState(0);
   const navReserve = floatingNavSpace(insets.bottom);

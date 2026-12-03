@@ -10,7 +10,7 @@ import {
 import Reanimated, {
   useSharedValue, useAnimatedStyle, withTiming, runOnJS,
 } from 'react-native-reanimated';
-import { Swipeable } from 'react-native-gesture-handler';
+import Swipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useLocalSearchParams, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -69,7 +69,7 @@ function ExpenseItem({
   currentUserId: string;
   onDeleted: (id: string) => void;
 }) {
-  const swipeRef   = useRef<Swipeable>(null);
+  const swipeRef   = useRef<SwipeableMethods>(null);
   const rowHeight  = useSharedValue(-1);
   const opacity    = useSharedValue(1);
 

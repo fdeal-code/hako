@@ -9,7 +9,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Alert, BackHandler, KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, Text, TextInput, View,
+  Alert, BackHandler, KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, Text, TextInput, View, type TextInputInstance,
 } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -62,7 +62,7 @@ export default function NewWishScreen() {
   const { session } = useAuth();
   const w = useNewWish(tripId, session?.user?.id, mode === 'place' ? 'place' : 'choose');
 
-  const linkRef = useRef<TextInput>(null);
+  const linkRef = useRef<TextInputInstance>(null);
   const [videoHint, setVideoHint] = useState(false);
 
   /** Aiguille un lien : activité → page activité, annonce de logement → page logement, le reste → aperçu. */

@@ -7,7 +7,7 @@
 // Appui long → retirer du planning. ➕ → page « Au planning » (envie ou créneau libre).
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -51,7 +51,7 @@ export default function PlanningScreen() {
   const nightGap = nightStop && gaps.some(g => g.id === nightStop.id) ? nightStop : null;
   const [showFilters, setShowFilters] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
-  const daysRef = useRef<ScrollView>(null);
+  const daysRef = useRef<ScrollViewInstance>(null);
 
   // Fait défiler les pastilles jusqu'au jour choisi
   const selectedIndex = p.days.indexOf(p.selectedDay);

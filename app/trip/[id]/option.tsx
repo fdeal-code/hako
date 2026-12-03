@@ -8,7 +8,9 @@
 // Paramètres : wish (l'envie), focus=comments (ouvre sur la discussion).
 
 import { useRef, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import {
+  Alert, KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, type ScrollViewInstance,
+} from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
@@ -47,7 +49,7 @@ export default function OptionScreen() {
   const tripId = id ?? '';
   const insets = useSafeAreaInsets();
   const o = useWishOption(tripId, wishParam ?? '');
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const focused = useRef(false);
   const [booking, setBooking] = useState(false);
   const [editingPrice, setEditingPrice] = useState(false);

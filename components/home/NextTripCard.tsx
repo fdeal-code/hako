@@ -5,7 +5,7 @@
 // LA prochaine action (« 3 envies attendent ton vote → »).
 
 import { useRef } from 'react';
-import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, StyleSheet, Text, TouchableOpacity, View, type ViewInstance } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -32,7 +32,7 @@ function shortDay(iso: string): string {
 }
 
 export function NextTripCard({ trip, onExpand }: NextTripCardProps) {
-  const ref = useRef<View>(null);
+  const ref = useRef<ViewInstance>(null);
   const { members, toVoteCount } = useTripCardMeta(trip.id, true);
   const today = localDayIso(new Date());
   const past = trip.end_date < today;

@@ -16,7 +16,7 @@ const TABS = {
 };
 
 /* ─── Composant ─────────────────────────────────────────────── */
-export function TabBar({ state, navigation }: BottomTabBarProps) {
+export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
   const insets      = useSafeAreaInsets();
   const activeRoute = state.routes[state.index].name;
   const isHome      = activeRoute === 'index';
@@ -32,7 +32,9 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
 
   const navigate = (routeName: string) => {
     if (Platform.OS === 'ios') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    if (activeRoute !== routeName) navigation.navigate(routeName);
+    // Expo Router 58 : on change d'onglet par la clé de la route
+    const route = state.routes.find(r => r.name === routeName);
+    if (route && activeRoute !== routeName) navigateToTab(route.key);
   };
 
   const openCreate = () => {

@@ -4,7 +4,7 @@
 
 import { ComponentProps, RefObject } from 'react';
 import {
-  ActivityIndicator, Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View,
+  ActivityIndicator, Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, type TextInputInstance,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -85,7 +85,7 @@ export function KindTile({ icon, title, subtitle, onPress }: {
 // ─── Champ « Ou colle un lien… » ─────────────────────────────────────────────
 export function LinkField({ value, onChange, onSubmit, inputRef, placeholder = 'Ou colle un lien TikTok, Reel, YouTube…' }: {
   value: string; onChange: (text: string) => void; onSubmit: () => void;
-  inputRef?: RefObject<TextInput | null>; placeholder?: string;
+  inputRef?: RefObject<TextInputInstance | null>; placeholder?: string;
 }) {
   return (
     <View style={styles.field}>

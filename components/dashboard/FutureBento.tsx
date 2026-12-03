@@ -5,7 +5,7 @@
 // components/home/ExpandedDashboard.tsx (ouverture depuis l'accueil).
 
 import { RefObject } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View, type ViewInstance } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -29,7 +29,7 @@ interface FutureBentoProps {
   stops: readonly TripStop[];
   /** Région de la carte (étapes géolocalisées, sinon destination), null = état vide. */
   region: Region | null;
-  mapCardRef: RefObject<View | null>;
+  mapCardRef: RefObject<ViewInstance | null>;
   onMapPress: () => void;
   /** Hauteur dispo pour les 3 rangées : les tuiles rétrécissent pour tenir sans scroll */
   availableHeight?: number;

@@ -3,7 +3,7 @@
 // animé (même ouverture que la grande carte).
 
 import { useRef } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View, type ViewInstance } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 
 import { Colors, Radii, Spacing, Typography } from '@/constants/theme';
@@ -22,7 +22,7 @@ function monthYear(iso: string): string {
 }
 
 export function OtherTripCard({ trip, width, onExpand }: { trip: Trip; width: number; onExpand: (layout: CardLayout) => void }) {
-  const ref = useRef<View>(null);
+  const ref = useRef<ViewInstance>(null);
   const today = localDayIso(new Date());
   const past = trip.end_date < today;
   const ongoing = !past && trip.start_date <= today;

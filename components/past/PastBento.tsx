@@ -5,7 +5,9 @@
 // components/home/ExpandedDashboard.tsx (ouverture depuis l'accueil).
 
 import { RefObject } from 'react';
-import { ActivityIndicator, Alert, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  ActivityIndicator, Alert, Image, StyleSheet, Text, TouchableOpacity, View, type ViewInstance,
+} from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -27,7 +29,7 @@ interface PastBentoProps {
   past: PastTripState;
   stops: readonly TripStop[];
   region: Region | null;
-  mapCardRef: RefObject<View | null>;
+  mapCardRef: RefObject<ViewInstance | null>;
   onMapPress: () => void;
   availableHeight?: number;
 }

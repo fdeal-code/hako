@@ -1,7 +1,7 @@
 import { useRef, useState, useEffect } from 'react';
-import MaskedView from '@react-native-masked-view/masked-view';
+import { MaskedView } from '@/components/ui/MaskedView';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, StyleSheet, Text, TouchableOpacity, View, type ViewInstance } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -127,7 +127,7 @@ export function TripCard({
   }, [trip.id]);
 
   /* ref sur la View native pour mesurer la position écran */
-  const cardRef = useRef<View>(null);
+  const cardRef = useRef<ViewInstance>(null);
 
   const cardScale       = useSharedValue(1);
   const elementsOpacity = useSharedValue(1);

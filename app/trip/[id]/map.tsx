@@ -9,7 +9,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Linking, Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions,
+  ActivityIndicator, Linking, Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions, type ScrollViewInstance,
 } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -41,7 +41,7 @@ export default function TripMapScreen() {
   const { width } = useWindowDimensions();
   const m = useTripMap(tripId);
   const mapRef = useRef<MapView>(null);
-  const listRef = useRef<ScrollView>(null);
+  const listRef = useRef<ScrollViewInstance>(null);
   const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
   const today = localDayIso(new Date());
   const cardWidth = Math.round(width * CARD_WIDTH_RATIO);

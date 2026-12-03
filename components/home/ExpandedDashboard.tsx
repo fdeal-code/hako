@@ -7,13 +7,7 @@ import { useTripStops } from '@/hooks/useTripStops';
 import { Region as MapRegion, regionForPoints, stopPoints } from '@/utils/mapRegion';
 import React, { useRef, useState, useCallback, useEffect, useMemo } from 'react';
 import {
-  View,
-  Text,
-  ScrollView,
-  StyleSheet,
-  Image,
-  useWindowDimensions,
-  PanResponder,
+  View, Text, ScrollView, StyleSheet, Image, useWindowDimensions, PanResponder, type ViewInstance,
 } from 'react-native';
 import Animated, {
   SharedValue,
@@ -22,7 +16,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
-import MaskedView from '@react-native-masked-view/masked-view';
+import { MaskedView } from '@/components/ui/MaskedView';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 
@@ -120,7 +114,7 @@ export function ExpandedDashboard({ trip, cardLayout, progress }: Props) {
   const insets = useSafeAreaInsets();
   const { width: SCREEN_W, height: SCREEN_H } = useWindowDimensions();
 
-  const mapCardRef = useRef<View>(null);
+  const mapCardRef = useRef<ViewInstance>(null);
   /* Étapes du voyage : carte cadrée sur tout l'itinéraire */
   const { stops } = useTripStops(trip.id);
   const stopsRegion = useMemo(() => regionForPoints(stopPoints(stops)), [stops]);
