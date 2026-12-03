@@ -123,6 +123,13 @@ export default function AddToTripScreen() {
                 onPress={() => go({ pathname: '/trip/[id]/wish/new', params: { id: tripId, mode: 'place' } })}
               />,
               <ShortcutTile
+                key="anecdote"
+                icon="chatbubble-ellipses-outline"
+                title="Une anecdote"
+                subtitle="Une phrase culte"
+                onPress={() => go({ pathname: '/trip/[id]/anecdote-new', params: { id: tripId } })}
+              />,
+              <ShortcutTile
                 key="orga"
                 icon="checkbox-outline"
                 title="Une tâche d’orga"

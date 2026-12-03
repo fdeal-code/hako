@@ -165,6 +165,7 @@ export const Typography = {
   displayTitle: { fontFamily: Fonts.display, fontSize: 32 },      // titre d'écran : « Vos envies »
   displayCard:  { fontFamily: Fonts.displayBold, fontSize: 22 },  // titre de carte : « Kayak au lever du soleil »
   displayValue: { fontFamily: Fonts.display, fontSize: 24 },      // « 02 juin »
+  quoteMark:    { fontFamily: Fonts.displayBold, fontSize: 40, lineHeight: 24 }, // guillemet braise des anecdotes
   displayLabel: { fontFamily: Fonts.displayBold, fontSize: 14 },  // label de tuile, écrit en capitales : « VOS ENVIES »
   displayAmount: { fontFamily: Fonts.displayBold, fontSize: 56 }, // montant saisi (« 42 € »)
   displayHero:  { fontFamily: Fonts.displayBold, fontSize: 26 },  // destination sur une photo

@@ -1,5 +1,5 @@
 // HAKO — Tuiles du dashboard « après le voyage » (même grille que FutureBento)
-// RÉCAP + PHOTOS · Carte du parcours (pleine largeur) · AVIS + BILAN.
+// RÉCAP + PHOTOS · Carte du parcours + ANECDOTES · AVIS + BILAN.
 // Le partage du récap est dans la barre du bas du dashboard.
 // Source unique : utilisé par app/trip/[id]/dashboard.tsx ET par
 // components/home/ExpandedDashboard.tsx (ouverture depuis l'accueil).
@@ -18,6 +18,7 @@ import { GlassCard } from '@/components/ui/GlassCard';
 import { MapEmptyState } from '@/components/map/MapEmptyState';
 import { StopMarkers } from '@/components/map/StopMarkers';
 import { StarRating } from '@/components/past/StarRating';
+import { useAnecdotes } from '@/hooks/useAnecdotes';
 import { PastTripState } from '@/hooks/usePastTrip';
 import { TripStop } from '@/types/tripStops';
 import { balanceLabel, formatEuros, plural } from '@/utils/dashboardSummary';
@@ -48,6 +49,10 @@ export function PastBento({ tripId, past: p, stops, region, mapCardRef, onMapPre
   const cover = p.data?.photos[0]?.photoUrl ?? null;
   const photoCount = p.data?.photos.length ?? 0;
   const hasLocatedStops = stops.some(s => s.lat !== null && s.lng !== null);
+  // Anecdotes : la phrase la plus votée, et le nombre de phrases
+  const anecdotes = useAnecdotes(tripId);
+  const topQuote = anecdotes.top[0] ?? null;
+  const openAnecdotes = () => router.push({ pathname: '/trip/[id]/anecdotes', params: { id: tripId } });
 
   const importPhotos = () => { void p.importPhotos().then(error => { if (error) Alert.alert('Oups', error); }); };
 
@@ -99,7 +104,7 @@ export function PastBento({ tripId, past: p, stops, region, mapCardRef, onMapPre
         )}
       </View>
 
-      {/* Carte du parcours (pleine largeur) */}
+      {/* Carte du parcours + Anecdotes */}
       <View style={styles.row}>
         <View ref={mapCardRef} collapsable={false} style={styles.half}>
           <GlassCard height={tileHeight} noPadding onPress={onMapPress}>
@@ -126,6 +131,26 @@ export function PastBento({ tripId, past: p, stops, region, mapCardRef, onMapPre
             </View>
           </GlassCard>
         </View>
+        <GlassCard flex={1} height={tileHeight} variant="accentDashed" onPress={openAnecdotes}>
+          <Text style={styles.title}>ANECDOTES</Text>
+          {topQuote ? (
+            <View style={styles.bottom}>
+              <Text style={styles.quote} numberOfLines={3}>« {topQuote.content} »</Text>
+              <Text style={styles.empty} numberOfLines={1}>{plural(anecdotes.all.length, 'phrase')} · votez !</Text>
+            </View>
+          ) : (
+            <View style={styles.photoBottom}>
+              <Text style={styles.empty}>Vos phrases cultes</Text>
+              <TouchableOpacity
+                style={styles.plusAccent}
+                onPress={() => router.push({ pathname: '/trip/[id]/anecdote-new', params: { id: tripId } })}
+                accessibilityLabel="Ajouter une anecdote"
+              >
+                <Ionicons name="add" size={20} color={Colors.white} />
+              </TouchableOpacity>
+            </View>
+          )}
+        </GlassCard>
       </View>
 
       {/* Avis + Bilan */}
@@ -184,6 +209,7 @@ const styles = StyleSheet.create({
   lineOnDark: { ...Typography.body, color: Colors.white },
   empty: { flex: 1, ...Typography.body, color: Colors.accent },
   muted: { ...Typography.body, color: Colors.textMuted },
+  quote: { ...Typography.rowTitle, fontFamily: Typography.displayCard.fontFamily, color: Colors.textPrimary },
   big: { ...Typography.displayValue, color: Colors.textPrimary },
   bigOnAccent: { ...Typography.displayValue, fontSize: 32, color: Colors.white },
   balance: { ...Typography.bodySmall, fontWeight: '600', color: Colors.textMuted },

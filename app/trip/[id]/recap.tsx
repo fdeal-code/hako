@@ -15,6 +15,8 @@ import { CreateTripHeader, StepActions, stepActionsSpace } from '@/components/cr
 import { StarRating } from '@/components/past/StarRating';
 import { Avatar } from '@/components/ui/Avatar';
 import { PrintAlbumBanner } from '@/components/past/PrintAlbumBanner';
+import { AnecdoteCard } from '@/components/anecdotes/AnecdoteCard';
+import { useAnecdotes } from '@/hooks/useAnecdotes';
 import { usePastTrip } from '@/hooks/usePastTrip';
 import { formatEuros, plural } from '@/utils/dashboardSummary';
 import { buildRecapMessage } from '@/utils/pastRecap';
@@ -24,12 +26,14 @@ const HERO_HEIGHT = 220;
 const MOMENT_SIZE = 96;
 const MAX_MOMENTS = 10;
 const RANK_SIZE = 28;
+const RECAP_QUOTES = 2;
 
 export default function RecapScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const tripId = id ?? '';
   const insets = useSafeAreaInsets();
   const p = usePastTrip(tripId);
+  const an = useAnecdotes(tripId);
 
   if (!p.data || !p.stats) {
     return (
@@ -137,6 +141,30 @@ export default function RecapScreen() {
             </View>
           </View>
         )}
+
+        {/* Phrases cultes (les plus votées) */}
+        <View style={styles.section}>
+          <View style={styles.sectionHead}>
+            <Text style={styles.sectionTitle}>LES PHRASES CULTES</Text>
+            <TouchableOpacity onPress={() => router.push({ pathname: '/trip/[id]/anecdotes', params: { id: tripId } })}>
+              <Text style={styles.link}>{an.all.length > 0 ? 'Tout voir' : 'Ajouter'}</Text>
+            </TouchableOpacity>
+          </View>
+          {an.all.length === 0 ? (
+            <Text style={styles.muted}>Pas encore d’anecdote : notez ce qu’on a dit de mieux.</Text>
+          ) : an.top.slice(0, RECAP_QUOTES).map((q, i) => (
+            <AnecdoteCard
+              key={q.id}
+              anecdote={q}
+              speaker={an.member(q.speaker_id)}
+              me={an.me}
+              dayNumber={an.dayNumber(q.day_date)}
+              index={i}
+              compact
+              onVote={() => { void an.toggleVote(q); }}
+            />
+          ))}
+        </View>
 
         {/* Trajet */}
         {p.stops.length > 0 && (
