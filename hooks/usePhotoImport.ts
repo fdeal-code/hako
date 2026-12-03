@@ -6,6 +6,7 @@ import * as ImagePicker from 'expo-image-picker';
 
 import { useAuth } from '@/contexts/AuthContext';
 import { uploadTripPhotos } from '@/services/pastTripService';
+import { parseExifDate } from '@/utils/album';
 
 const PHOTO_QUALITY = 0.8;
 const MAX_PHOTOS_PER_IMPORT = 30;
@@ -26,12 +27,18 @@ export function usePhotoImport(tripId: string | undefined, onDone: () => void) {
       quality: PHOTO_QUALITY,
       // iPhone : les HEIC sont convertis en JPEG (lisibles partout)
       preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
+      // Date de prise de vue : range chaque photo dans son jour du voyage
+      exif: true,
     });
     if (picked.canceled || picked.assets.length === 0) return null;
     console.log('[ALBUM] import', picked.assets.length, 'photo(s)', picked.assets.map(a => a.mimeType ?? a.uri.split('.').pop()));
     setUploading(true);
     const { data: added, error } = await uploadTripPhotos(
-      tripId, userId, picked.assets.map(a => ({ uri: a.uri, mimeType: a.mimeType ?? null })),
+      tripId, userId, picked.assets.map(a => ({
+        uri: a.uri,
+        mimeType: a.mimeType ?? null,
+        takenAt: parseExifDate(a.exif?.DateTimeOriginal ?? a.exif?.DateTime),
+      })),
     );
     setUploading(false);
     if (error !== null) console.log('[ALBUM] échec envoi :', error);

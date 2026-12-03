@@ -128,6 +128,7 @@ Tutoiement, phrases courtes et humaines. Oui : « C'est à toi de voter sur 3 en
 - **Événements sur place** : Edge Function `fetch-trip-events` (Ticketmaster, cache 24 h dans `trip_events`) → onglet Activités de « On t'aide », ajout aux envies en 1 tap
 - **Réglages notifications** : `app/settings/notifications.tsx` (`notification_prefs`, triggers qui respectent « off »)
 - **Anecdotes** : carnet des phrases cultes (`app/trip/[id]/anecdotes.tsx`, ajout `anecdote-new.tsx`, `hooks/useAnecdotes.ts`, calculs `utils/anecdotes.ts`), cœurs en direct, les 4 plus votées iront dans le magazine ; tuile du dashboard d'après-voyage (`PastBento`), « Les phrases cultes » du récap, raccourci de la page Ajouter
+- **Album amélioré** : `app/trip/[id]/past-photos.tsx` — Tout (par jour) / Best-of (épinglées puis plus likées) / Par jour, likes en direct, visionneuse avec « Épingler dans le magazine » (`components/album/`), calculs `utils/album.ts`
 - **Tests** : `npm run test:utils` (fonctions pures de `utils/`, lanceur intégré de Node ≥ 22, sans dépendance)
 
 ### ➡️ Phase 3 — En cours
@@ -171,6 +172,7 @@ Tables principales :
 - Documents (migration `20261012100000`) : bucket `documents` **privé** ; `documents.file_url` = chemin `<trip_id>/<fichier>`, ouvert par lien signé (`fileLink` dans `services/documentService.ts`) ; fichier lisible seulement par les membres qui voient le document ; document « Perso » (`is_shared = false`) visible par son auteur seul. Test : `supabase/tests/private_documents_test.sql` (12 vérifications).
 - Mesure d'usage et plantages (migration `20261012110000`) : tables `app_events` / `app_errors`, écriture seule depuis l'app (aucune relecture), jamais de contenu personnel. `track()` / `reportError()` dans `services/telemetryService.ts` ; écran d'erreur `ErrorBoundary` dans `app/_layout.tsx`. Chiffres : `npx supabase db query --linked -f supabase/queries/beta_metrics.sql`. Test : `supabase/tests/telemetry_test.sql`.
 - Anecdotes (migration `20261203100000`) : tables `anecdotes` (phrase ≤ 140 caractères, qui l'a dite = membre du voyage, jour, étape) et `anecdote_votes` (un cœur par personne) ; lecture par les membres, on n'ajoute qu'en son nom et on ne supprime que les siennes. Test : `supabase/tests/anecdotes_test.sql`.
+- Album amélioré (migration `20261203110000`) : `photo_likes` (un cœur par membre et par photo), `trip_photos.pinned` (« Épingler dans le magazine », changé uniquement via la fonction `set_photo_pinned`, réservée aux membres), `trip_photos.taken_at` + `day_date` remplis depuis l'EXIF à l'import. Test : `supabase/tests/album_likes_test.sql`.
 - La clé publique (anon) ne lit plus rien sans connexion : les scripts de démo passent par `npx supabase db query --linked`.
 - `.env` non tracké par git → recréer avec :
   - `EXPO_PUBLIC_SUPABASE_URL` + `EXPO_PUBLIC_SUPABASE_ANON_KEY`

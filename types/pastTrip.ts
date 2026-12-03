@@ -18,6 +18,10 @@ export interface TripPhoto {
   uploadedBy: string;
   caption: string | null;
   createdAt: string;
+  dayDate: string | null;   // jour de la photo (EXIF), null si inconnu
+  takenAt: string | null;   // « YYYY-MM-DDTHH:MM:SS », heure locale de la photo
+  pinned: boolean;          // épinglée dans le magazine
+  likes: string[];          // membres qui l'aiment
 }
 
 // ─── Avis (table `activity_reviews`, une note par membre et par envie) ───────

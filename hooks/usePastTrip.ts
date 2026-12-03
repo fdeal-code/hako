@@ -10,7 +10,7 @@ import { useFocusEffect } from 'expo-router';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePhotoImport } from '@/hooks/usePhotoImport';
 import { useTripStops } from '@/hooks/useTripStops';
-import { deleteTripPhoto, getPastTrip, saveReview } from '@/services/pastTripService';
+import { deleteTripPhoto, getPastTrip, likePhoto, saveReview, setPhotoPinned } from '@/services/pastTripService';
 import { realtimeChannel, supabase } from '@/services/supabase';
 import { PastTripData, TripPhoto } from '@/types/pastTrip';
 import { summarizeBudget } from '@/utils/dashboardSummary';
@@ -49,6 +49,7 @@ export function usePastTrip(tripId: string | undefined) {
     const channel = realtimeChannel(`${CHANNEL_PREFIX}-${tripId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_photos', filter: `trip_id=eq.${tripId}` }, later)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'activity_reviews' }, later)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'photo_likes' }, later)
       .subscribe();
     return () => {
       if (debounce.current) clearTimeout(debounce.current);
@@ -90,6 +91,29 @@ export function usePastTrip(tripId: string | undefined) {
     return deleteError;
   }, [refresh]);
 
+  /** Remplace une photo à l'écran (mise à jour optimiste). */
+  const patchPhoto = useCallback((photoId: string, patch: (p: TripPhoto) => TripPhoto) => {
+    setData(prev => (prev ? { ...prev, photos: prev.photos.map(p => (p.id === photoId ? patch(p) : p)) } : prev));
+  }, []);
+
+  /** Cœur sur une photo (ou retrait). */
+  const toggleLike = useCallback(async (photo: TripPhoto): Promise<string | null> => {
+    if (!userId) return 'Connecte-toi pour aimer une photo.';
+    const like = !photo.likes.includes(userId);
+    patchPhoto(photo.id, p => ({ ...p, likes: like ? [...p.likes, userId] : p.likes.filter(u => u !== userId) }));
+    const { error: likeError } = await likePhoto(photo.id, userId, like);
+    if (likeError !== null) refresh();
+    return likeError;
+  }, [userId, patchPhoto, refresh]);
+
+  /** « Épingler dans le magazine » (ou retirer). */
+  const togglePin = useCallback(async (photo: TripPhoto): Promise<string | null> => {
+    patchPhoto(photo.id, p => ({ ...p, pinned: !photo.pinned }));
+    const { error: pinError } = await setPhotoPinned(photo.id, !photo.pinned);
+    if (pinError !== null) refresh();
+    return pinError;
+  }, [patchPhoto, refresh]);
+
   /** Enregistre ma note (mise à jour immédiate à l'écran). */
   const rate = useCallback(async (wishId: string, rating: number, comment: string | null): Promise<string | null> => {
     if (!userId) return 'Connecte-toi pour noter.';
@@ -120,7 +144,7 @@ export function usePastTrip(tripId: string | undefined) {
     share,
     data, error, userId, stops, uploading,
     reviewables, toRateCount, groupAverage, stats, top, badges, budget,
-    importPhotos, removePhoto, rate, refresh,
+    importPhotos, removePhoto, rate, refresh, toggleLike, togglePin,
   };
 }
 
