@@ -116,6 +116,8 @@ function AuthGate() {
       <Stack.Screen name="trip/[id]/option"           options={{ headerShown: false }} />
       <Stack.Screen name="trip/[id]/anecdotes"        options={{ headerShown: false }} />
       <Stack.Screen name="trip/[id]/anecdote-new"     options={{ headerShown: false }} />
+      <Stack.Screen name="trip/[id]/magazine"         options={{ headerShown: false }} />
+      <Stack.Screen name="trip/[id]/magazine-pages"   options={{ headerShown: false }} />
       <Stack.Screen name="trip/[id]/past-photos"      options={{ headerShown: false }} />
       <Stack.Screen name="trip/[id]/past-avis"        options={{ headerShown: false }} />
       <Stack.Screen name="trip/[id]/print-album"      options={{ headerShown: false }} />

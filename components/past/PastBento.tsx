@@ -1,5 +1,6 @@
 // HAKO — Tuiles du dashboard « après le voyage » (même grille que FutureBento)
-// RÉCAP + PHOTOS · Carte du parcours + ANECDOTES · AVIS + BILAN.
+// RÉCAP + PHOTOS · Carte du parcours + ANECDOTES · MAGAZINE + BILAN.
+// Les avis se donnent depuis le récap (podium).
 // Le partage du récap est dans la barre du bas du dashboard.
 // Source unique : utilisé par app/trip/[id]/dashboard.tsx ET par
 // components/home/ExpandedDashboard.tsx (ouverture depuis l'accueil).
@@ -17,7 +18,6 @@ import { Colors, Radii, Spacing, Typography } from '@/constants/theme';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { MapEmptyState } from '@/components/map/MapEmptyState';
 import { StopMarkers } from '@/components/map/StopMarkers';
-import { StarRating } from '@/components/past/StarRating';
 import { useAnecdotes } from '@/hooks/useAnecdotes';
 import { PastTripState } from '@/hooks/usePastTrip';
 import { TripStop } from '@/types/tripStops';
@@ -153,28 +153,15 @@ export function PastBento({ tripId, past: p, stops, region, mapCardRef, onMapPre
         </GlassCard>
       </View>
 
-      {/* Avis + Bilan */}
+      {/* Magazine + Bilan */}
       <View style={styles.row}>
-        <GlassCard
-          flex={1}
-          height={tileHeight}
-          variant={p.toRateCount > 0 ? 'accent' : 'light'}
-          onPress={() => router.push({ pathname: '/trip/[id]/past-avis', params: { id: tripId } })}
-        >
-          <Text style={[styles.title, p.toRateCount > 0 && styles.onDark]}>AVIS</Text>
-          {p.toRateCount > 0 ? (
-            <View>
-              <Text style={styles.bigOnAccent}>{p.toRateCount}</Text>
-              <Text style={styles.lineOnDark}>{p.toRateCount > 1 ? 'lieux à noter' : 'lieu à noter'}</Text>
-            </View>
-          ) : p.groupAverage !== null ? (
-            <View style={styles.bottom}>
-              <Text style={styles.big}>{p.groupAverage.toFixed(1).replace('.', ',')}</Text>
-              <StarRating value={p.groupAverage} size={14} />
-            </View>
-          ) : (
-            <Text style={styles.muted}>Rien à noter</Text>
-          )}
+        <GlassCard flex={2} height={tileHeight} variant="accent" onPress={() => router.push({ pathname: '/trip/[id]/magazine', params: { id: tripId } })}>
+          <Text style={[styles.title, styles.onDark]}>VOTRE MAGAZINE</Text>
+          <Text style={styles.lineOnDark} numberOfLines={2}>Vos pages sont prêtes, à retoucher</Text>
+          <View style={styles.magBtn}>
+            <Text style={styles.magBtnText}>Voir le magazine</Text>
+            <Ionicons name="chevron-forward" size={14} color={Colors.textPrimary} />
+          </View>
         </GlassCard>
         <GlassCard flex={1} height={tileHeight} onPress={() => router.push({ pathname: '/trip/[id]/budget', params: { id: tripId } })}>
           <Text style={styles.title}>BILAN</Text>
@@ -214,6 +201,11 @@ const styles = StyleSheet.create({
   bigOnAccent: { ...Typography.displayValue, fontSize: 32, color: Colors.white },
   balance: { ...Typography.bodySmall, fontWeight: '600', color: Colors.textMuted },
   owe: { color: Colors.accent },
+  magBtn: {
+    alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: Spacing.xs,
+    paddingHorizontal: Spacing.sm2, paddingVertical: Spacing.sm, borderRadius: Radii.full, backgroundColor: Colors.background,
+  },
+  magBtnText: { ...Typography.chip, color: Colors.textPrimary },
   owed: { color: Colors.positive },
   photoInner: { flex: 1, padding: Spacing.md2, justifyContent: 'space-between' },
   photoBottom: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: Spacing.sm },

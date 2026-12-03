@@ -129,6 +129,7 @@ Tutoiement, phrases courtes et humaines. Oui : « C'est à toi de voter sur 3 en
 - **Réglages notifications** : `app/settings/notifications.tsx` (`notification_prefs`, triggers qui respectent « off »)
 - **Anecdotes** : carnet des phrases cultes (`app/trip/[id]/anecdotes.tsx`, ajout `anecdote-new.tsx`, `hooks/useAnecdotes.ts`, calculs `utils/anecdotes.ts`), cœurs en direct, les 4 plus votées iront dans le magazine ; tuile du dashboard d'après-voyage (`PastBento`), « Les phrases cultes » du récap, raccourci de la page Ajouter
 - **Album amélioré** : `app/trip/[id]/past-photos.tsx` — Tout (par jour) / Best-of (épinglées puis plus likées) / Par jour, likes en direct, visionneuse avec « Épingler dans le magazine » (`components/album/`), calculs `utils/album.ts`
+- **Magazine (étape 1/3)** : `app/trip/[id]/magazine.tsx` (aperçu, format, exemplaires par membre, −10 % dès 4, total) et `magazine-pages.tsx` (toutes les pages). Assemblage automatique selon les règles de la bibliothèque de modèles dans `utils/magazine.ts` (chapitre par étape ou par journée, pages Groupe/Données seulement si les données existent, multiple de 4, quatrième en dernier) ; mise en page HTML A4 unique pour l'aperçu (WebView) et le futur PDF dans `utils/magazineHtml.ts`. Commander = intention enregistrée (`magazine_order_intent`) en attendant Prodigi + Stripe. Reste : éditeur de pages (étape 2), PDF (étape 3)
 - **Tests** : `npm run test:utils` (fonctions pures de `utils/`, lanceur intégré de Node ≥ 22, sans dépendance)
 
 ### ➡️ Phase 3 — En cours

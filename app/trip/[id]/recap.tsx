@@ -14,7 +14,6 @@ import { Colors, Fonts, Radii, Shadows, Spacing, Typography } from '@/constants/
 import { CreateTripHeader, StepActions, stepActionsSpace } from '@/components/createTrip/CreateTripChrome';
 import { StarRating } from '@/components/past/StarRating';
 import { Avatar } from '@/components/ui/Avatar';
-import { PrintAlbumBanner } from '@/components/past/PrintAlbumBanner';
 import { AnecdoteCard } from '@/components/anecdotes/AnecdoteCard';
 import { useAnecdotes } from '@/hooks/useAnecdotes';
 import { usePastTrip } from '@/hooks/usePastTrip';
@@ -98,7 +97,12 @@ export default function RecapScreen() {
 
         {/* Podium */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>LE PODIUM</Text>
+          <View style={styles.sectionHead}>
+            <Text style={styles.sectionTitle}>LE PODIUM</Text>
+            <TouchableOpacity onPress={() => router.push({ pathname: '/trip/[id]/past-avis', params: { id: tripId } })}>
+              <Text style={styles.link}>Noter les lieux</Text>
+            </TouchableOpacity>
+          </View>
           {p.top.length === 0 ? (
             <TouchableOpacity style={styles.card} onPress={() => router.push({ pathname: '/trip/[id]/past-avis', params: { id: tripId } })}>
               <Text style={styles.muted}>Notez vos lieux pour découvrir votre podium.</Text>
@@ -199,8 +203,15 @@ export default function RecapScreen() {
               ))}
             </ScrollView>
           )}
-          <PrintAlbumBanner tripId={tripId} photoCount={photos.length} />
         </View>
+
+        {/* Le magazine */}
+        <TouchableOpacity style={styles.magazine} onPress={() => router.push({ pathname: '/trip/[id]/magazine', params: { id: tripId } })} activeOpacity={0.9}>
+          <View style={styles.magBadge}><Text style={styles.magBadgeText}>Nouveau</Text></View>
+          <Text style={styles.magTitle}>Votre magazine est prêt</Text>
+          <Text style={styles.magSub}>Vos photos, vos phrases cultes et vos trophées, mis en page. À feuilleter, retoucher et imprimer.</Text>
+          <View style={styles.magBtn}><Text style={styles.magBtnText}>Voir le magazine</Text><Ionicons name="chevron-forward" size={14} color={Colors.textPrimary} /></View>
+        </TouchableOpacity>
       </ScrollView>
 
       <StepActions onBack={() => router.back()} onNext={share} label="Partager le récap" variant="accent" bottomInset={insets.bottom} />
@@ -236,6 +247,16 @@ const styles = StyleSheet.create({
   section: { gap: Spacing.sm2 },
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sectionTitle: { ...Typography.displayLabel, color: Colors.textPrimary },
+  magazine: { gap: Spacing.sm, padding: Spacing.md2, borderRadius: Radii.pill, backgroundColor: Colors.accent, ...Shadows.card },
+  magBadge: { alignSelf: 'flex-start', paddingHorizontal: Spacing.sm2, paddingVertical: Spacing.xs, borderRadius: Radii.full, backgroundColor: Colors.primary },
+  magBadgeText: { ...Typography.bodySmall, color: Colors.textInverted },
+  magTitle: { ...Typography.displayCard, color: Colors.textInverted },
+  magSub: { ...Typography.body, color: Colors.textInverted },
+  magBtn: {
+    alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: Spacing.xs, marginTop: Spacing.xs,
+    paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: Radii.full, backgroundColor: Colors.background,
+  },
+  magBtnText: { ...Typography.chip, color: Colors.textPrimary },
   link: { ...Typography.chip, color: Colors.accent },
   card: { borderRadius: Radii.lg, backgroundColor: Colors.surface, padding: Spacing.md, ...Shadows.card },
   rowBorder: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.line },

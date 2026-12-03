@@ -1,0 +1,246 @@
+// HAKO — Mise en page du magazine en HTML (format A4, 595 × 842)
+// Une seule source pour l'aperçu dans l'app (WebView) et le PDF imprimé
+// (expo-print). Styles repris des modèles Figma « Magazine · Modèles » :
+// Bricolage Grotesque, palette encre / crème / sable / braise.
+// Aucun import local : testable avec node --test.
+
+import type { MagazinePage, MagazinePhoto, MagazineQuote, MagazineSource } from '../types/magazine';
+
+export const PAGE_W = 595;
+export const PAGE_H = 842;
+
+const C = {
+  encre: '#1A1815', creme: '#FBF8F2', sable: '#EDE7DD', sableClair: '#F4EFE7',
+  brun: '#6B6155', gres: '#B8AD9F', braise: '#E4572E',
+};
+
+const FONT_URL = 'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&display=swap';
+const NUMBERS = ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix', 'onze', 'douze'];
+const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+
+export interface MagazineAssets { sceau: string; tampon: string }
+
+/** Calculé par utils/magazine.ts (sommaire, kilomètres) */
+export interface MagazineMeta { toc: { page: number; title: string; sub: string }[]; km: number | null }
+
+export function escapeHtml(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+const e = escapeHtml;
+
+function word(n: number): string { return NUMBERS[n] ?? String(n); }
+function cap(s: string): string { return s.charAt(0).toUpperCase() + s.slice(1); }
+function pad(n: number): string { return String(n).padStart(2, '0'); }
+function year(day: string): string { return day.slice(0, 4); }
+function monthYear(day: string): string {
+  const m = MONTHS[Number(day.slice(5, 7)) - 1] ?? '';
+  return `${cap(m)} ${year(day)}`;
+}
+function range(start: string, end: string): string {
+  const [a, b] = [start.slice(0, 10), end.slice(0, 10)];
+  const mA = MONTHS[Number(a.slice(5, 7)) - 1] ?? ''; const mB = MONTHS[Number(b.slice(5, 7)) - 1] ?? '';
+  return a.slice(0, 7) === b.slice(0, 7) ? `${a.slice(8)} → ${b.slice(8)} ${mB} ${year(b)}` : `${a.slice(8)} ${mA} → ${b.slice(8)} ${mB} ${year(b)}`;
+}
+
+function img(photo: MagazinePhoto | null | undefined, cls = ''): string {
+  return photo
+    ? `<div class="ph ${cls}" style="background-image:url('${e(photo.url)}')"></div>`
+    : `<div class="ph empty ${cls}"></div>`;
+}
+
+function folio(src: MagazineSource, page: number, rubric?: string, light = false): string {
+  const label = rubric ?? `${src.trip.name} ${year(src.trip.startDate)} · N°${pad(src.issue)}`;
+  return `<div class="folio${light ? ' light' : ''}"><span>${e(label)}</span><span>${pad(page)}</span></div>`;
+}
+
+function quoteCard(q: MagazineQuote): string {
+  const by = [q.speaker, q.dayNumber !== null ? `jour ${q.dayNumber}` : null, q.place].filter(Boolean).join(', ');
+  return `<div class="quote"><div class="mark">“</div><div class="qt">${e(q.text)}</div><div class="qa">— ${e(by)}</div></div>`;
+}
+
+function dayLabel(src: MagazineSource, photo: MagazinePhoto): string | null {
+  if (!photo.dayDate) return null;
+  const n = Math.round((Date.parse(photo.dayDate) - Date.parse(src.trip.startDate.slice(0, 10))) / 86_400_000) + 1;
+  const stop = src.stops.find(s => s.startDate.slice(0, 10) <= photo.dayDate! && photo.dayDate! <= s.endDate.slice(0, 10));
+  const time = photo.takenAt ? /T(\d{2}):(\d{2})/.exec(photo.takenAt) : null;
+  return [`Jour ${n}`, stop?.name ?? null, time ? `${Number(time[1])} h ${time[2]}` : null].filter(Boolean).join(' · ');
+}
+
+/** Le trajet d'étape en étape, projeté dans un cadre (SVG). */
+function routeSvg(src: MagazineSource, w: number, h: number): string {
+  const pts = src.stops.filter(s => s.lat !== null && s.lng !== null) as (MagazineSource['stops'][number] & { lat: number; lng: number })[];
+  if (pts.length < 2) return '';
+  const lats = pts.map(p => p.lat); const lngs = pts.map(p => p.lng);
+  const [minLat, maxLat, minLng, maxLng] = [Math.min(...lats), Math.max(...lats), Math.min(...lngs), Math.max(...lngs)];
+  // Marges : à droite, la place du nom de la ville
+  const [left, right, top, bottom] = [24, 96, 20, 24];
+  const sx = (lng: number) => left + ((lng - minLng) / Math.max(1e-6, maxLng - minLng)) * (w - left - right);
+  const sy = (lat: number) => top + ((maxLat - lat) / Math.max(1e-6, maxLat - minLat)) * (h - top - bottom);
+  const xy = pts.map(p => [sx(p.lng), sy(p.lat)] as const);
+  const path = xy.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+  const dots = xy.map(([x, y], i) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${i === xy.length - 1 ? 6 : 5}" fill="${i === xy.length - 1 ? C.braise : C.encre}"/>`
+    + `<text x="${(x + 9).toFixed(1)}" y="${(y + 4).toFixed(1)}" class="city">${e(pts[i]!.name)}</text>`).join('');
+  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><path d="${path}" fill="none" stroke="${C.braise}" stroke-width="2" stroke-dasharray="5 6"/>${dots}</svg>`;
+}
+
+function renderPage(src: MagazineSource, meta: MagazineMeta, page: MagazinePage, index: number, assets: MagazineAssets): string {
+  const n = index + 1;
+  switch (page.kind) {
+    case 'cover': {
+      const days = Math.max(1, src.stats.days);
+      const headline = src.members.length > 1 ? `${cap(word(days))} jours, ${word(src.members.length)} potes.` : `${cap(word(days))} jours en solo.`;
+      return `<section class="page cover">${img(page.photo ?? (src.trip.coverUrl ? { id: 'c', url: src.trip.coverUrl, dayDate: null, takenAt: null, pinned: false, likes: 0, author: null } : null), 'bg')}<div class="scrim"></div>
+        <div class="cv-top"><div class="cv-title">${e(src.trip.name)}</div><div class="cv-issue">N°${pad(src.issue)}<br/>${e(monthYear(src.trip.startDate))}</div></div>
+        <div class="cv-kicker">Un magazine HAKO</div>
+        <div class="cv-stamp">${assets.tampon}</div>
+        <div class="grow"></div>
+        <div class="cv-pill">${e(src.trip.destination)} · ${e(range(src.trip.startDate, src.trip.endDate))}</div>
+        <div class="cv-head">${e(headline)}</div>
+        <div class="cv-names">${e(src.members.join(' · '))}</div></section>`;
+    }
+    case 'toc': {
+      const entries = meta.toc.slice(0, 8).map(t => `<div class="toc-row"><span class="toc-n">${pad(t.page)}</span><span class="toc-t"><b>${e(t.title)}</b><i>${e(t.sub)}</i></span></div>`).join('');
+      const initials = src.members.map(m => `<span class="av">${e(m.charAt(0).toUpperCase())}</span>`).join('');
+      return `<section class="page pad">${folio(src, n)}<div class="eyebrow">Sommaire</div><div class="h1">Ce qu’on en garde.</div>
+        <div class="toc">${img(page.photo, 'toc-ph')}<div class="toc-list">${entries}</div></div><div class="grow"></div>
+        <div class="sign">${initials}<span>${e(listNames(src.members))}</span></div></section>`;
+    }
+    case 'opening':
+      return `<section class="page">${img(page.photo, 'op-ph')}<div class="op">
+        <div class="eyebrow">${e(page.eyebrow)}</div>
+        <div class="op-row"><div class="op-n">${pad(page.chapter)}</div><div><div class="op-t">${e(page.title)}</div><div class="op-s">${e(page.subtitle)}</div></div></div>
+        <div class="grow"></div>${folio(src, n)}</div></section>`;
+    case 'story': {
+      const prog = page.programme.map(l => `<div class="pg"><span>${e(l.time)}</span><b>${e(l.title)}</b></div>`).join('');
+      const left = prog ? `<div class="box-t">Le programme</div><div class="prog">${prog}</div>` : '';
+      return `<section class="page pad">${folio(src, n, page.rubric)}<div class="h2">${e(page.headline)}</div>
+        <div class="st-row"><div class="st-l">${left}</div><div class="st-r">${page.quote ? quoteCard(page.quote).replace('class="quote"', 'class="quote sable"') : ''}</div></div>
+        <div class="grow"></div><div class="duo">${img(page.photos[0], 'r6')}${img(page.photos[1], 'r6')}</div></section>`;
+    }
+    case 'photo': {
+      if (page.layout === 'full') {
+        const label = page.photos[0] ? dayLabel(src, page.photos[0]) : null;
+        return `<section class="page">${img(page.photos[0], 'bg')}${label ? `<div class="ph-cap">${e(label)}</div>` : ''}</section>`;
+      }
+      const cls = page.layout === 'grid6' ? 'g6' : page.layout === 'trio' ? 'g3' : 'g2';
+      return `<section class="page pad">${folio(src, n)}<div class="grid ${cls}">${page.photos.map(p => img(p, 'r6')).join('')}</div></section>`;
+    }
+    case 'quotes': {
+      const cards = page.quotes.slice(0, 3).map(quoteCard).join('');
+      const slot = page.quotes[3] ? quoteCard(page.quotes[3]) : img(page.photos[0], 'r18');
+      return `<section class="page pad braise">${folio(src, n, undefined, true)}<div class="q-title">Phrases cultes</div>
+        <div class="q-grid">${cards}${slot}</div><div class="grow"></div>${img(page.quotes[3] ? page.photos[0] : page.photos[1], 'r18 q-ph')}</section>`;
+    }
+    case 'stats': {
+      const km = meta.km;
+      const figures = [
+        km !== null ? [fmt(km), 'kilomètres parcourus'] : [String(src.stats.days), src.stats.days > 1 ? 'jours ensemble' : 'jour ensemble'],
+        [String(src.stats.places), 'lieux visités'],
+        [fmt(src.stats.photos), 'photos partagées'],
+      ].map(([v, l]) => `<div class="fig"><b>${e(v ?? '')}</b><span>${e(l ?? '')}</span></div>`).join('');
+      const route = routeSvg(src, 495, 190);
+      return `<section class="page pad">${folio(src, n, 'En chiffres')}<div class="h1">Le voyage, version tableur.</div>
+        <div class="figs">${figures}</div>${route ? `<div class="route"><div class="box-t">Le trajet</div>${route}</div>` : ''}
+        <div class="grow"></div>${img(page.photo, 'r12 st-ph')}</section>`;
+    }
+    case 'awards': {
+      const list = src.awards.slice(0, 5).map((a, i) => `<div class="aw"><div class="medal">${pad(i + 1)}</div><div><i>${e(a.title)}</i><b>${e(a.winner)}</b><span>${e(a.detail)}</span></div></div>`).join('');
+      return `<section class="page pad">${folio(src, n, 'Les awards')}<div class="h1 sm">Les awards du groupe</div>${img(page.photo, 'r12 aw-ph')}<div class="aws">${list}</div></section>`;
+    }
+    case 'bestof': {
+      const p = page.photos;
+      return `<section class="page pad">${folio(src, n, 'Le best-of')}<div class="h1">Le best-of</div>
+        ${img(p[0], 'r6 b1')}<div class="bo r3">${[p[1], p[2], p[3]].map(x => img(x, 'r6')).join('')}</div>
+        <div class="bo r2">${[p[4], p[5]].map(x => img(x, 'r6')).join('')}</div><div class="bo r3">${[p[6], p[7], p[8]].map(x => img(x, 'r6')).join('')}</div></section>`;
+    }
+    case 'notes':
+      return `<section class="page pad">${folio(src, n)}<div class="eyebrow">Texte libre</div><div class="h1">Nos notes</div><div class="lines">${'<div></div>'.repeat(18)}</div></section>`;
+    case 'back':
+      return `<section class="page encre center"><div class="grow"></div><div class="bk-title">${e(src.trip.name)}</div><div class="bk-logo">${assets.sceau}</div>
+        <div class="cv-kicker">Fait avec HAKO</div><div class="coll"><span class="on">N°${pad(src.issue)}</span><span>N°${pad(src.issue + 1)}</span><span>N°${pad(src.issue + 2)}</span></div>
+        <div class="bk-next">N°${pad(src.issue + 1)} : on part où ?</div><div class="grow"></div></section>`;
+  }
+}
+
+function listNames(names: readonly string[]): string {
+  return names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} & ${names[names.length - 1]}`;
+}
+function fmt(n: number): string { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+const CSS = `
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:${C.sableClair};font-family:'Bricolage Grotesque',system-ui,sans-serif;font-optical-sizing:auto;color:${C.encre};-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{position:relative;width:${PAGE_W}px;height:${PAGE_H}px;overflow:hidden;background:${C.creme};display:flex;flex-direction:column;zoom:var(--z,1);page-break-after:always;break-after:page}
+.preview .page{margin:0 auto 24px;box-shadow:0 10px 30px rgba(0,0,0,.15)}
+@media print{body{background:#fff}.page{zoom:1.3333;margin:0;box-shadow:none}@page{size:A4;margin:0}}
+.pad{padding:40px;gap:22px}.grow{flex:1}
+.ph{background:${C.sable} center/cover no-repeat}.ph.empty{background:${C.sable}}
+.bg{position:absolute;inset:0}.scrim{position:absolute;inset:0;background:rgba(26,24,21,.32)}
+.r6{border-radius:6px}.r12{border-radius:12px}.r18{border-radius:18px}
+.folio{display:flex;justify-content:space-between;font-weight:600;font-size:8px;letter-spacing:.96px;text-transform:uppercase}.folio.light{color:${C.creme}}
+.eyebrow{font-weight:600;font-size:11px;letter-spacing:1.54px;text-transform:uppercase;color:${C.braise}}
+.h1{font-weight:800;font-size:42px;line-height:1;letter-spacing:-.84px}.h1.sm{font-size:34px}
+.h2{font-weight:800;font-size:26px;line-height:1.15;letter-spacing:-.4px}
+.cover{padding:40px;gap:14px;color:${C.creme};background:${C.encre}}.cover>*:not(.bg):not(.scrim){position:relative}
+.cv-top{display:flex;justify-content:space-between;align-items:flex-start}
+.cv-title{font-weight:800;font-size:132px;line-height:.82;letter-spacing:-6.6px}
+.cv-issue{font-weight:600;font-size:10px;letter-spacing:1.2px;text-transform:uppercase;text-align:right;line-height:1.5}
+.cv-kicker{font-weight:500;font-size:11px;letter-spacing:1.76px;text-transform:uppercase}
+.cv-stamp{position:absolute!important;right:50px;top:120px;width:96px;height:96px;transform:rotate(8deg)}.cv-stamp svg,.bk-logo svg{width:100%;height:100%}
+.cv-pill{align-self:flex-start;background:${C.braise};border-radius:99px;padding:8px 14px;font-weight:600;font-size:11px;letter-spacing:.88px;text-transform:uppercase}
+.cv-head{font-weight:800;font-size:50px;line-height:.98;letter-spacing:-1.25px}
+.cv-names{font-weight:500;font-size:13px;letter-spacing:.52px}
+.toc{display:flex;gap:32px;height:533px}.toc-ph{flex:1;border-radius:6px}
+.toc-list{width:200px}.toc-row{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid ${C.gres}}
+.toc-n{font-weight:800;font-size:22px;letter-spacing:-.44px;color:${C.braise}}
+.toc-t b{display:block;font-weight:600;font-size:13px}.toc-t i{display:block;font-style:normal;font-size:10px;color:${C.brun};margin-top:2px}
+.sign{display:flex;align-items:center}.av{width:34px;height:34px;border-radius:17px;background:${C.sable};border:2px solid ${C.creme};margin-right:-8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;color:${C.brun}}
+.sign span:last-child{margin-left:18px;font-weight:500;font-size:11px;color:${C.brun}}
+.op-ph{height:440px}.op{flex:1;display:flex;flex-direction:column;gap:6px;padding:40px}
+.op-row{display:flex;gap:18px;align-items:flex-end}.op-n{font-weight:800;font-size:150px;line-height:.8;letter-spacing:-10.5px;color:${C.braise}}
+.op-t{font-weight:800;font-size:46px;line-height:.95;letter-spacing:-.92px}.op-s{font-weight:500;font-size:12px;color:${C.brun};margin-top:6px;padding-bottom:6px}
+.st-row{display:flex;gap:26px}.st-l{flex:1}.st-r{width:190px}
+.box-t{font-weight:600;font-size:9px;letter-spacing:1px;text-transform:uppercase;color:${C.brun};margin-bottom:8px}
+.pg{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid ${C.sable};font-size:12px}.pg span{width:34px;color:${C.braise};font-weight:600}.pg b{font-weight:500}
+.quote{background:${C.creme};border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:10px}.quote.sable{background:${C.sableClair}}
+.quote .mark{font-weight:800;font-size:56px;line-height:.6;color:${C.braise}}.quote .qt{font-weight:600;font-size:17px;line-height:1.25}
+.quote .qa{font-weight:500;font-size:9px;letter-spacing:.54px;text-transform:uppercase;color:${C.brun}}
+.duo{display:flex;gap:12px;height:287px}.duo .ph{flex:1}
+.ph-cap{position:absolute;left:40px;bottom:36px;font-weight:600;font-size:9px;letter-spacing:1.2px;text-transform:uppercase;color:${C.creme}}
+.grid{flex:1;display:grid;gap:12px}.g2{grid-template-columns:1fr;grid-template-rows:1fr 1fr}.g3{grid-template-rows:1.4fr 1fr;grid-template-columns:1fr 1fr}.g3 .ph:first-child{grid-column:1/3}
+.g6{grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,1fr)}
+.braise{background:${C.braise}}.q-title{font-weight:800;font-size:54px;line-height:1;letter-spacing:-1.6px;color:${C.creme}}
+.q-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}.q-grid .ph{min-height:151px}.q-ph{height:250px}
+.figs{display:flex;gap:17px}.fig{flex:1;border-top:1.5px solid ${C.encre};padding-top:14px}.fig b{display:block;font-weight:800;font-size:48px;line-height:.95;letter-spacing:-1.44px}.fig span{font-weight:500;font-size:11px;color:${C.brun}}
+.route{background:${C.sableClair};border-radius:12px;padding:16px 10px 10px;overflow:hidden}.route svg{display:block}.city{font-weight:600;font-size:11px;fill:${C.encre}}
+.st-ph{height:250px}.aw-ph{height:189px}.aws{display:flex;flex-direction:column}
+.aw{display:flex;gap:16px;align-items:center;padding:14px 0;border-bottom:1px solid ${C.gres}}.medal{width:52px;height:52px;border-radius:26px;background:${C.braise};color:${C.creme};font-weight:800;font-size:17px;display:flex;align-items:center;justify-content:center}
+.aw i{display:block;font-style:normal;font-weight:500;font-size:9px;letter-spacing:.72px;text-transform:uppercase;color:${C.brun}}.aw b{display:block;font-weight:800;font-size:24px;line-height:1.05}.aw span{font-size:11px;color:${C.brun}}
+.b1{height:172px}.bo{display:flex;gap:12px}.bo .ph{flex:1}.bo.r3{height:150px}.bo.r2{height:170px}
+.lines div{height:32px;border-bottom:1px solid ${C.sable}}
+.encre{background:${C.encre};color:${C.creme}}.center{align-items:center;padding:48px;gap:18px}
+.bk-title{font-weight:800;font-size:110px;line-height:.85;letter-spacing:-5.5px}.bk-logo{width:72px;height:72px}
+.coll{display:flex;gap:14px;padding-top:36px}.coll span{width:68px;height:68px;border-radius:34px;border:1.5px dashed ${C.gres};color:${C.gres};font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}
+.coll span.on{background:${C.braise};border:none;color:${C.creme}}.bk-next{font-weight:500;font-size:13px;color:${C.gres}}
+`;
+
+/**
+ * Le document HTML du magazine. `only` : n'afficher que ces pages (index) ;
+ * `preview` : pages ombrées et mises à l'échelle de l'écran (WebView).
+ */
+export function renderMagazineHtml(
+  src: MagazineSource,
+  pages: readonly MagazinePage[],
+  meta: MagazineMeta,
+  assets: MagazineAssets,
+  options: { only?: readonly number[]; preview?: boolean } = {},
+): string {
+  const body = pages
+    .map((p, i) => (options.only && !options.only.includes(i) ? '' : renderPage(src, meta, p, i, assets)))
+    .join('');
+  const fit = options.preview
+    ? `<script>function f(){document.documentElement.style.setProperty('--z',String(Math.min(1,(window.innerWidth-${options.only ? 0 : 32})/${PAGE_W})))}f();window.addEventListener('resize',f)</script>`
+    : '';
+  return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<link rel="stylesheet" href="${FONT_URL}"/><style>${CSS}</style></head>
+<body class="${options.preview ? 'preview' : ''}"${options.preview && !options.only ? ' style="padding:16px 16px 40px"' : ''}>${body}${fit}</body></html>`;
+}

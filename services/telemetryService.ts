@@ -22,7 +22,8 @@ type EventName =
   | 'wish_added' | 'wish_voted' | 'planning_added' | 'expense_added' | 'document_added'
   | 'prep_task_added' | 'booking_import_parsed' | 'booking_import_saved' | 'booking_import_failed'
   | 'share_received' | 'match_created' | 'partner_opened'
-  | 'anecdote_added' | 'anecdote_voted';
+  | 'anecdote_added' | 'anecdote_voted'
+  | 'magazine_viewed' | 'magazine_order_intent';
 
 interface QueuedEvent {
   name: string;
