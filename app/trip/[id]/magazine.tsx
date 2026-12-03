@@ -1,7 +1,8 @@
 // HAKO — Magazine du voyage (maquette « Magazine · défilement complet »,
 // remplace « Album imprimé »). Les vraies pages pré-assemblées par HAKO
 // (photos, phrases cultes, trophées), le format, les exemplaires par membre
-// (−10 % dès 4) et le total. « Modifier les pages » ouvre toutes les pages.
+// (−10 % dès 4) et le total. « Modifier les pages » ouvre l'éditeur ; toucher
+// une vignette feuillette tout le numéro.
 // La commande (impression Prodigi + paiement) ouvre à l'étape suivante : en
 // attendant, « Commander » enregistre l'envie et prévient que ça arrive.
 
@@ -77,7 +78,7 @@ export default function MagazineScreen() {
 
         <AnimatedPressable
           style={styles.edit}
-          onPress={() => router.push({ pathname: '/trip/[id]/magazine-pages', params: { id: tripId } })}
+          onPress={() => router.push({ pathname: '/trip/[id]/magazine-edit', params: { id: tripId } })}
           accessibilityRole="button"
         >
           <Ionicons name="grid-outline" size={18} color={Colors.textPrimary} />

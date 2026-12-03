@@ -8,7 +8,9 @@
 //  - pages Photo pour compléter : toujours un multiple de 4 pages (impression).
 // Aucun import local : testable avec node --test (tests/magazine.test.ts).
 
-import type { MagazinePage, MagazinePhoto, MagazineQuote, MagazineSource, ProgrammeLine } from '../types/magazine';
+import type {
+  CoverStyle, MagazinePage, MagazinePhoto, MagazineQuote, MagazineSource, PageSpec, PhotoLayout, PlacedPage, ProgrammeLine, TemplateId,
+} from '../types/magazine';
 
 export const MAGAZINE_MIN_PAGES = 8;
 export const MAX_DAY_CHAPTERS = 3;
@@ -98,31 +100,48 @@ class PhotoPool {
   left(): number { return this.all.filter(p => !this.used.has(p.id)).length; }
 }
 
-interface Chapter { title: string; subtitle: string; days: string[]; firstDay: string }
+interface Chapter { key: string; title: string; subtitle: string; days: string[]; firstDay: string }
 
-/** Chapitres : une étape = un chapitre (road trip), sinon les journées les plus riches. */
-export function buildChapters(src: MagazineSource): Chapter[] {
-  if (src.stops.length >= 2) {
-    return src.stops.map((s, i) => {
-      const nights = Math.max(0, Math.round((utc(s.endDate).getTime() - utc(s.startDate).getTime()) / DAY_MS));
-      const from = i > 0 ? `${src.stops[i - 1]!.name} → ${s.name}` : s.name;
-      return {
-        title: `${s.name}.`,
-        subtitle: [from, nights > 0 ? `${nights} nuit${nights > 1 ? 's' : ''}` : null].filter(Boolean).join(' · '),
-        days: daysBetween(s.startDate, s.endDate),
-        firstDay: s.startDate.slice(0, 10),
-      };
-    });
-  }
+function dayChapter(src: MagazineSource, day: string): Chapter {
+  const n = Math.round((utc(day).getTime() - utc(src.trip.startDate).getTime()) / DAY_MS) + 1;
+  const stop = src.stops.find(s => s.startDate.slice(0, 10) <= day && day <= s.endDate.slice(0, 10));
+  return { key: `day:${day}`, title: `Jour ${n}.`, subtitle: stop?.name ?? src.trip.destination, days: [day], firstDay: day };
+}
+
+function stopChapter(src: MagazineSource, i: number): Chapter | null {
+  const s = src.stops[i];
+  if (!s) return null;
+  const nights = Math.max(0, Math.round((utc(s.endDate).getTime() - utc(s.startDate).getTime()) / DAY_MS));
+  const from = i > 0 ? `${src.stops[i - 1]!.name} → ${s.name}` : s.name;
+  return {
+    key: `stop:${i}`,
+    title: `${s.name}.`,
+    subtitle: [from, nights > 0 ? `${nights} nuit${nights > 1 ? 's' : ''}` : null].filter(Boolean).join(' · '),
+    days: daysBetween(s.startDate, s.endDate),
+    firstDay: s.startDate.slice(0, 10),
+  };
+}
+
+/** Journées qui ont du contenu, les plus riches d'abord. */
+function richDays(src: MagazineSource): string[] {
   const richness = (day: string) =>
     src.photos.filter(p => p.dayDate === day).length + 2 * src.planning.filter(p => p.day === day).length;
-  const days = daysBetween(src.trip.startDate, src.trip.endDate).filter(d => richness(d) > 0);
-  const chosen = [...days].sort((a, b) => richness(b) - richness(a) || a.localeCompare(b)).slice(0, MAX_DAY_CHAPTERS).sort();
-  const place = src.stops[0]?.name ?? src.trip.destination;
-  return chosen.map(day => {
-    const n = Math.round((utc(day).getTime() - utc(src.trip.startDate).getTime()) / DAY_MS) + 1;
-    return { title: `Jour ${n}.`, subtitle: place, days: [day], firstDay: day };
-  });
+  return daysBetween(src.trip.startDate, src.trip.endDate)
+    .filter(d => richness(d) > 0)
+    .sort((a, b) => richness(b) - richness(a) || a.localeCompare(b));
+}
+
+/** Le chapitre d'une clé « stop:1 » ou « day:2027-06-04 ». */
+export function chapterOf(src: MagazineSource, key: string): Chapter | null {
+  if (key.startsWith('stop:')) return stopChapter(src, Number(key.slice(5)));
+  if (key.startsWith('day:')) return dayChapter(src, key.slice(4));
+  return null;
+}
+
+/** Chapitres proposés : une étape = un chapitre (road trip), sinon les journées les plus riches. */
+export function buildChapters(src: MagazineSource): Chapter[] {
+  if (src.stops.length >= 2) return src.stops.map((_, i) => stopChapter(src, i)).filter((c): c is Chapter => c !== null);
+  return richDays(src).slice(0, MAX_DAY_CHAPTERS).sort().map(d => dayChapter(src, d));
 }
 
 function quoteOf(src: MagazineSource, days: readonly string[], used: Set<MagazineQuote>): MagazineQuote | null {
@@ -132,60 +151,200 @@ function quoteOf(src: MagazineSource, days: readonly string[], used: Set<Magazin
   return quote;
 }
 
-/** Assemble le numéro : la liste des pages, dans l'ordre. */
-export function assembleMagazine(src: MagazineSource): MagazinePage[] {
+const PHOTO_COUNT: Record<PhotoLayout, number> = { full: 1, duo: 2, trio: 3, grid6: 6, grid9: 9 };
+
+/** Le plan proposé par HAKO (avant retouches du groupe). */
+export function defaultSpecs(src: MagazineSource): PageSpec[] {
+  const specs: PageSpec[] = [{ t: 'cover', style: 'photo' }, { t: 'toc' }];
+  buildChapters(src).forEach(ch => {
+    specs.push({ t: 'chapter', key: ch.key }, { t: 'story', key: ch.key }, { t: 'photo', layout: 'full' });
+  });
+  if (src.quotes.length > 0) specs.push({ t: 'quotes' });
+  specs.push({ t: 'stats' });
+  if (src.awards.length > 0) specs.push({ t: 'awards' });
+  if (src.photos.length >= BESTOF_MIN) specs.push({ t: 'bestof' });
+  return specs;
+}
+
+/**
+ * Remplit un plan avec les données : photos sans doublon d'une page à
+ * l'autre, pages sans données retirées, couverture toujours en premier,
+ * complété jusqu'à un multiple de 4, quatrième de couverture à la fin.
+ */
+export function materialize(src: MagazineSource, specs: readonly PageSpec[]): PlacedPage[] {
   const pool = new PhotoPool(ranked(src.photos));
-  const pages: MagazinePage[] = [];
+  const usedQuotes = new Set<MagazineQuote>();
+  const out: PlacedPage[] = [];
   let seq = 0;
   const id = (kind: string) => `${kind}-${++seq}`;
+  const cover = specs.find((sp): sp is Extract<PageSpec, { t: 'cover' }> => sp.t === 'cover') ?? { t: 'cover', style: 'photo' };
+  const coverPhotos = pool.take(cover.style === 'grid' ? 4 : cover.style === 'photo' ? 1 : 0);
+  out.push({ spec: specs.indexOf(cover), page: { id: id('cover'), kind: 'cover', style: cover.style, photo: coverPhotos[0] ?? null, photos: coverPhotos } });
 
-  pages.push({ id: id('cover'), kind: 'cover', photo: pool.take(1)[0] ?? null });
-  pages.push({ id: id('toc'), kind: 'toc', photo: pool.take(1)[0] ?? null });
-
-  const usedQuotes = new Set<MagazineQuote>(); // une phrase culte n'ouvre qu'un seul récit
-  buildChapters(src).forEach((ch, i) => {
-    const inChapter = (p: MagazinePhoto) => !!p.dayDate && ch.days.includes(p.dayDate);
-    const quote = quoteOf(src, ch.days, usedQuotes);
-    const programme: ProgrammeLine[] = src.planning
-      .filter(p => ch.days.includes(p.day))
-      .slice(0, MAX_PROGRAMME)
-      .map(p => ({ time: p.time ? p.time.slice(0, 5) : '', title: p.title }));
-    pages.push({
-      id: id('opening'), kind: 'opening', chapter: i + 1,
-      eyebrow: `Chapitre ${i + 1} · ${longDay(ch.firstDay)}`, title: ch.title, subtitle: ch.subtitle,
-      photo: pool.take(1, inChapter)[0] ?? null,
-    });
-    const storyPhotos = pool.take(2, inChapter);
-    if (programme.length > 0 || storyPhotos.length > 0 || quote) {
-      pages.push({
-        id: id('story'), kind: 'story', chapter: i + 1,
-        rubric: `${ch.title.replace(/\.$/, '')} · Le récit`,
-        headline: quote ? quote.text : programme.length > 0 ? 'Le programme, et tout ce qui n’était pas prévu.' : 'Ce qu’on en retient.',
-        programme, quote, photos: storyPhotos,
-      });
+  specs.forEach((sp, index) => {
+    const push = (page: MagazinePage) => out.push({ page, spec: index });
+    switch (sp.t) {
+      case 'cover': return;
+      case 'toc': push({ id: id('toc'), kind: 'toc', photo: pool.take(1)[0] ?? null }); return;
+      case 'chapter': {
+        const ch = chapterOf(src, sp.key);
+        if (!ch) return;
+        const n = out.filter(o => o.page.kind === 'opening').length + 1;
+        push({
+          id: id('opening'), kind: 'opening', chapter: n, eyebrow: `Chapitre ${n} · ${longDay(ch.firstDay)}`,
+          title: ch.title, subtitle: ch.subtitle, photo: pool.take(1, p => !!p.dayDate && ch.days.includes(p.dayDate))[0] ?? null,
+        });
+        return;
+      }
+      case 'story': {
+        const ch = chapterOf(src, sp.key);
+        if (!ch) return;
+        const n = out.filter(o => o.page.kind === 'opening').length;
+        const quote = quoteOf(src, ch.days, usedQuotes);
+        const programme: ProgrammeLine[] = src.planning.filter(p => ch.days.includes(p.day)).slice(0, MAX_PROGRAMME)
+          .map(p => ({ time: p.time ? p.time.slice(0, 5) : '', title: p.title }));
+        push({
+          id: id('story'), kind: 'story', chapter: Math.max(1, n), rubric: `${ch.title.replace(/\.$/, '')} · Le récit`,
+          headline: quote ? quote.text : programme.length > 0 ? 'Le programme, et tout ce qui n’était pas prévu.' : 'Ce qu’on en retient.',
+          programme, quote, photos: pool.take(2, p => !!p.dayDate && ch.days.includes(p.dayDate)),
+        });
+        return;
+      }
+      case 'text': push({ id: id('text'), kind: 'text', title: sp.title, body: sp.body }); return;
+      case 'photo': {
+        const photos = pool.take(PHOTO_COUNT[sp.layout]);
+        if (photos.length > 0) push({ id: id('photo'), kind: 'photo', layout: sp.layout, photos, caption: null });
+        return;
+      }
+      case 'lodging': {
+        const lodging = src.lodgings[sp.index];
+        if (lodging) push({ id: id('lodging'), kind: 'lodging', lodging });
+        return;
+      }
+      case 'crew': if (src.members.length > 0) push({ id: id('crew'), kind: 'crew' }); return;
+      case 'quotes': if (src.quotes.length > 0) push({ id: id('quotes'), kind: 'quotes', quotes: src.quotes.slice(0, MAX_QUOTES), photos: pool.take(2) }); return;
+      case 'awards': if (src.awards.length > 0) push({ id: id('awards'), kind: 'awards', photo: pool.take(1)[0] ?? null }); return;
+      case 'stats': push({ id: id('stats'), kind: 'stats', photo: pool.take(1)[0] ?? null }); return;
+      case 'map': if (tripKm(src.stops) !== null) push({ id: id('map'), kind: 'map' }); return;
+      case 'budget': if (src.stats.total > 0) push({ id: id('budget'), kind: 'budget' }); return;
+      case 'bestof': if (src.photos.length >= BESTOF_MIN) push({ id: id('bestof'), kind: 'bestof', photos: ranked(src.photos).slice(0, BESTOF_SIZE) }); return;
     }
-    const full = pool.take(1, inChapter)[0];
-    if (full) pages.push({ id: id('photo'), kind: 'photo', layout: 'full', photos: [full], caption: null });
   });
 
-  const quotes = src.quotes.slice(0, MAX_QUOTES);
-  if (quotes.length > 0) pages.push({ id: id('quotes'), kind: 'quotes', quotes, photos: pool.take(2) });
-  pages.push({ id: id('stats'), kind: 'stats', photo: pool.take(1)[0] ?? null });
-  if (src.awards.length > 0) pages.push({ id: id('awards'), kind: 'awards', photo: pool.take(1)[0] ?? null });
-  if (src.photos.length >= BESTOF_MIN) pages.push({ id: id('bestof'), kind: 'bestof', photos: ranked(src.photos).slice(0, BESTOF_SIZE) });
-
   // Compléter jusqu'à un multiple de 4 (quatrième de couverture comprise)
-  const target = Math.max(MAGAZINE_MIN_PAGES, Math.ceil((pages.length + 1) / 4) * 4);
-  while (pages.length + 1 < target) {
+  const target = Math.max(MAGAZINE_MIN_PAGES, Math.ceil((out.length + 1) / 4) * 4);
+  while (out.length + 1 < target) {
     const left = pool.left();
-    if (left >= 6) pages.push({ id: id('photo'), kind: 'photo', layout: 'grid6', photos: pool.take(6), caption: null });
-    else if (left >= 3) pages.push({ id: id('photo'), kind: 'photo', layout: 'trio', photos: pool.take(3), caption: null });
-    else if (left >= 2) pages.push({ id: id('photo'), kind: 'photo', layout: 'duo', photos: pool.take(2), caption: null });
-    else if (left === 1) pages.push({ id: id('photo'), kind: 'photo', layout: 'full', photos: pool.take(1), caption: null });
-    else pages.push({ id: id('notes'), kind: 'notes' });
+    const layout: PhotoLayout | null = left >= 6 ? 'grid6' : left >= 3 ? 'trio' : left >= 2 ? 'duo' : left === 1 ? 'full' : null;
+    out.push({ spec: null, page: layout
+      ? { id: id('photo'), kind: 'photo', layout, photos: pool.take(PHOTO_COUNT[layout]), caption: null }
+      : { id: id('notes'), kind: 'notes' } });
   }
-  pages.push({ id: id('back'), kind: 'back' });
-  return pages;
+  out.push({ spec: null, page: { id: id('back'), kind: 'back' } });
+  return out;
+}
+
+/** Assemble le numéro proposé par HAKO : la liste des pages, dans l'ordre. */
+export function assembleMagazine(src: MagazineSource): MagazinePage[] {
+  return materialize(src, defaultSpecs(src)).map(p => p.page);
+}
+
+// ─── Bibliothèque de modèles (« Ajouter une page ») ──────────────────────────
+export interface TemplateInfo { id: TemplateId; family: 'Photo' | 'Récit' | 'Groupe' | 'Données'; label: string; disabledReason: string | null }
+
+/** Les modèles et, pour les grisés, pourquoi (pas assez de données). */
+export function templateLibrary(src: MagazineSource, specs: readonly PageSpec[]): TemplateInfo[] {
+  const photos = src.photos.length;
+  const usedKeys = new Set(specs.filter(sp => sp.t === 'chapter').map(sp => (sp as { key: string }).key));
+  const freeDay = richDays(src).find(d => !usedKeys.has(`day:${d}`));
+  const freeStop = src.stops.findIndex((_, i) => !usedKeys.has(`stop:${i}`));
+  const needPhotos = (n: number) => (photos >= n ? null : `${n} photo${n > 1 ? 's' : ''} minimum`);
+  return [
+    { id: 'photo-full', family: 'Photo', label: 'Pleine page', disabledReason: needPhotos(1) },
+    { id: 'photo-duo', family: 'Photo', label: 'Duo', disabledReason: needPhotos(2) },
+    { id: 'photo-trio', family: 'Photo', label: 'Trio', disabledReason: needPhotos(3) },
+    { id: 'photo-grid6', family: 'Photo', label: 'Grille 6', disabledReason: needPhotos(6) },
+    { id: 'photo-grid9', family: 'Photo', label: 'Grille 9', disabledReason: needPhotos(9) },
+    { id: 'day', family: 'Récit', label: 'Journée', disabledReason: freeDay ? null : 'Pas d’autre journée à raconter' },
+    { id: 'stop', family: 'Récit', label: 'Étape', disabledReason: src.stops.length < 2 ? '1 seule ville' : freeStop < 0 ? 'Toutes les étapes y sont' : null },
+    { id: 'lodging', family: 'Récit', label: 'Notre QG', disabledReason: src.lodgings.length > 0 ? null : 'Aucun logement réservé' },
+    { id: 'text', family: 'Récit', label: 'Texte libre', disabledReason: null },
+    { id: 'crew', family: 'Groupe', label: 'Trombinoscope', disabledReason: src.members.length >= 2 ? null : 'Il faut être au moins deux' },
+    { id: 'quotes', family: 'Groupe', label: 'Phrases cultes', disabledReason: src.quotes.length > 0 ? null : 'Aucune anecdote' },
+    { id: 'awards', family: 'Groupe', label: 'Awards', disabledReason: src.awards.length > 0 ? null : 'Pas encore de trophée' },
+    { id: 'stats', family: 'Données', label: 'Chiffres', disabledReason: null },
+    { id: 'map', family: 'Données', label: 'Carte', disabledReason: tripKm(src.stops) !== null ? null : 'Il faut au moins deux villes situées' },
+    { id: 'budget', family: 'Données', label: 'Budget', disabledReason: src.stats.total > 0 ? null : 'Aucune dépense' },
+  ];
+}
+
+/** Ce que l'ajout d'un modèle insère dans le plan (une ou deux pages). */
+export function specsForTemplate(src: MagazineSource, specs: readonly PageSpec[], id: TemplateId): PageSpec[] {
+  const usedKeys = new Set(specs.filter(sp => sp.t === 'chapter').map(sp => (sp as { key: string }).key));
+  switch (id) {
+    case 'photo-full': return [{ t: 'photo', layout: 'full' }];
+    case 'photo-duo': return [{ t: 'photo', layout: 'duo' }];
+    case 'photo-trio': return [{ t: 'photo', layout: 'trio' }];
+    case 'photo-grid6': return [{ t: 'photo', layout: 'grid6' }];
+    case 'photo-grid9': return [{ t: 'photo', layout: 'grid9' }];
+    case 'day': {
+      const day = richDays(src).find(d => !usedKeys.has(`day:${d}`));
+      return day ? [{ t: 'chapter', key: `day:${day}` }, { t: 'story', key: `day:${day}` }] : [];
+    }
+    case 'stop': {
+      const i = src.stops.findIndex((_, k) => !usedKeys.has(`stop:${k}`));
+      return i >= 0 ? [{ t: 'chapter', key: `stop:${i}` }, { t: 'story', key: `stop:${i}` }] : [];
+    }
+    case 'lodging': {
+      const used = new Set(specs.filter(sp => sp.t === 'lodging').map(sp => (sp as { index: number }).index));
+      const i = src.lodgings.findIndex((_, k) => !used.has(k));
+      return [{ t: 'lodging', index: i >= 0 ? i : 0 }];
+    }
+    case 'text': return [{ t: 'text', title: 'Ce qu’on retiendra', body: '' }];
+    case 'crew': return [{ t: 'crew' }];
+    case 'quotes': return [{ t: 'quotes' }];
+    case 'awards': return [{ t: 'awards' }];
+    case 'stats': return [{ t: 'stats' }];
+    case 'map': return [{ t: 'map' }];
+    case 'budget': return [{ t: 'budget' }];
+  }
+}
+
+/** Nom et famille d'une page du plan, pour l'éditeur (« Récit · Journée »). */
+export function specLabel(src: MagazineSource, sp: PageSpec): { title: string; detail: string } {
+  const PHOTO: Record<PhotoLayout, string> = { full: 'Pleine page', duo: 'Duo', trio: 'Trio', grid6: 'Grille 6', grid9: 'Grille 9' };
+  const COVER: Record<CoverStyle, string> = { photo: 'Photo', grid: 'Grille', typo: 'Typo' };
+  switch (sp.t) {
+    case 'cover': return { title: 'Couverture', detail: `Style ${COVER[sp.style]}` };
+    case 'toc': return { title: 'Sommaire', detail: 'Automatique' };
+    case 'chapter': { const ch = chapterOf(src, sp.key); return { title: ch?.title.replace(/\.$/, '') ?? 'Chapitre', detail: `Récit · ${sp.key.startsWith('stop:') ? 'Étape' : 'Journée'}` }; }
+    case 'story': { const ch = chapterOf(src, sp.key); return { title: `Le récit · ${ch?.title.replace(/\.$/, '') ?? ''}`, detail: 'Récit · Programme et phrase culte' }; }
+    case 'text': return { title: sp.title || 'Texte libre', detail: 'Récit · Texte libre' };
+    case 'photo': return { title: 'Photos', detail: `Photo · ${PHOTO[sp.layout]}` };
+    case 'lodging': return { title: src.lodgings[sp.index]?.name ?? 'Notre QG', detail: 'Récit · Notre QG' };
+    case 'crew': return { title: 'Trombinoscope', detail: 'Groupe' };
+    case 'quotes': return { title: 'Phrases cultes', detail: `Groupe · ${Math.min(MAX_QUOTES, src.quotes.length)} phrase${src.quotes.length > 1 ? 's' : ''}` };
+    case 'awards': return { title: 'Les awards', detail: 'Groupe' };
+    case 'stats': return { title: 'En chiffres', detail: 'Données · Chiffres' };
+    case 'map': return { title: 'Le trajet', detail: 'Données · Carte' };
+    case 'budget': return { title: 'Combien ça a coûté', detail: 'Données · Budget' };
+    case 'bestof': return { title: 'Le best-of', detail: 'Photo · Best-of' };
+  }
+}
+
+/** Styles proposés pour une page (couverture, mise en page photo). */
+export function specStyles(sp: PageSpec): { label: string; spec: PageSpec }[] {
+  if (sp.t === 'cover') return (['photo', 'grid', 'typo'] as const).map(style => ({ label: { photo: 'Photo', grid: 'Grille', typo: 'Typo' }[style], spec: { t: 'cover', style } }));
+  if (sp.t === 'photo') return (['full', 'duo', 'trio', 'grid6', 'grid9'] as const).map(layout => ({ label: { full: 'Pleine page', duo: 'Duo', trio: 'Trio', grid6: 'Grille 6', grid9: 'Grille 9' }[layout], spec: { t: 'photo', layout } }));
+  return [];
+}
+
+/** Lecture prudente d'un plan enregistré (null si illisible : on repart du plan HAKO). */
+export function parseSpecs(raw: unknown): PageSpec[] | null {
+  if (!Array.isArray(raw)) return null;
+  const KINDS = new Set(['cover', 'toc', 'chapter', 'story', 'text', 'photo', 'lodging', 'crew', 'quotes', 'awards', 'stats', 'map', 'budget', 'bestof']);
+  const ok = raw.every(x => !!x && typeof x === 'object' && KINDS.has((x as { t?: unknown }).t as string));
+  return ok ? (raw as PageSpec[]) : null;
 }
 
 /** Ce qui va dans le sommaire : les rubriques et leur page. */

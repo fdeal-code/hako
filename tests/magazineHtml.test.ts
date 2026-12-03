@@ -18,6 +18,8 @@ const src: MagazineSource = {
   quotes: [{ text: 'Je connais un <raccourci>.', speaker: 'Sarah', dayNumber: 4, place: 'Rome', votes: 4 }],
   awards: [{ title: 'Le photographe', winner: 'Léa', detail: '7 photos' }],
   stats: { days: 8, places: 12, photos: 7, total: 900, perPerson: 300 },
+  lodgings: [{ name: 'L’appart de Trastevere', photo: null, stopName: 'Rome', nights: 6 }],
+  budget: [{ category: 'Logement', amount: 500 }, { category: 'Activités', amount: 400 }],
 };
 
 test('escapeHtml', () => {
@@ -38,4 +40,17 @@ test('renderMagazineHtml : only ne garde que les pages demandées', () => {
   const pages = assembleMagazine(src);
   const html = renderMagazineHtml(src, pages, { toc: tableOfContents(pages), km: tripKm(src.stops) }, { sceau: '', tampon: '' }, { only: [0, 2], preview: true });
   assert.equal((html.match(/<section class="page/g) ?? []).length, 2);
+});
+
+test('renderMagazineHtml : les nouveaux modèles se mettent en page', async () => {
+  const { materialize } = await import('../utils/magazine.ts');
+  const placed = materialize(src, [
+    { t: 'cover', style: 'typo' }, { t: 'crew' }, { t: 'map' }, { t: 'budget' }, { t: 'lodging', index: 0 },
+    { t: 'text', title: 'Ce qu’on retiendra', body: 'Ligne 1\n\nLigne 2' }, { t: 'photo', layout: 'grid9' },
+  ]);
+  const pages = placed.map(p => p.page);
+  const html = renderMagazineHtml(src, pages, { toc: [], km: 480 }, { sceau: '', tampon: '' });
+  for (const text of ['Trois potes, un voyage.', 'Le trajet', 'Combien ça a coûté', 'L’appart de Trastevere', '<p>Ligne 2</p>']) {
+    assert.ok(html.includes(text), text);
+  }
 });

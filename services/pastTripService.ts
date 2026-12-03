@@ -49,7 +49,7 @@ export async function getPastTrip(tripId: string): Promise<ServiceResult<PastTri
       .eq('trip_id', tripId).order('created_at', { ascending: false }),
     supabase.from('wishes').select('id, title, image_url, category, stop_id, address, booked_at, added_by, status')
       .eq('trip_id', tripId).or(`status.eq.${REVIEWABLE_STATUS},booked_at.not.is.null`).neq('type', 'orga'),
-    supabase.from('expenses').select('amount, paid_by, expense_splits(user_id, amount)').eq('trip_id', tripId),
+    supabase.from('expenses').select('amount, paid_by, category, expense_splits(user_id, amount)').eq('trip_id', tripId),
   ]);
   // Migration wish_booking pas encore appliquée : envies validées seulement
   let wishResult: { data: unknown[] | null; error: { message: string } | null } = wishes;

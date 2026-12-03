@@ -1,14 +1,18 @@
-// HAKO — Hook Magazine : rassemble les données du voyage, assemble le numéro
+// HAKO — Hook Magazine : rassemble les données du voyage, suit le plan du
+// numéro (retouché par le groupe, sinon celui de HAKO), le remplit
 // (utils/magazine.ts) et le met en page en HTML (utils/magazineHtml.ts) pour
 // l'aperçu et le PDF. Gère aussi la commande : format, exemplaires, prix.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
 
 import { useAnecdotes } from '@/hooks/useAnecdotes';
 import { usePastTrip } from '@/hooks/usePastTrip';
-import { getMagazinePlanning, MagazinePlanningRow } from '@/services/magazineService';
-import { MagazineSource } from '@/types/magazine';
-import { assembleMagazine, magazineTotal, MAGAZINE_FORMATS, MagazineFormatId, tableOfContents, tripKm } from '@/utils/magazine';
+import { getMagazineLayout, getMagazinePlanning, MagazinePlanningRow, resetMagazineLayout, saveMagazineLayout } from '@/services/magazineService';
+import { categoryMeta } from '@/types/budget';
+import { MagazineSource, PageSpec } from '@/types/magazine';
+import { defaultSpecs, magazineTotal, MAGAZINE_FORMATS, MagazineFormatId, materialize, parseSpecs, tableOfContents, tripKm } from '@/utils/magazine';
+import { nightsBetween } from '@/utils/tripStops';
 import { renderMagazineHtml } from '@/utils/magazineHtml';
 import { LOGO_SCEAU, LOGO_TAMPON_CREME } from '@/utils/magazineLogo';
 
@@ -18,6 +22,7 @@ export function useMagazine(tripId: string) {
   const p = usePastTrip(tripId);
   const { forMagazine, top, member, dayNumber } = useAnecdotes(tripId);
   const [planning, setPlanning] = useState<MagazinePlanningRow[]>([]);
+  const [saved, setSaved] = useState<PageSpec[] | null>(null); // plan retouché par le groupe
   const [format, setFormat] = useState<MagazineFormatId>('magazine');
   const [unselected, setUnselected] = useState<string[]>([]); // membres sans exemplaire
   const [extra, setExtra] = useState(0);                       // exemplaires en plus
@@ -26,6 +31,12 @@ export function useMagazine(tripId: string) {
     if (!tripId) return;
     void getMagazinePlanning(tripId).then(({ data }) => { if (data) setPlanning(data); });
   }, [tripId]);
+
+  const loadLayout = useCallback(() => {
+    if (!tripId) return;
+    void getMagazineLayout(tripId).then(({ data }) => setSaved(parseSpecs(data)));
+  }, [tripId]);
+  useFocusEffect(loadLayout);
 
   const source = useMemo((): MagazineSource | null => {
     const d = p.data;
@@ -46,13 +57,32 @@ export function useMagazine(tripId: string) {
       })),
       awards: p.badges.map(b => ({ title: b.title, winner: b.winner.nickname, detail: b.detail })),
       stats: { days: p.stats.days, places: p.stats.places, photos: p.stats.photos, total: p.stats.total, perPerson: p.stats.perPerson },
+      // Logements réservés (ou choisis) : page « Notre QG »
+      lodgings: d.wishes.filter(w => w.category === 'hotel').sort((a, b) => Number(!!b.booked_at) - Number(!!a.booked_at)).map(w => {
+        const stop = p.stops.find(s => s.id === w.stop_id) ?? null;
+        return { name: w.title, photo: w.image_url, stopName: stop?.place_name ?? null, nights: stop ? nightsBetween(stop.start_date, stop.end_date) : p.stats?.days ?? 0 };
+      }),
+      // Dépenses par catégorie : page « Budget »
+      budget: Object.entries(d.expenses.reduce<Record<string, number>>((acc, ex) => {
+        const label = categoryMeta(ex.category ?? 'other').label;
+        acc[label] = (acc[label] ?? 0) + ex.amount;
+        return acc;
+      }, {})).map(([category, amount]) => ({ category, amount })).sort((a, b) => b.amount - a.amount),
     };
   }, [p.data, p.stats, p.stops, p.badges, planning, forMagazine, top, member, dayNumber]);
 
-  const pages = useMemo(() => (source ? assembleMagazine(source) : []), [source]);
+  const specs = useMemo(() => saved ?? (source ? defaultSpecs(source) : []), [saved, source]);
+  const placed = useMemo(() => (source ? materialize(source, specs) : []), [source, specs]);
+  const pages = useMemo(() => placed.map(pl => pl.page), [placed]);
   const meta = useMemo(() => ({ toc: tableOfContents(pages), km: source ? tripKm(source.stops) : null }), [pages, source]);
   /** Aperçu d'une ou plusieurs pages (WebView) */
   const previewHtml = (only?: number[]) => (source ? renderMagazineHtml(source, pages, meta, ASSETS, { only, preview: true }) : '');
+  /** Aperçu d'un autre plan (brouillon de l'éditeur) */
+  const previewOf = (draft: readonly PageSpec[]) => {
+    if (!source) return '';
+    const draftPages = materialize(source, draft).map(pl => pl.page);
+    return renderMagazineHtml(source, draftPages, { toc: tableOfContents(draftPages), km: tripKm(source.stops) }, ASSETS, { preview: true });
+  };
   /** Document complet à imprimer (PDF) */
   const printHtml = useMemo(() => (source ? renderMagazineHtml(source, pages, meta, ASSETS) : ''), [source, pages, meta]);
 
@@ -72,9 +102,26 @@ export function useMagazine(tripId: string) {
     if (last && recipients.length > 1) toggleRecipient(last.userId);
   };
 
+  /** Enregistre le plan retouché pour tout le groupe. Renvoie une erreur, ou null. */
+  const saveSpecs = useCallback(async (next: PageSpec[]): Promise<string | null> => {
+    if (!p.userId) return 'Connecte-toi pour modifier le magazine.';
+    setSaved(next);
+    const { error } = await saveMagazineLayout(tripId, p.userId, next);
+    if (error !== null) loadLayout();
+    return error;
+  }, [p.userId, tripId, loadLayout]);
+
+  /** Revient au numéro proposé par HAKO. */
+  const resetSpecs = useCallback(async (): Promise<string | null> => {
+    setSaved(null);
+    const { error } = await resetMagazineLayout(tripId);
+    if (error !== null) loadLayout();
+    return error;
+  }, [tripId, loadLayout]);
+
   return {
     loading: !source, error: p.error, me: p.userId, tripName: p.data?.trip.name ?? '',
-    source, pages, previewHtml, printHtml,
+    source, specs, placed, pages, previewHtml, previewOf, printHtml, isCustom: saved !== null, saveSpecs, resetSpecs,
     members, recipients, copies, more, less, toggleRecipient,
     format, setFormat, unit, price,
   };

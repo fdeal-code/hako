@@ -19,3 +19,26 @@ export async function getMagazinePlanning(tripId: string): Promise<ServiceResult
     error: null,
   };
 }
+
+/** Le plan retouché du numéro (null : le groupe n'a rien changé, on suit HAKO). */
+export async function getMagazineLayout(tripId: string): Promise<ServiceResult<unknown | null>> {
+  const { data, error } = await supabase.from('trip_magazines').select('specs').eq('trip_id', tripId).maybeSingle();
+  if (error) return serviceError(error.message);
+  return { data: (data as { specs: unknown } | null)?.specs ?? null, error: null };
+}
+
+export async function saveMagazineLayout(tripId: string, userId: string, specs: readonly unknown[]): Promise<ServiceResult<true>> {
+  const { error } = await supabase.from('trip_magazines').upsert(
+    { trip_id: tripId, specs, updated_by: userId, updated_at: new Date().toISOString() },
+    { onConflict: 'trip_id' },
+  );
+  if (error) return serviceError(error.message);
+  return { data: true, error: null };
+}
+
+/** « Revenir au magazine proposé par HAKO » */
+export async function resetMagazineLayout(tripId: string): Promise<ServiceResult<true>> {
+  const { error } = await supabase.from('trip_magazines').delete().eq('trip_id', tripId);
+  if (error) return serviceError(error.message);
+  return { data: true, error: null };
+}

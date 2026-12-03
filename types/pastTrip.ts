@@ -62,6 +62,7 @@ export interface ReviewableItem {
 export interface PastExpense {
   amount: number;
   paid_by: string;
+  category: string | null;
   expense_splits: { user_id: string; amount: number }[];
 }
 

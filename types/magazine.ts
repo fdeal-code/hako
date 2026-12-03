@@ -30,21 +30,54 @@ export interface MagazineSource {
   quotes: MagazineQuote[];             // déjà triées : les élues d'abord
   awards: { title: string; winner: string; detail: string }[];
   stats: { days: number; places: number; photos: number; total: number; perPerson: number };
+  lodgings: { name: string; photo: string | null; stopName: string | null; nights: number }[];
+  budget: { category: string; amount: number }[];   // par catégorie, du plus gros au plus petit
 }
+
+// ─── Plan du numéro (enregistré : table trip_magazines) ─────────────────────
+// Chaque page est un modèle + son style ; HAKO la remplit avec les données.
+// La couverture est toujours en premier, la quatrième ajoutée à la fin.
+export type CoverStyle = 'photo' | 'grid' | 'typo';
+export type PhotoLayout = 'full' | 'duo' | 'trio' | 'grid6' | 'grid9';
+
+export type PageSpec =
+  | { t: 'cover'; style: CoverStyle }
+  | { t: 'toc' }
+  | { t: 'chapter'; key: string }            // « stop:Florence » ou « day:2027-06-04 »
+  | { t: 'story'; key: string }
+  | { t: 'text'; title: string; body: string }
+  | { t: 'photo'; layout: PhotoLayout }
+  | { t: 'lodging'; index: number }
+  | { t: 'crew' } | { t: 'quotes' } | { t: 'awards' }
+  | { t: 'stats' } | { t: 'map' } | { t: 'budget' } | { t: 'bestof' };
+
+export type TemplateId =
+  | 'photo-full' | 'photo-duo' | 'photo-trio' | 'photo-grid6' | 'photo-grid9'
+  | 'day' | 'stop' | 'lodging' | 'text'
+  | 'crew' | 'quotes' | 'awards'
+  | 'stats' | 'map' | 'budget';
 
 export interface ProgrammeLine { time: string; title: string }
 
 export type MagazinePage =
-  | { id: string; kind: 'cover'; photo: MagazinePhoto | null }
+  | { id: string; kind: 'cover'; style: CoverStyle; photo: MagazinePhoto | null; photos: MagazinePhoto[] }
   | { id: string; kind: 'toc'; photo: MagazinePhoto | null }
   | { id: string; kind: 'opening'; chapter: number; eyebrow: string; title: string; subtitle: string; photo: MagazinePhoto | null }
   | { id: string; kind: 'story'; chapter: number; rubric: string; headline: string; programme: ProgrammeLine[]; quote: MagazineQuote | null; photos: MagazinePhoto[] }
-  | { id: string; kind: 'photo'; layout: 'full' | 'duo' | 'trio' | 'grid6'; photos: MagazinePhoto[]; caption: string | null }
+  | { id: string; kind: 'photo'; layout: PhotoLayout; photos: MagazinePhoto[]; caption: string | null }
+  | { id: string; kind: 'text'; title: string; body: string }
+  | { id: string; kind: 'lodging'; lodging: MagazineSource['lodgings'][number] }
+  | { id: string; kind: 'crew' }
+  | { id: string; kind: 'map' }
+  | { id: string; kind: 'budget' }
   | { id: string; kind: 'quotes'; quotes: MagazineQuote[]; photos: MagazinePhoto[] }
   | { id: string; kind: 'stats'; photo: MagazinePhoto | null }
   | { id: string; kind: 'awards'; photo: MagazinePhoto | null }
   | { id: string; kind: 'bestof'; photos: MagazinePhoto[] }
   | { id: string; kind: 'notes' }
   | { id: string; kind: 'back' };
+
+/** Une page du numéro avec sa place dans le plan (null : page ajoutée pour l'impression ou quatrième) */
+export interface PlacedPage { page: MagazinePage; spec: number | null }
 
 export type MagazinePageKind = MagazinePage['kind'];

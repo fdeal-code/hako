@@ -1,7 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { assembleMagazine, buildChapters, dateRange, longDay, magazineTotal, tableOfContents, tripKm } from '../utils/magazine.ts';
+import {
+  assembleMagazine, buildChapters, dateRange, defaultSpecs, longDay, magazineTotal, materialize, parseSpecs, specsForTemplate, tableOfContents,
+  templateLibrary, tripKm,
+} from '../utils/magazine.ts';
 import type { MagazineSource } from '../types/magazine.ts';
 
 const photo = (id: string, day: string | null, likes = 0, pinned = false) => ({ id, url: `https://x/${id}.jpg`, dayDate: day, takenAt: null, pinned, likes, author: 'Léa' });
@@ -17,6 +20,8 @@ function source(over: Partial<MagazineSource> = {}): MagazineSource {
     quotes: [],
     awards: [],
     stats: { days: 8, places: 0, photos: 0, total: 0, perPerson: 0 },
+    lodgings: [],
+    budget: [],
     ...over,
   };
 }
@@ -86,4 +91,44 @@ test('magazineTotal : −10 % dès 4 exemplaires', () => {
   assert.deepEqual(magazineTotal(15, 3), { subtotal: 45, discount: 0, total: 45 });
   assert.deepEqual(magazineTotal(15, 4), { subtotal: 60, discount: 6, total: 54 });
   assert.deepEqual(magazineTotal(15, 0), { subtotal: 0, discount: 0, total: 0 });
+});
+
+test('materialize : le plan retouché est respecté, couverture en premier', () => {
+  const photos = Array.from({ length: 10 }, (_, i) => photo(`p${i}`, '2027-06-03', i));
+  const src = source({ photos });
+  const specs = defaultSpecs(src);
+  const edited = [specs[0]!, { t: 'photo' as const, layout: 'grid9' as const }, ...specs.slice(1).filter(s => s.t !== 'toc')];
+  const placed = materialize(src, edited);
+  assert.equal(placed[0]!.page.kind, 'cover');
+  assert.equal(placed[1]!.page.kind, 'photo');
+  assert.ok(!placed.some(p => p.page.kind === 'toc'));
+  assert.equal(placed.length % 4, 0);
+  assert.equal(placed[placed.length - 1]!.page.kind, 'back');
+  assert.equal(placed[placed.length - 1]!.spec, null);
+});
+
+test('templateLibrary : modèles grisés sans données', () => {
+  const lib = templateLibrary(source(), []);
+  const reason = (id: string) => lib.find(t => t.id === id)!.disabledReason;
+  assert.equal(reason('stop'), '1 seule ville');
+  assert.equal(reason('photo-grid6'), '6 photos minimum');
+  assert.equal(reason('text'), null);
+  assert.equal(reason('budget'), 'Aucune dépense');
+  assert.equal(reason('lodging'), 'Aucun logement réservé');
+});
+
+test('specsForTemplate : une étape pas encore racontée', () => {
+  const stops = [
+    { name: 'Milan', startDate: '2027-06-02', endDate: '2027-06-03', lat: 45.46, lng: 9.19 },
+    { name: 'Rome', startDate: '2027-06-03', endDate: '2027-06-09', lat: 41.9, lng: 12.5 },
+  ];
+  const src = source({ stops });
+  const added = specsForTemplate(src, [{ t: 'chapter', key: 'stop:0' }], 'stop');
+  assert.deepEqual(added, [{ t: 'chapter', key: 'stop:1' }, { t: 'story', key: 'stop:1' }]);
+});
+
+test('parseSpecs : refuse un plan illisible', () => {
+  assert.deepEqual(parseSpecs([{ t: 'toc' }]), [{ t: 'toc' }]);
+  assert.equal(parseSpecs([{ t: 'pirate' }]), null);
+  assert.equal(parseSpecs('x'), null);
 });
