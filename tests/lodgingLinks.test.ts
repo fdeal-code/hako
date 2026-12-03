@@ -1,7 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { isLodgingLink, lodgingNameFromUrl, lodgingSite, pastedLinkKind, withLodgingAffiliate, withStayDates } from '../utils/lodgingLinks.ts';
+import { isLodgingLink, lodgingNameFromUrl, lodgingSite, pastedLinkKind, withStayDates } from '../utils/lodgingLinks.ts';
 
 describe('lodgingSite', () => {
   test('reconnaît les sites', () => {
@@ -25,23 +25,6 @@ describe('lodgingNameFromUrl', () => {
   test('Airbnb ou inconnu → null', () => {
     assert.equal(lodgingNameFromUrl('https://www.airbnb.fr/rooms/12345'), null);
     assert.equal(lodgingNameFromUrl('nope'), null);
-  });
-});
-
-describe('withLodgingAffiliate', () => {
-  test('ajoute ou remplace l’identifiant', () => {
-    assert.equal(
-      withLodgingAffiliate('https://www.booking.com/hotel/jp/x.html?aid=999&lang=fr', { bookingAid: '123' }),
-      'https://www.booking.com/hotel/jp/x.html?aid=123&lang=fr',
-    );
-    assert.equal(
-      withLodgingAffiliate('https://www.hostelworld.com/hostels/p/1/x/', { hostelworld: 'hako' }),
-      'https://www.hostelworld.com/hostels/p/1/x/?affiliate=hako',
-    );
-  });
-  test('sans identifiant ou autre site : inchangé', () => {
-    assert.equal(withLodgingAffiliate('https://www.booking.com/hotel/jp/x.html', {}), 'https://www.booking.com/hotel/jp/x.html');
-    assert.equal(withLodgingAffiliate('https://www.airbnb.fr/rooms/1', { bookingAid: '1' }), 'https://www.airbnb.fr/rooms/1');
   });
 });
 

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { activityNameFromUrl, activitySite, isActivityLink, withActivityAffiliate, withActivityDates } from '../utils/activityLinks.ts';
+import { activityNameFromUrl, activitySite, isActivityLink, withActivityDates } from '../utils/activityLinks.ts';
 
 test('activitySite : reconnaît les plateformes', () => {
   assert.equal(activitySite('https://www.getyourguide.fr/lisbonne-l42/sintra-t25017/'), 'getyourguide');
@@ -38,10 +38,3 @@ test('withActivityDates : dates sur GetYourGuide uniquement', () => {
   assert.equal(withActivityDates(viator, { from: '2026-05-12', to: '2026-05-15' }), viator);
 });
 
-test('withActivityAffiliate : identifiant du bon partenaire', () => {
-  const ids = { getyourguide: 'GYG1', viator: 'V1' };
-  assert.equal(new URL(withActivityAffiliate('https://www.getyourguide.com/x-t1/', ids)).searchParams.get('partner_id'), 'GYG1');
-  assert.equal(new URL(withActivityAffiliate('https://www.viator.com/tours/a/b/c', ids)).searchParams.get('pid'), 'V1');
-  assert.equal(withActivityAffiliate('https://www.civitatis.com/fr/x/', ids), 'https://www.civitatis.com/fr/x/');
-  assert.equal(withActivityAffiliate('https://www.getyourguide.com/x-t1/', {}), 'https://www.getyourguide.com/x-t1/');
-});

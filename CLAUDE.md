@@ -180,9 +180,7 @@ Tables principales :
   - `EXPO_PUBLIC_SUPABASE_URL` + `EXPO_PUBLIC_SUPABASE_ANON_KEY`
   - `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` — ⚠️ pas `..._GOOGLE_PLACES_...` : c'est ce nom exact que lit le code (autocomplete + geocoding ; activer les APIs "Places" ET "Geocoding" sur la clé)
   - `EXPO_PUBLIC_UNSPLASH_ACCESS_KEY` (photos destinations/covers)
-  - Optionnels — identifiants affiliés (sans eux les liens marchent, sans commission) :
-    `EXPO_PUBLIC_BOOKING_AID`, `EXPO_PUBLIC_HOSTELWORLD_AFFILIATE`, `EXPO_PUBLIC_GETYOURGUIDE_PARTNER_ID`,
-    `EXPO_PUBLIC_VIATOR_PID`, `EXPO_PUBLIC_AIRALO_REF`, `EXPO_PUBLIC_HEYMONDO_REF`
+- Affiliation : **Travelpayouts** (un seul compte pour Booking, GetYourGuide, Omio, Rentalcars, eSIM, assurance…). Les liens de marque sont convertis à l'ouverture par la fonction serveur `partner-link` (`services/partnerService.ts` → `openPartner`), lien d'origine si la conversion échoue (Kiwi.com n'est pas pris en charge par l'API). Secrets Supabase (jamais dans l'app) : `TRAVELPAYOUTS_TOKEN`, `TRAVELPAYOUTS_MARKER`, `TRAVELPAYOUTS_TRS`. Statistiques par emplacement via `sub_id` = `hako_<placement>`. Les anciens identifiants par marque (`EXPO_PUBLIC_BOOKING_AID`…) ne servent plus.
 
 ### Partage depuis TikTok / Instagram (Share Sheet natif)
 

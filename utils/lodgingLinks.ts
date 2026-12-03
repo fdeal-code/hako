@@ -53,17 +53,6 @@ export function lodgingNameFromUrl(url: string): string | null {
   return null;
 }
 
-/** Ajoute l'identifiant affilié de Hako à une annonce Booking ou Hostelworld. */
-export function withLodgingAffiliate(url: string, ids: { bookingAid?: string | null; hostelworld?: string | null }): string {
-  const u = parse(url);
-  if (!u) return url;
-  const site = lodgingSite(url);
-  if (site === 'booking' && ids.bookingAid) u.searchParams.set('aid', ids.bookingAid);
-  else if (site === 'hostelworld' && ids.hostelworld) u.searchParams.set('affiliate', ids.hostelworld);
-  else return url;
-  return u.toString();
-}
-
 export interface Stay { checkin: string; checkout: string; guests: number }
 
 /**

@@ -74,13 +74,3 @@ export function withActivityDates(url: string, dates: ActivityDates): string {
   return u.toString();
 }
 
-/** Ajoute l'identifiant affilié de Hako (GetYourGuide, Viator). */
-export function withActivityAffiliate(url: string, ids: { getyourguide?: string | null; viator?: string | null }): string {
-  const u = parse(url);
-  if (!u) return url;
-  const site = activitySite(url);
-  if (site === 'getyourguide' && ids.getyourguide) u.searchParams.set('partner_id', ids.getyourguide);
-  else if (site === 'viator' && ids.viator) u.searchParams.set('pid', ids.viator);
-  else return url;
-  return u.toString();
-}
