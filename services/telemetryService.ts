@@ -23,7 +23,7 @@ type EventName =
   | 'prep_task_added' | 'booking_import_parsed' | 'booking_import_saved' | 'booking_import_failed'
   | 'share_received' | 'match_created' | 'partner_opened'
   | 'anecdote_added' | 'anecdote_voted'
-  | 'magazine_viewed' | 'magazine_order_intent';
+  | 'magazine_viewed' | 'magazine_order_intent' | 'magazine_pdf_downloaded';
 
 interface QueuedEvent {
   name: string;

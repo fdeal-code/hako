@@ -42,9 +42,11 @@ function range(start: string, end: string): string {
   return a.slice(0, 7) === b.slice(0, 7) ? `${a.slice(8)} → ${b.slice(8)} ${mB} ${year(b)}` : `${a.slice(8)} ${mA} → ${b.slice(8)} ${mB} ${year(b)}`;
 }
 
+// Une vraie balise <img> (pas une image de fond) : le PDF attend qu'elle soit
+// chargée avant d'imprimer la page.
 function img(photo: MagazinePhoto | null | undefined, cls = ''): string {
   return photo
-    ? `<div class="ph ${cls}" style="background-image:url('${e(photo.url)}')"></div>`
+    ? `<div class="ph ${cls}"><img src="${e(photo.url)}" alt=""/></div>`
     : `<div class="ph empty ${cls}"></div>`;
 }
 
@@ -167,7 +169,7 @@ function renderPage(src: MagazineSource, meta: MagazineMeta, page: MagazinePage,
       const l = page.lodging;
       const facts = [[String(l.nights), l.nights > 1 ? 'nuits' : 'nuit'], [String(src.members.length), 'voyageurs'], [l.stopName ?? src.trip.destination, 'notre point de chute']]
         .map(([v, k]) => `<div class="fig"><b>${e(v ?? '')}</b><span>${e(k ?? '')}</span></div>`).join('');
-      return `<section class="page">${l.photo ? `<div class="ph op-ph" style="background-image:url('${e(l.photo)}')"></div>` : '<div class="ph empty op-ph"></div>'}
+      return `<section class="page">${l.photo ? `<div class="ph op-ph"><img src="${e(l.photo)}" alt=""/></div>` : '<div class="ph empty op-ph"></div>'}
         <div class="op"><div class="eyebrow">Notre QG</div><div class="op-t">${e(l.name)}</div><div class="figs qg">${facts}</div><div class="grow"></div>${folio(src, n)}</div></section>`;
     }
     case 'crew': {
@@ -205,9 +207,10 @@ const CSS = `
 body{background:${C.sableClair};font-family:'Bricolage Grotesque',system-ui,sans-serif;font-optical-sizing:auto;color:${C.encre};-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .page{position:relative;width:${PAGE_W}px;height:${PAGE_H}px;overflow:hidden;background:${C.creme};display:flex;flex-direction:column;zoom:var(--z,1);page-break-after:always;break-after:page}
 .preview .page{margin:0 auto 24px;box-shadow:0 10px 30px rgba(0,0,0,.15)}
-@media print{body{background:#fff}.page{zoom:1.3333;margin:0;box-shadow:none}@page{size:A4;margin:0}}
+.page:last-child{page-break-after:auto;break-after:auto}
+@page{size:A4;margin:0}
 .pad{padding:40px;gap:22px}.grow{flex:1}
-.ph{background:${C.sable} center/cover no-repeat}.ph.empty{background:${C.sable}}
+.ph{background:${C.sable};overflow:hidden}.ph img{width:100%;height:100%;object-fit:cover;display:block}.ph.empty{background:${C.sable}}
 .bg{position:absolute;inset:0}.scrim{position:absolute;inset:0;background:rgba(26,24,21,.32)}
 .r6{border-radius:6px}.r12{border-radius:12px}.r18{border-radius:18px}
 .folio{display:flex;justify-content:space-between;font-weight:600;font-size:8px;letter-spacing:.96px;text-transform:uppercase}.folio.light{color:${C.creme}}
@@ -276,7 +279,12 @@ export function renderMagazineHtml(
   pages: readonly MagazinePage[],
   meta: MagazineMeta,
   assets: MagazineAssets,
-  options: { only?: readonly number[]; preview?: boolean } = {},
+  options: {
+    only?: readonly number[];
+    preview?: boolean;
+    /** PDF : polices intégrées (@font-face) et échelle d'impression de la plateforme */
+    print?: { fontCss: string; scale: number };
+  } = {},
 ): string {
   const body = pages
     .map((p, i) => (options.only && !options.only.includes(i) ? '' : renderPage(src, meta, p, i, assets)))
@@ -284,7 +292,10 @@ export function renderMagazineHtml(
   const fit = options.preview
     ? `<script>function f(){document.documentElement.style.setProperty('--z',String(Math.min(1,(window.innerWidth-${options.only ? 0 : 32})/${PAGE_W})))}f();window.addEventListener('resize',f)</script>`
     : '';
+  const fonts = options.print
+    ? `<style>${options.print.fontCss}:root{--z:${options.print.scale}}body{background:#fff}</style>`
+    : `<link rel="stylesheet" href="${FONT_URL}"/>`;
   return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
-<link rel="stylesheet" href="${FONT_URL}"/><style>${CSS}</style></head>
+${fonts}<style>${CSS}</style></head>
 <body class="${options.preview ? 'preview' : ''}"${options.preview && !options.only ? ' style="padding:16px 16px 40px"' : ''}>${body}${fit}</body></html>`;
 }

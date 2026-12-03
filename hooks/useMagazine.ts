@@ -9,6 +9,8 @@ import { useFocusEffect } from 'expo-router';
 import { useAnecdotes } from '@/hooks/useAnecdotes';
 import { usePastTrip } from '@/hooks/usePastTrip';
 import { getMagazineLayout, getMagazinePlanning, MagazinePlanningRow, resetMagazineLayout, saveMagazineLayout } from '@/services/magazineService';
+import { createMagazinePdf, embeddedFontCss, PRINT_SCALE, shareMagazinePdf } from '@/services/magazinePdfService';
+import { track } from '@/services/telemetryService';
 import { categoryMeta } from '@/types/budget';
 import { MagazineSource, PageSpec } from '@/types/magazine';
 import { defaultSpecs, magazineTotal, MAGAZINE_FORMATS, MagazineFormatId, materialize, parseSpecs, tableOfContents, tripKm } from '@/utils/magazine';
@@ -23,6 +25,7 @@ export function useMagazine(tripId: string) {
   const { forMagazine, top, member, dayNumber } = useAnecdotes(tripId);
   const [planning, setPlanning] = useState<MagazinePlanningRow[]>([]);
   const [saved, setSaved] = useState<PageSpec[] | null>(null); // plan retouché par le groupe
+  const [exporting, setExporting] = useState(false);
   const [format, setFormat] = useState<MagazineFormatId>('magazine');
   const [unselected, setUnselected] = useState<string[]>([]); // membres sans exemplaire
   const [extra, setExtra] = useState(0);                       // exemplaires en plus
@@ -83,8 +86,23 @@ export function useMagazine(tripId: string) {
     const draftPages = materialize(source, draft).map(pl => pl.page);
     return renderMagazineHtml(source, draftPages, { toc: tableOfContents(draftPages), km: tripKm(source.stops) }, ASSETS, { preview: true });
   };
-  /** Document complet à imprimer (PDF) */
-  const printHtml = useMemo(() => (source ? renderMagazineHtml(source, pages, meta, ASSETS) : ''), [source, pages, meta]);
+  /** Fabrique le PDF A4 (polices intégrées) puis ouvre le partage. Renvoie une erreur, ou null. */
+  const exportPdf = useCallback(async (): Promise<string | null> => {
+    if (!source) return 'Le magazine n’est pas encore prêt.';
+    setExporting(true);
+    try {
+      const fontCss = await embeddedFontCss();
+      const html = renderMagazineHtml(source, pages, meta, ASSETS, { print: { fontCss, scale: PRINT_SCALE } });
+      const { data: uri, error } = await createMagazinePdf(html, source.trip.name, source.issue);
+      if (error !== null) return error;
+      track('magazine_pdf_downloaded', { pages: pages.length }, tripId);
+      return (await shareMagazinePdf(uri)).error;
+    } catch (e) {
+      return e instanceof Error ? e.message : 'Le PDF n’a pas pu être créé.';
+    } finally {
+      setExporting(false);
+    }
+  }, [source, pages, meta, tripId]);
 
   /* ── Commande ── */
   const members = useMemo(() => p.data?.members ?? [], [p.data]);
@@ -121,7 +139,7 @@ export function useMagazine(tripId: string) {
 
   return {
     loading: !source, error: p.error, me: p.userId, tripName: p.data?.trip.name ?? '',
-    source, specs, placed, pages, previewHtml, previewOf, printHtml, isCustom: saved !== null, saveSpecs, resetSpecs,
+    source, specs, placed, pages, previewHtml, previewOf, exportPdf, exporting, isCustom: saved !== null, saveSpecs, resetSpecs,
     members, recipients, copies, more, less, toggleRecipient,
     format, setFormat, unit, price,
   };

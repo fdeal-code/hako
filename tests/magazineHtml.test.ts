@@ -54,3 +54,13 @@ test('renderMagazineHtml : les nouveaux modèles se mettent en page', async () =
     assert.ok(html.includes(text), text);
   }
 });
+
+test('renderMagazineHtml : PDF avec polices intégrées, sans lien externe', () => {
+  const pages = assembleMagazine(src);
+  const html = renderMagazineHtml(src, pages, { toc: tableOfContents(pages), km: tripKm(src.stops) }, { sceau: '', tampon: '' },
+    { print: { fontCss: '@font-face{font-family:"Bricolage Grotesque";src:url(data:font/ttf;base64,AAAA)}', scale: 1 } });
+  assert.ok(!html.includes('fonts.googleapis.com'));
+  assert.ok(html.includes('@font-face'));
+  assert.ok(html.includes('<img src="https://x/p'));
+  assert.ok(html.includes('@page{size:A4;margin:0}'));
+});

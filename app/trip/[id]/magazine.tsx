@@ -3,8 +3,9 @@
 // (photos, phrases cultes, trophées), le format, les exemplaires par membre
 // (−10 % dès 4) et le total. « Modifier les pages » ouvre l'éditeur ; toucher
 // une vignette feuillette tout le numéro.
-// La commande (impression Prodigi + paiement) ouvre à l'étape suivante : en
-// attendant, « Commander » enregistre l'envie et prévient que ça arrive.
+// « Télécharger le PDF » (gratuit) fabrique le numéro en A4 et ouvre le
+// partage. La commande (impression Prodigi + paiement) ouvre à l'étape
+// suivante : en attendant, « Commander » enregistre l'envie.
 
 import { useEffect } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -43,6 +44,11 @@ export default function MagazineScreen() {
       'Presque prêt !',
       'L’impression et le paiement en ligne ouvrent très bientôt. On a noté ton envie : on te prévient dès que tu peux commander.',
     );
+  };
+
+  const downloadPdf = async () => {
+    const error = await m.exportPdf();
+    if (error) Alert.alert('Oups', error);
   };
 
   const breakdown = `${m.copies} × ${formatEuros(m.unit)}${m.price.discount > 0 ? ' − 10 %' : ''} · livraison incluse`;
@@ -84,6 +90,11 @@ export default function MagazineScreen() {
           <Ionicons name="grid-outline" size={18} color={Colors.textPrimary} />
           <Text style={styles.editText}>Modifier les pages</Text>
         </AnimatedPressable>
+
+        <TouchableOpacity style={styles.pdf} onPress={() => { void downloadPdf(); }} disabled={m.loading || m.exporting} activeOpacity={0.8} accessibilityRole="button">
+          {m.exporting ? <ActivityIndicator color={Colors.accent} /> : <Ionicons name="download-outline" size={18} color={Colors.accent} />}
+          <Text style={styles.pdfText}>{m.exporting ? 'Préparation du PDF…' : 'Télécharger le PDF · gratuit'}</Text>
+        </TouchableOpacity>
 
         {/* Format */}
         <View style={styles.block}>
@@ -182,6 +193,8 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.md, borderRadius: Radii.full, borderWidth: 1.5, borderColor: Colors.primary,
   },
   editText: { ...Typography.button, color: Colors.textPrimary },
+  pdf: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.sm, marginTop: -Spacing.sm, paddingVertical: Spacing.sm },
+  pdfText: { ...Typography.button, color: Colors.accent },
   block: { gap: Spacing.sm2 },
   format: {
     flexDirection: 'row', alignItems: 'center', gap: Spacing.sm2, padding: Spacing.md2,
