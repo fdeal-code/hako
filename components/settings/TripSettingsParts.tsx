@@ -43,7 +43,7 @@ export function CoverEditor({ coverUrl, destination, suggestions, onPickGallery,
         </TouchableOpacity>
       </View>
       {suggestions.length > 0 && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.thumbs}>
+        <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.thumbs}>
           {suggestions.slice(0, MAX_COVER_SUGGESTIONS).map(photo => {
             const active = photo.url === coverUrl;
             return (

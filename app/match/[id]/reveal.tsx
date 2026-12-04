@@ -40,7 +40,7 @@ export default function MatchRevealScreen() {
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <CreateTripHeader title="Trip Match" />
 
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} showsVerticalScrollIndicator={false}>
         <StepTitle title="Votre match de groupe" subtitle="Ce qui vous rassemble, et là où il faudra négocier." />
 
         <View style={styles.ringZone}>

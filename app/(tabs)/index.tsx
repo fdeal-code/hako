@@ -146,7 +146,7 @@ export default function HomeScreen() {
 
   return (
     <View style={styles.root}>
-      <ScrollView
+      <ScrollView keyboardShouldPersistTaps="handled"
         style={{ paddingTop: insets.top }}
         contentContainerStyle={[styles.scroll, { paddingBottom: floatingNavSpace(insets.bottom) }]}
         showsVerticalScrollIndicator={false}
@@ -208,7 +208,7 @@ export default function HomeScreen() {
                   </View>
                 ) : (
                   /* Slider horizontal : on fait glisser les cartes */
-                  <ScrollView
+                  <ScrollView keyboardShouldPersistTaps="handled"
                     horizontal
                     showsHorizontalScrollIndicator={false}
                     style={styles.slider}

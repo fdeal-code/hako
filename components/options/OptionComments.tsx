@@ -20,7 +20,7 @@ function when(iso: string): string {
     : date.toLocaleDateString('fr', { day: 'numeric', month: 'short' });
 }
 
-export function OptionComments({ wishId, me }: { wishId: string; me: string }) {
+export function OptionComments({ wishId, me, onFocus }: { wishId: string; me: string; onFocus?: () => void }) {
   const { comments, sending, send, remove } = useWishComments(wishId, me || null);
   const [text, setText] = useState('');
 
@@ -71,6 +71,7 @@ export function OptionComments({ wishId, me }: { wishId: string; me: string }) {
             onChangeText={setText}
             returnKeyType="send"
             onSubmitEditing={() => { void submit(); }}
+            onFocus={onFocus}
           />
           <TouchableOpacity
             style={[styles.send, !text.trim() && styles.sendOff]}

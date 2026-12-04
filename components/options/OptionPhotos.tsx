@@ -29,7 +29,7 @@ export function OptionPhotos({ photos, emptyIcon, ribbon, priceLabel }: OptionPh
   return (
     <View style={styles.photoWrap}>
       {photos.length > 0 ? (
-        <ScrollView
+        <ScrollView keyboardShouldPersistTaps="handled"
           horizontal
           pagingEnabled
           showsHorizontalScrollIndicator={false}

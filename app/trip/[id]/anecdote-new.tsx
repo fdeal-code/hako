@@ -5,7 +5,9 @@
 // Pas de croix en haut : retour par la flèche du bas, comme partout.
 
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import {
+  Alert, KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View,
+} from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -34,8 +36,8 @@ export default function NewAnecdoteScreen() {
   };
 
   return (
-    <KeyboardAvoidingView style={[styles.root, { paddingTop: insets.top }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView
+    <KeyboardAvoidingView style={[styles.root, { paddingTop: insets.top }]} behavior="padding">
+      <ScrollView keyboardDismissMode="on-drag"
         contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -45,7 +47,7 @@ export default function NewAnecdoteScreen() {
         {/* Qui a dit ça ? */}
         <View style={styles.block}>
           <SectionLabel>QUI A DIT ÇA ?</SectionLabel>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.speakersScroll} contentContainerStyle={styles.speakers}>
+          <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} style={styles.speakersScroll} contentContainerStyle={styles.speakers}>
             {n.speakers.map(m => {
               const selected = n.speakerId === m.id;
               const label = m.id === n.me ? 'Toi' : m.nickname;
@@ -102,7 +104,7 @@ export default function NewAnecdoteScreen() {
             {n.days.length > 1 && <Ionicons name={pickDay ? 'chevron-up' : 'chevron-down'} size={14} color={Colors.textMuted} />}
           </TouchableOpacity>
           {pickDay && (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.speakersScroll} contentContainerStyle={styles.days}>
+            <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} style={styles.speakersScroll} contentContainerStyle={styles.days}>
               {n.days.map(d => (
                 <FilterButton
                   key={d}

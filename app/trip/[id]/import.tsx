@@ -5,7 +5,9 @@
 // la dépense (payée par toi, partagée entre tous).
 
 import { ComponentProps } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import {
+  ActivityIndicator, KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View,
+} from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
@@ -59,7 +61,7 @@ export default function ImportBookingScreen() {
     return (
       <View style={[styles.root, { paddingTop: insets.top }]}>
         <CreateTripHeader title="Import" />
-        <ScrollView contentContainerStyle={[styles.content, styles.doneContent, { paddingBottom: stepActionsSpace(insets.bottom) }]}>
+        <ScrollView keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, styles.doneContent, { paddingBottom: stepActionsSpace(insets.bottom) }]}>
           <Animated.View entering={ZoomIn.springify()} style={[styles.bigIcon, styles.bigIconDone]}>
             <Ionicons name="checkmark" size={36} color={Colors.white} />
           </Animated.View>
@@ -90,7 +92,7 @@ export default function ImportBookingScreen() {
     return (
       <View style={[styles.root, { paddingTop: insets.top }]}>
         <CreateTripHeader title="Import" />
-        <ScrollView contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <StepTitle
             title={n > 1 ? `${n} réservations trouvées` : 'Réservation trouvée'}
             subtitle={`Vérifie, puis on range tout. La dépense est payée par toi et partagée entre les ${x.memberCount} voyageurs.`}
@@ -117,9 +119,9 @@ export default function ImportBookingScreen() {
 
   // ─── Source : texte collé, PDF ou capture ─────────────────────────────────
   return (
-    <KeyboardAvoidingView style={[styles.root, { paddingTop: insets.top }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={[styles.root, { paddingTop: insets.top }]} behavior="padding">
       <CreateTripHeader title="Import" />
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <StepTitle
           title="Importer une réservation"
           subtitle="Vol, train, hôtel, location, activité… Hako lit la confirmation et range tout : document, planning et dépense."

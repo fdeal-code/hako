@@ -153,7 +153,7 @@ export default function TripMapScreen() {
       >
         <Text style={styles.title}>{m.selectedStop ? m.selectedStop.place_name : 'Carte'}</Text>
         <Text style={styles.subtitle}>{subtitle}</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+        <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
           <CityChip label="Tout le voyage" active={!m.selectedStop} onPress={() => selectCity(null)} />
           {m.stops.map(stop => (
             <CityChip
@@ -169,7 +169,7 @@ export default function TripMapScreen() {
 
       {/* ── Bas : trajets ou lieux, puis actions ── */}
       <View style={[styles.bottom, { paddingBottom: Math.max(insets.bottom, Spacing.sm) + Spacing.sm }]} pointerEvents="box-none">
-        <ScrollView
+        <ScrollView keyboardShouldPersistTaps="handled"
           ref={listRef}
           horizontal
           showsHorizontalScrollIndicator={false}

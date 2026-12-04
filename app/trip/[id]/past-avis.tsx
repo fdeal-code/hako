@@ -5,7 +5,7 @@
 
 import { useMemo, useState } from 'react';
 import {
-  ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, Alert, Image, KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -55,8 +55,8 @@ export default function ReviewsScreen() {
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <CreateTripHeader title="Avis" />
 
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView
+      <KeyboardAvoidingView style={styles.flex} behavior="padding">
+        <ScrollView keyboardDismissMode="on-drag"
           contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}

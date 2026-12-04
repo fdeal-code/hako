@@ -357,7 +357,7 @@ export function AddToPlanningSheet({
       {days.length === 0 ? (
         <ActivityIndicator size="small" color={Colors.primary} style={{ marginVertical: 12 }} />
       ) : (
-        <ScrollView
+        <ScrollView keyboardShouldPersistTaps="handled"
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={a.dayRow}
@@ -489,7 +489,7 @@ export function AddToPlanningSheet({
                 </Text>
               </View>
             ) : (
-              <ScrollView
+              <ScrollView keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator={false}
                 style={a.wishList}
                 contentContainerStyle={{ paddingBottom: Spacing.sm }}
@@ -580,7 +580,7 @@ export function AddToPlanningSheet({
               );
             })()}
 
-            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+            <ScrollView keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
               <DayTimePicker />
               <ConfirmBtn isManual={false} />
             </ScrollView>
@@ -597,7 +597,7 @@ export function AddToPlanningSheet({
               <Text style={a.title}>Ajouter manuellement</Text>
             </View>
 
-            <ScrollView
+            <ScrollView keyboardDismissMode="on-drag"
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={{ paddingBottom: Spacing.lg }}

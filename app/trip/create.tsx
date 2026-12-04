@@ -5,7 +5,9 @@
 // assemble les étapes (components/createTrip/steps) et gère la navigation.
 
 import { ReactNode, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import {
+  Alert, KeyboardAvoidingView, ScrollView, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View,
+} from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -96,7 +98,7 @@ export default function CreateTripScreen() {
   );
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top }]}>
+    <KeyboardAvoidingView style={[styles.root, { paddingTop: insets.top }]} behavior="padding">
       <CreateTripHeader />
       <ProgressSegments total={visibleSteps.length} current={progress} />
 
@@ -158,7 +160,7 @@ export default function CreateTripScreen() {
         loading={form.creating}
         bottomInset={insets.bottom}
       />
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

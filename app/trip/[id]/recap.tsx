@@ -62,7 +62,7 @@ export default function RecapScreen() {
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <CreateTripHeader title="Récap" />
 
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} showsVerticalScrollIndicator={false}>
         <Text style={styles.intro}>
           Le résumé de votre voyage : les chiffres, vos lieux préférés et les trophées du groupe. À garder, et à partager.
         </Text>
@@ -197,7 +197,7 @@ export default function RecapScreen() {
           {photos.length === 0 ? (
             <Text style={styles.muted}>Pas encore de photos dans l’album.</Text>
           ) : (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.moments}>
+            <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.moments}>
               {photos.slice(0, MAX_MOMENTS).map(ph => (
                 <Image key={ph.id} source={{ uri: ph.photoUrl }} style={styles.moment} />
               ))}

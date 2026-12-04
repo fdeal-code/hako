@@ -34,7 +34,7 @@ export function OptionSiblings(p: OptionSiblingsProps) {
           <Text style={styles.action}>Tout comparer</Text>
         </TouchableOpacity>
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scroll} contentContainerStyle={styles.list}>
+      <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} style={styles.scroll} contentContainerStyle={styles.list}>
         {p.options.map(o => {
           const cover = o.photos?.[0] ?? o.image_url;
           const total = o.price_per_person ? stayTotal(o.price_per_person, p.memberCount) : null;

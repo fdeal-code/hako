@@ -99,7 +99,7 @@ export default function ActivityScreen() {
 
   return (
     <View style={styles.root}>
-      <ScrollView contentContainerStyle={{ paddingBottom: floatingNavSpace(insets.bottom) }} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: floatingNavSpace(insets.bottom) }} showsVerticalScrollIndicator={false}>
         {/* ── Photo + grand mot ── */}
         <View style={styles.hero}>
           {wish?.image_url

@@ -25,11 +25,11 @@ export default function AnecdotesScreen() {
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: floatingNavSpace(insets.bottom) }]} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: floatingNavSpace(insets.bottom) }]} showsVerticalScrollIndicator={false}>
         <Text style={styles.title}>Anecdotes</Text>
 
         {a.all.length > 0 && (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filtersScroll} contentContainerStyle={styles.filters}>
+          <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} style={styles.filtersScroll} contentContainerStyle={styles.filters}>
             <FilterButton label={`Toutes · ${a.all.length}`} active={a.filter.kind === 'all'} onPress={() => a.setFilter({ kind: 'all' })} />
             <FilterButton label="Top" active={a.filter.kind === 'top'} onPress={() => a.setFilter({ kind: 'top' })} />
             {a.days.map(day => {

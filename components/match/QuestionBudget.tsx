@@ -9,6 +9,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { Ionicons } from '@expo/vector-icons';
 
 import { Colors, Radii, Shadows, Spacing, Typography } from '@/constants/theme';
+import { KEYBOARD_DONE_ID } from '@/components/ui/KeyboardDone';
 
 export const BUDGET_MIN = 100;
 export const BUDGET_MAX = 1000;       // borne haute du slider
@@ -94,7 +95,7 @@ export function QuestionBudget({ value, onChange }: QuestionBudgetProps) {
       <View style={styles.amountBox}>
         {editing ? (
           <View style={styles.amountRow}>
-            <TextInput
+            <TextInput inputAccessoryViewID={KEYBOARD_DONE_ID}
               style={styles.amountInput}
               value={draft}
               onChangeText={t => setDraft(t.replace(/[^0-9]/g, ''))}

@@ -8,8 +8,10 @@ import { ActivityIndicator, StyleSheet, Text, TextInput, TouchableOpacity, View 
 import { Ionicons } from '@expo/vector-icons';
 
 import { Colors, Motion, Radii, Shadows, Spacing, Typography } from '@/constants/theme';
+import { KEYBOARD_DONE_ID } from '@/components/ui/KeyboardDone';
 import { AnimatedPressable } from '@/components/ui/AnimatedPressable';
 import { BACK_ICON } from '@/components/ui/NavButton';
+import { useKeyboardHeight } from '@/hooks/useKeyboardHeight';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -42,7 +44,11 @@ interface OptionActionBarProps {
 
 export function OptionActionBar(p: OptionActionBarProps) {
   const [value, setValue] = useState(p.amount?.initial ?? '');
-  const pad = { paddingBottom: Math.max(p.bottomInset, Spacing.md) };
+  const keyboard = useKeyboardHeight();
+  const pad = keyboard > 0 ? { bottom: keyboard, paddingBottom: Spacing.sm } : { paddingBottom: Math.max(p.bottomInset, Spacing.md) };
+
+  // Clavier ouvert pour la discussion ou la note : la barre s'efface
+  if (keyboard > 0 && !p.amount) return null;
 
   if (p.amount) {
     const amount = p.amount;
@@ -52,7 +58,7 @@ export function OptionActionBar(p: OptionActionBarProps) {
           <Ionicons name="close" size={24} color={Colors.textPrimary} />
         </TouchableOpacity>
         <View style={styles.amountRow}>
-          <TextInput
+          <TextInput inputAccessoryViewID={KEYBOARD_DONE_ID}
             style={styles.amountInput}
             placeholder="Total payé (€)"
             placeholderTextColor={Colors.textMuted}

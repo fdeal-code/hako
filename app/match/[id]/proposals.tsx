@@ -101,7 +101,7 @@ export default function MatchProposalsScreen() {
       {loading && proposals.length === 0 ? (
         <ActivityIndicator size="large" color={Colors.primary} style={styles.loader} />
       ) : (
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.list, { paddingBottom: stepActionsSpace(insets.bottom) }]}>
+        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={[styles.list, { paddingBottom: stepActionsSpace(insets.bottom) }]}>
           {proposals.length === 0 && (
             <Text style={styles.emptyText}>
               Pas encore de propositions : repasse quand l’IA aura fini de plancher.

@@ -272,7 +272,7 @@ export default function DashboardScreen() {
 
           {/* ─── FUTURE dashboard ─── */}
           {tripStatus === 'future' && (
-            <ScrollView
+            <ScrollView keyboardShouldPersistTaps="handled"
               style={styles.sheet}
               showsVerticalScrollIndicator={false}
               onLayout={e => setSheetHeight(e.nativeEvent.layout.height)}
@@ -293,7 +293,7 @@ export default function DashboardScreen() {
 
           {/* ─── PAST dashboard (tuiles partagées avec ExpandedDashboard) ─── */}
           {tripStatus === 'past' && (
-            <ScrollView
+            <ScrollView keyboardShouldPersistTaps="handled"
               style={styles.sheet}
               showsVerticalScrollIndicator={false}
               onLayout={e => setSheetHeight(e.nativeEvent.layout.height)}
@@ -313,7 +313,7 @@ export default function DashboardScreen() {
 
           {/* ─── ONGOING dashboard : carte « en ce moment » + tuiles habituelles ─── */}
           {tripStatus === 'ongoing' && (
-            <ScrollView
+            <ScrollView keyboardShouldPersistTaps="handled"
               style={styles.sheet}
               showsVerticalScrollIndicator={false}
               onLayout={e => setSheetHeight(e.nativeEvent.layout.height)}

@@ -166,7 +166,7 @@ export function PendingInvitationsSheet({
 
           <View style={s.handleBar} />
 
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.scroll}>
+          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={s.scroll}>
 
             {/* Header */}
             <View style={s.header}>

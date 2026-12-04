@@ -210,7 +210,7 @@ export default function DocumentsScreen() {
       </View>
 
       {/* Filters */}
-      <ScrollView
+      <ScrollView keyboardShouldPersistTaps="handled"
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={s.filterRow}
@@ -247,7 +247,7 @@ export default function DocumentsScreen() {
           </Text>
         </View>
       ) : (
-        <ScrollView
+        <ScrollView keyboardShouldPersistTaps="handled"
           style={{ flex: 1 }}
           contentContainerStyle={[s.list, { paddingBottom: floatingNavSpace(insets.bottom) }]}
           showsVerticalScrollIndicator={false}

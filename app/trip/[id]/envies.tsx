@@ -1,26 +1,14 @@
 import React, { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  Image,
-  ScrollView,
-  ActivityIndicator,
-  Modal,
-  TextInput,
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  Linking,
-  useWindowDimensions,
+  View, Text, StyleSheet, TouchableOpacity, Image, ScrollView, ActivityIndicator, Modal, TextInput, Alert, KeyboardAvoidingView, Linking, useWindowDimensions, type ScrollViewInstance,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as WebBrowser from 'expo-web-browser';
 
-import { Colors, Fonts, Spacing, Radii, Shadows, Typography } from '@/constants/theme';
+import { Colors, Fonts, Motion, Spacing, Radii, Shadows, Typography } from '@/constants/theme';
+import { KEYBOARD_DONE_ID } from '@/components/ui/KeyboardDone';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/services/supabase';
 import { BACK_ICON, NavButton, floatingNavBottom, floatingNavSpace } from '@/components/ui/NavButton';
@@ -33,6 +21,7 @@ import { markWishBooked, unmarkWishBooked } from '@/services/bookingService';
 import { localDayIso } from '@/utils/tripStops';
 import { durationMinutes, formatMinutes, priceLabel } from '@/utils/wishPriceDuration';
 import { PriceDurationFields } from '@/components/envies/PriceDurationFields';
+import { useKeyboardHeight } from '@/hooks/useKeyboardHeight';
 import { useWishComments } from '@/hooks/useWishComments';
 import { tripEvents } from '@/utils/events';
 import { buildWishVoteReminderUrl } from '@/utils/shareLinks';
@@ -242,6 +231,9 @@ function DetailSheet({
   onAddToPlanning: (w: { id: string; title: string }) => void;
 }) {
   const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardHeight();
+  const detailScroll = useRef<ScrollViewInstance>(null);
+  const revealComposer = () => setTimeout(() => detailScroll.current?.scrollToEnd({ animated: true }), Motion.enter);
 
   const [editingAddr,   setEditingAddr]   = useState(false);
   const [addrInput,     setAddrInput]     = useState('');
@@ -466,8 +458,8 @@ function DetailSheet({
 
   return (
     <Modal visible={!!wish} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={dv.root}>
-        <ScrollView
+      <KeyboardAvoidingView behavior="padding" style={dv.root}>
+        <ScrollView ref={detailScroll} keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingBottom: floatingNavSpace(insets.bottom) }}
@@ -512,7 +504,7 @@ function DetailSheet({
 
             {/* Galerie de l'annonce (logement proposé depuis un lien) */}
             {(wish.photos?.length ?? 0) > 1 && (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={dv.gallery} contentContainerStyle={dv.galleryContent}>
+              <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} style={dv.gallery} contentContainerStyle={dv.galleryContent}>
                 {(wish.photos ?? []).map(uri => <Image key={uri} source={{ uri }} style={dv.galleryPhoto} />)}
               </ScrollView>
             )}
@@ -722,7 +714,7 @@ function DetailSheet({
                   </View>
                 )}
                 {wish.links && wish.links.length > 0 ? (
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={ds.videoScroll}>
+                  <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={ds.videoScroll}>
                     {wish.links.map((vl, i) => (
                       <View key={i} style={ds.videoCard}>
                         <TouchableOpacity onPress={() => { void openLink(vl.url); }} activeOpacity={0.85}>
@@ -942,6 +934,7 @@ function DetailSheet({
                   placeholderTextColor={Colors.textTertiary}
                   value={commentText} onChangeText={setCommentText}
                   returnKeyType="send" onSubmitEditing={sendComment}
+                  onFocus={revealComposer}
                 />
                 <TouchableOpacity
                   style={[ds.sendBtn, !commentText.trim() && { opacity: 0.4 }]}
@@ -971,13 +964,15 @@ function DetailSheet({
         </ScrollView>
 
         {/* ── Actions (⟵ · Bof · Partant ! / Ajouter au planning / Fait) ── */}
-        <View style={[dv.actions, { paddingBottom: Math.max(insets.bottom, Spacing.md) }]}>
+        {/* Clavier ouvert : la barre remonte pour la saisie du montant, sinon elle s'efface (commentaire, description) */}
+        {(keyboard === 0 || bookingOpen) && (
+        <View style={[dv.actions, keyboard > 0 ? { bottom: keyboard, paddingBottom: Spacing.sm } : { paddingBottom: Math.max(insets.bottom, Spacing.md) }]}>
           <TouchableOpacity style={dv.roundBtn} onPress={onClose} activeOpacity={0.85} accessibilityLabel="Retour">
             <Ionicons name={BACK_ICON} size={24} color={Colors.textPrimary} />
           </TouchableOpacity>
           {canBook && !isBooked && bookingOpen ? (
             <View style={dv.amountRow}>
-              <TextInput
+              <TextInput inputAccessoryViewID={KEYBOARD_DONE_ID}
                 style={dv.amountInput}
                 placeholder="Total payé (€)"
                 placeholderTextColor={Colors.textMuted}
@@ -1054,6 +1049,7 @@ function DetailSheet({
             </>
           )}
         </View>
+        )}
       </KeyboardAvoidingView>
     </Modal>
   );
@@ -1342,7 +1338,7 @@ export default function EnviesScreen() {
       </View>
 
       {/* ── Status chips ── */}
-      <ScrollView
+      <ScrollView keyboardShouldPersistTaps="handled"
         horizontal showsHorizontalScrollIndicator={false}
         style={sc.filterRow} contentContainerStyle={sc.filterContent}
       >
@@ -1358,7 +1354,7 @@ export default function EnviesScreen() {
 
       {/* ── Filtre par ville (multi-étapes) ── */}
       {isMultiStop && (
-        <ScrollView
+        <ScrollView keyboardShouldPersistTaps="handled"
           horizontal showsHorizontalScrollIndicator={false}
           style={sc.filterRow} contentContainerStyle={sc.filterContent}
         >
@@ -1404,7 +1400,7 @@ export default function EnviesScreen() {
           )}
         </View>
       ) : (
-        <ScrollView
+        <ScrollView keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled"
           style={{ flex: 1 }}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={[sc.listContent, { paddingBottom: floatingNavSpace(insets.bottom) }]}
@@ -1485,7 +1481,7 @@ export default function EnviesScreen() {
                     <Text style={sc.groupTitle}>INSPIRATIONS</Text>
                     <Text style={sc.groupCount}>{inspirations.length}</Text>
                   </View>
-                  <ScrollView
+                  <ScrollView keyboardShouldPersistTaps="handled"
                     horizontal
                     showsHorizontalScrollIndicator={false}
                     style={sc.slider}

@@ -4,15 +4,7 @@
 
 import { useMemo, useState } from 'react';
 import {
-  Alert,
-  Image,
-  ScrollView,
-  StyleSheet,
-  Switch,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
+  Alert, Image, KeyboardAvoidingView, ScrollView, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View,
 } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -128,10 +120,10 @@ export default function AddDocumentScreen() {
   };
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top }]}>
+    <KeyboardAvoidingView style={[styles.root, { paddingTop: insets.top }]} behavior="padding">
       <CreateTripHeader title="Nouveau document" />
 
-      <ScrollView
+      <ScrollView keyboardDismissMode="on-drag"
         contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -223,7 +215,7 @@ export default function AddDocumentScreen() {
             {days.length > 0 && (
               <View>
                 <SectionLabel right="facultatif">Quel jour ?</SectionLabel>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.days}>
+                <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.days}>
                   {days.map(day => {
                     const active = day === eventDate;
                     const [y, m, d] = day.split('-').map(Number);
@@ -288,7 +280,7 @@ export default function AddDocumentScreen() {
         loading={saving}
         bottomInset={insets.bottom}
       />
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

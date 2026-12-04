@@ -35,7 +35,7 @@ export function MemberAvatar({ member, size = 40, index = 0 }: MemberAvatarProps
   if (hasPhoto) {
     return (
       <Image
-        source={{ uri: member.avatar_url! + '?t=' + Date.now() }}
+        source={{ uri: member.avatar_url! }}
         style={sharedStyle}
       />
     );

@@ -52,7 +52,7 @@ export default function ShareScreen() {
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <CreateTripHeader title="Partager vers Hako" />
 
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} showsVerticalScrollIndicator={false}>
         <View style={styles.titleBlock}>
           <Text style={styles.title}>{booking ? 'Une réservation ?' : 'Ajouter à quel voyage ?'}</Text>
           <Text style={styles.subtitle}>

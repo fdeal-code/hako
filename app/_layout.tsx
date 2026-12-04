@@ -18,6 +18,7 @@ import { ShareIntentProvider, useShareIntentContext } from 'expo-share-intent';
 
 import { Colors, Radii, Spacing, Typography } from '@/constants/theme';
 import { Logo } from '@/components/brand/Logo';
+import { KeyboardDoneAccessory } from '@/components/ui/KeyboardDone';
 import { installTelemetry, reportError, track } from '@/services/telemetryService';
 import { routeName } from '@/utils/telemetry';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
@@ -197,6 +198,8 @@ export default function RootLayout() {
         <ThemeProvider value={hakoTheme}>
           <AuthGate />
           <StatusBar style="dark" />
+          {/* « OK » au-dessus des claviers numériques (iPhone) */}
+          <KeyboardDoneAccessory />
         </ThemeProvider>
       </AuthProvider>
     </GestureHandlerRootView>

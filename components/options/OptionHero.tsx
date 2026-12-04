@@ -28,7 +28,7 @@ export function OptionHero({ photos, emptyIcon, status, topInset }: OptionHeroPr
   return (
     <View style={styles.hero}>
       {photos.length > 0 ? (
-        <ScrollView
+        <ScrollView keyboardShouldPersistTaps="handled"
           horizontal
           pagingEnabled
           showsHorizontalScrollIndicator={false}

@@ -48,7 +48,7 @@ export default function MatchWaitingScreen() {
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <CreateTripHeader title="Trip Match" />
 
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} showsVerticalScrollIndicator={false}>
         <StepTitle
           title={isGenerating ? 'L’IA cherche vos destinations…' : 'Réponse envoyée !'}
           subtitle={isGenerating

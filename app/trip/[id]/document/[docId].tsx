@@ -134,7 +134,7 @@ export default function DocumentDetailScreen() {
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <CreateTripHeader title={meta.isTicket ? 'Billet' : 'Document'} />
 
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} showsVerticalScrollIndicator={false}>
         <View style={styles.titleBlock}>
           <Text style={styles.title}>{doc.title}</Text>
           <Text style={styles.subtitle}>

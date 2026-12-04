@@ -8,12 +8,15 @@
 // Paramètres : stop (l'étape), link (lien déjà collé sur « Nouvelle envie »).
 
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import {
+  ActivityIndicator, Alert, Image, KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View,
+} from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Radii, Spacing, Typography } from '@/constants/theme';
+import { KEYBOARD_DONE_ID } from '@/components/ui/KeyboardDone';
 import { CreateTripHeader, SectionLabel, StepActions, StepTitle, createCardStyles, stepActionsSpace } from '@/components/createTrip/CreateTripChrome';
 import { ClipboardBanner } from '@/components/envies/NewWishParts';
 import { FilterButton } from '@/components/ui/FilterButton';
@@ -73,14 +76,14 @@ export default function ActivityProposalScreen() {
   const cur = a.currency && a.currency !== 'EUR' ? a.currency : '€';
 
   return (
-    <KeyboardAvoidingView style={[styles.root, { paddingTop: insets.top }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={[styles.root, { paddingTop: insets.top }]} behavior="padding">
       <CreateTripHeader title="Proposer une activité" />
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <StepTitle title="On fait quoi ?" subtitle="Trouve une activité, colle son lien ici : chacun dit s’il est partant." />
 
         {/* Étape du voyage */}
         {a.stops.length > 1 && (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stops}>
+          <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stops}>
             {a.stops.map(s => (
               <FilterButton key={s.id} label={s.place_name} active={a.stop?.id === s.id} onPress={() => a.setStopId(s.id)} />
             ))}
@@ -148,7 +151,7 @@ export default function ActivityProposalScreen() {
 
           {a.photos.length > 0 && (
             <>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.photos} contentContainerStyle={styles.photosContent}>
+              <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} style={styles.photos} contentContainerStyle={styles.photosContent}>
                 {a.photos.map(uri => <Image key={uri} source={{ uri }} style={styles.photo} />)}
               </ScrollView>
               <Text style={styles.credit}>
@@ -191,7 +194,7 @@ export default function ActivityProposalScreen() {
             </View>
             <View style={[createCardStyles.whiteCard, styles.field]}>
               <Ionicons name="wallet-outline" size={20} color={Colors.textMuted} />
-              <TextInput
+              <TextInput inputAccessoryViewID={KEYBOARD_DONE_ID}
                 style={styles.input}
                 value={a.priceText}
                 onChangeText={a.setPriceText}
@@ -210,7 +213,7 @@ export default function ActivityProposalScreen() {
             )}
 
             {/* Durée */}
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.durations} style={styles.durationsScroll}>
+            <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.durations} style={styles.durationsScroll}>
               {DURATION_PRESETS.map(d => (
                 <FilterButton key={d.minutes} label={d.label} active={a.duration === d.minutes} onPress={() => a.setDuration(a.duration === d.minutes ? null : d.minutes)} />
               ))}

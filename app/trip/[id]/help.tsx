@@ -111,7 +111,7 @@ export default function HelpScreen() {
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <Stack.Screen options={{ headerShown: false }} />
 
-      <ScrollView
+      <ScrollView keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.content, { paddingBottom: floatingNavSpace(insets.bottom) }]}
         showsVerticalScrollIndicator={false}
       >
@@ -138,7 +138,7 @@ export default function HelpScreen() {
 
         {/* Villes du voyage */}
         {stops.length > 1 && (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+          <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
             {stops.map((s, i) => (
               <FilterButton key={s.id} label={s.place_name} active={i === stopIndex} onPress={() => setStopIndex(i)} />
             ))}

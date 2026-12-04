@@ -49,7 +49,7 @@ export function PhotoViewer({ photos, index, members, me, caption, onClose, onLi
   return (
     <Modal visible={index !== null} animationType="fade" onRequestClose={onClose} onShow={() => setCurrent(shown)}>
       <View style={styles.root}>
-        <FlatList
+        <FlatList keyboardShouldPersistTaps="handled"
           style={styles.flex}
           data={photos}
           keyExtractor={item => item.id}

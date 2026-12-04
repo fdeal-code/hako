@@ -102,7 +102,7 @@ export default function PlanningScreen() {
       {/* ── En-tête : titre, jours, légende ── */}
       <View style={styles.header}>
         <Text style={styles.title}>Planning</Text>
-        <ScrollView ref={daysRef} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.days}>
+        <ScrollView keyboardShouldPersistTaps="handled" ref={daysRef} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.days}>
           {p.days.map(day => (
             <DayChip
               key={day}
@@ -116,7 +116,7 @@ export default function PlanningScreen() {
         </ScrollView>
         {p.stops.length > 0 && <View style={styles.legend}><StopLegend stops={p.stops} /></View>}
         {showFilters && (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
+          <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
             {FILTERS.map(f => (
               <FilterButton key={f.key} label={f.label} active={filter === f.key} onPress={() => setFilter(f.key)} />
             ))}
@@ -125,7 +125,7 @@ export default function PlanningScreen() {
       </View>
 
       {/* ── La journée ── */}
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: floatingNavSpace(insets.bottom) }]} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: floatingNavSpace(insets.bottom) }]} showsVerticalScrollIndicator={false}>
         <Text style={styles.dayHeader}>{p.header}</Text>
         {nightGap && <View style={styles.nudge}><LodgingNudge tripId={tripId ?? ''} stop={nightGap} /></View>}
 

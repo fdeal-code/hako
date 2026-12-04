@@ -7,7 +7,9 @@
 //    chevauchements sont signalés.
 // Paramètres : wishId (envie à planifier), day (jour proposé), manual=1.
 
-import { Alert, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import {
+  Alert, Image, KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View,
+} from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -58,8 +60,8 @@ export default function PlanAddScreen() {
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <CreateTripHeader title="Au planning" />
 
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView
+      <KeyboardAvoidingView style={styles.flex} behavior="padding">
+        <ScrollView keyboardDismissMode="on-drag"
           contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
@@ -149,7 +151,7 @@ export default function PlanAddScreen() {
               {/* Jour */}
               <View style={styles.section}>
                 <Text style={styles.sectionLabel}>QUEL JOUR ?</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.days}>
+                <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.days}>
                   {p.allowedDays.map(d => (
                     <DayChip
                       key={d}
@@ -195,7 +197,7 @@ export default function PlanAddScreen() {
               {/* Durée */}
               <View style={styles.section}>
                 <Text style={styles.sectionLabel}>DURÉE</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+                <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
                   {DURATION_PRESETS.map(d => (
                     <TouchableOpacity key={d.minutes} style={[styles.chip, p.duration === d.minutes && styles.chipActive]} onPress={() => p.setDuration(d.minutes)}>
                       <Text style={[styles.chipText, p.duration === d.minutes && styles.onDark]}>{d.label}</Text>

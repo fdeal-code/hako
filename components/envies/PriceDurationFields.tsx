@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 import { Colors, Radii, Shadows, Spacing, Typography } from '@/constants/theme';
+import { KEYBOARD_DONE_ID } from '@/components/ui/KeyboardDone';
 import { DURATION_PRESETS, formatPrice, parsePrice, PRICE_PRESETS } from '@/utils/wishPriceDuration';
 
 interface PriceDurationFieldsProps {
@@ -43,7 +44,7 @@ export function PriceDurationFields({ price, duration, onPriceChange, onDuration
             );
           })}
           <View style={[styles.input, custom !== '' && styles.inputActive]}>
-            <TextInput
+            <TextInput inputAccessoryViewID={KEYBOARD_DONE_ID}
               style={styles.inputText}
               value={custom}
               onChangeText={setCustom}
@@ -62,7 +63,7 @@ export function PriceDurationFields({ price, duration, onPriceChange, onDuration
 
       <View style={styles.block}>
         <Text style={styles.label}>DURÉE</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+        <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
           {DURATION_PRESETS.map(d => {
             const active = duration === d.minutes;
             return (

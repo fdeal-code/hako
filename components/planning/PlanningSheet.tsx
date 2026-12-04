@@ -182,7 +182,7 @@ export function PlanningSheet({ visible, onClose, wish, tripId, userId }: Planni
             {loadingDays ? (
               <ActivityIndicator size="small" color={Colors.primary} style={{ marginVertical: Spacing.md }} />
             ) : (
-              <ScrollView
+              <ScrollView keyboardShouldPersistTaps="handled"
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={ps.dayRow}

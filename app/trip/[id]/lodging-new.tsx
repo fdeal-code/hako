@@ -8,12 +8,15 @@
 // Paramètre link : annonce déjà collée sur « Nouvelle envie » → lue directement.
 
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import {
+  ActivityIndicator, Alert, Image, KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View,
+} from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Radii, Spacing, Typography } from '@/constants/theme';
+import { KEYBOARD_DONE_ID } from '@/components/ui/KeyboardDone';
 import { CreateTripHeader, SectionLabel, StepActions, StepTitle, createCardStyles, stepActionsSpace } from '@/components/createTrip/CreateTripChrome';
 import { ClipboardBanner } from '@/components/envies/NewWishParts';
 import { FilterButton } from '@/components/ui/FilterButton';
@@ -68,14 +71,14 @@ export default function LodgingProposalScreen() {
   };
 
   return (
-    <KeyboardAvoidingView style={[styles.root, { paddingTop: insets.top }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={[styles.root, { paddingTop: insets.top }]} behavior="padding">
       <CreateTripHeader title="Proposer un logement" />
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <StepTitle title="Où dort-on ?" subtitle="Trouve une annonce, colle son lien ici : le groupe vote comme pour une envie." />
 
         {/* Étape du voyage */}
         {l.stops.length > 1 && (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stops}>
+          <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stops}>
             {l.stops.map(s => (
               <FilterButton
                 key={s.id}
@@ -145,7 +148,7 @@ export default function LodgingProposalScreen() {
           {/* Photos trouvées sur l'annonce */}
           {l.photos.length > 0 && (
             <>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.photos} contentContainerStyle={styles.photosContent}>
+              <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} style={styles.photos} contentContainerStyle={styles.photosContent}>
                 {l.photos.map(uri => <Image key={uri} source={{ uri }} style={styles.photo} />)}
               </ScrollView>
               <Text style={styles.credit}>
@@ -190,7 +193,7 @@ export default function LodgingProposalScreen() {
               </View>
               <View style={[createCardStyles.whiteCard, styles.field]}>
                 <Ionicons name="wallet-outline" size={20} color={Colors.textMuted} />
-                <TextInput
+                <TextInput inputAccessoryViewID={KEYBOARD_DONE_ID}
                   style={styles.input}
                   value={l.totalText}
                   onChangeText={l.setTotalText}

@@ -73,7 +73,7 @@ export default function WishFiltersScreen() {
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <CreateTripHeader title="Filtres" />
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} showsVerticalScrollIndicator={false}>
         <View style={styles.titleRow}>
           <View style={styles.flex}><StepTitle title="On cherche quoi ?" /></View>
           {active > 0 && (

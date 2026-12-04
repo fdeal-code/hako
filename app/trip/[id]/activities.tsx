@@ -50,12 +50,12 @@ export default function ActivitiesScreen() {
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <CreateTripHeader title="Activités" />
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} showsVerticalScrollIndicator={false}>
         <StepTitle title="On fait quoi ?" subtitle="Proposez des activités, chacun dit s’il est partant : la majorité valide." />
 
         {/* Étapes */}
         {a.stops.length > 1 && (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stops} style={styles.stopsScroll}>
+          <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stops} style={styles.stopsScroll}>
             <FilterButton label="Tout le voyage" active={!stop} onPress={() => a.setStopId(null)} />
             {a.stops.map(s => {
               const count = a.countByStop.get(s.id) ?? 0;

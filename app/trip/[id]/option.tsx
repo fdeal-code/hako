@@ -9,7 +9,7 @@
 
 import { useRef, useState } from 'react';
 import {
-  Alert, KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, type ScrollViewInstance,
+  Alert, KeyboardAvoidingView, Linking, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, type ScrollViewInstance,
 } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import Animated, { FadeInDown } from 'react-native-reanimated';
@@ -17,6 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Motion, Radii, Shadows, Spacing, Typography } from '@/constants/theme';
+import { KEYBOARD_DONE_ID } from '@/components/ui/KeyboardDone';
 import { stepActionsSpace } from '@/components/createTrip/CreateTripChrome';
 import { OptionActionBar, BarAction, BarSecondary } from '@/components/options/OptionActionBar';
 import { OptionComments } from '@/components/options/OptionComments';
@@ -192,8 +193,8 @@ export default function OptionScreen() {
   const enter = (i: number) => FadeInDown.delay(i * Motion.stagger).duration(Motion.enter);
 
   return (
-    <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView
+    <KeyboardAvoidingView style={styles.root} behavior="padding">
+      <ScrollView keyboardDismissMode="on-drag"
         ref={scrollRef}
         contentContainerStyle={{ paddingBottom: stepActionsSpace(insets.bottom) }}
         keyboardShouldPersistTaps="handled"
@@ -221,7 +222,7 @@ export default function OptionScreen() {
             </View>
             {editingPrice ? (
               <View style={styles.priceEditRow}>
-                <TextInput
+                <TextInput inputAccessoryViewID={KEYBOARD_DONE_ID}
                   style={styles.priceInput}
                   value={priceInput}
                   onChangeText={setPriceInput}
@@ -345,7 +346,7 @@ export default function OptionScreen() {
               {!isLodging && (
                 <View style={styles.infoBlock}>
                   <Text style={styles.infoTitle}>Durée</Text>
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.durations}>
+                  <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.durations}>
                     {DURATION_PRESETS.map(d => (
                       <FilterButton
                         key={d.minutes}
@@ -394,7 +395,7 @@ export default function OptionScreen() {
               setTimeout(() => scrollRef.current?.scrollTo({ y, animated: true }), Motion.enter);
             }
           }}>
-            <OptionComments wishId={w.id} me={o.me} />
+            <OptionComments wishId={w.id} me={o.me} onFocus={() => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), Motion.enter)} />
           </View>
 
           {/* Retirer */}

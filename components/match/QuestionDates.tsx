@@ -9,12 +9,13 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { Colors, Radii, Spacing, Typography } from '@/constants/theme';
 import { MatchDateRange } from '@/types/tripMatch';
+import { localDayIso } from '@/utils/tripStops';
 
 const DAY_MS = 86_400_000;
 const MAX_RANGE_DAYS = 366; // garde-fou d'itération
 
 function todayIso(): string {
-  return new Date().toISOString().split('T')[0] ?? '';
+  return localDayIso(new Date());
 }
 
 function eachDay(range: MatchDateRange): string[] {
@@ -115,7 +116,7 @@ export function QuestionDates({ value, onChange }: QuestionDatesProps) {
       </Text>
 
       {value.length > 0 && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.rangeList}>
+        <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} style={styles.rangeList}>
           {value.map((range, i) => (
             <TouchableOpacity
               key={`${range.start}-${range.end}-${i}`}

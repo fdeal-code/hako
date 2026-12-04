@@ -39,7 +39,7 @@ export default function BalanceScreen() {
       {!b.loaded ? (
         <ActivityIndicator color={Colors.primary} style={styles.loader} />
       ) : (
-        <ScrollView contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} showsVerticalScrollIndicator={false}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} showsVerticalScrollIndicator={false}>
           {/* Résumé */}
           <View style={styles.hero}>
             <Text style={styles.heroLabel}>TOTAL DU GROUPE</Text>

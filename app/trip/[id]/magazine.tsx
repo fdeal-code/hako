@@ -55,7 +55,7 @@ export default function MagazineScreen() {
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} showsVerticalScrollIndicator={false}>
         <View style={styles.head}>
           <Text style={styles.title}>Votre voyage, en magazine</Text>
           <Text style={styles.sub}>
@@ -67,7 +67,7 @@ export default function MagazineScreen() {
         {m.loading ? (
           <ActivityIndicator color={Colors.accent} style={styles.loader} />
         ) : (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.thumbsScroll} contentContainerStyle={styles.thumbs}>
+          <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} style={styles.thumbsScroll} contentContainerStyle={styles.thumbs}>
             {m.pages.slice(0, PREVIEW_PAGES).map((pg, i) => (
               <TouchableOpacity
                 key={pg.id}
@@ -126,7 +126,7 @@ export default function MagazineScreen() {
         <View style={styles.block}>
           <SectionLabel>EXEMPLAIRES</SectionLabel>
           <View style={styles.card}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.members}>
+            <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.members}>
               {m.members.map(mb => {
                 const on = m.recipients.some(r => r.userId === mb.userId);
                 return (

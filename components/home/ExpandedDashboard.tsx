@@ -347,7 +347,7 @@ export function ExpandedDashboard({ trip, cardLayout, progress }: Props) {
         <Animated.View style={[styles.sheet, bentoStyle]}>
           {tripStatus === 'ongoing' ? (
             /* ── Dashboard EN COURS : carte « en ce moment » + tuiles habituelles ── */
-            <ScrollView
+            <ScrollView keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
               onLayout={e => setSheetHeight(e.nativeEvent.layout.height)}
               contentContainerStyle={[styles.scroll, { paddingBottom: navReserve }]}
@@ -372,7 +372,7 @@ export function ExpandedDashboard({ trip, cardLayout, progress }: Props) {
             </ScrollView>
           ) : tripStatus === 'past' ? (
             /* ── Dashboard PASSÉ (tuiles partagées avec app/trip/[id]/dashboard.tsx) ── */
-            <ScrollView
+            <ScrollView keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
               onLayout={e => setSheetHeight(e.nativeEvent.layout.height)}
               contentContainerStyle={[styles.scroll, { paddingBottom: navReserve }]}
@@ -389,7 +389,7 @@ export function ExpandedDashboard({ trip, cardLayout, progress }: Props) {
             </ScrollView>
           ) : (
             /* ── Dashboard FUTUR (tuiles partagées avec app/trip/[id]/dashboard.tsx) ── */
-            <ScrollView
+            <ScrollView keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
               onLayout={e => setSheetHeight(e.nativeEvent.layout.height)}
               contentContainerStyle={[styles.scroll, { paddingBottom: navReserve }]}

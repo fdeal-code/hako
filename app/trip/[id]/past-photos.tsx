@@ -90,12 +90,12 @@ export default function AlbumScreen() {
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: floatingNavSpace(insets.bottom) }]} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: floatingNavSpace(insets.bottom) }]} showsVerticalScrollIndicator={false}>
         <Text style={styles.title}>Album</Text>
 
         {photos.length > 0 && (
           <>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsScroll} contentContainerStyle={styles.chips}>
+            <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} style={styles.chipsScroll} contentContainerStyle={styles.chips}>
               <FilterButton label={`Tout · ${photos.length}`} active={view.kind === 'all'} onPress={() => setView({ kind: 'all' })} />
               <FilterButton label="Best-of" active={view.kind === 'best'} onPress={() => setView({ kind: 'best' })} />
               <FilterButton label="Par jour" active={view.kind === 'day'} onPress={() => setView({ kind: 'day', day: null })} />
@@ -127,7 +127,7 @@ export default function AlbumScreen() {
           grid(best)
         ) : view.kind === 'day' ? (
           <>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsScroll} contentContainerStyle={styles.chips}>
+            <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} style={styles.chipsScroll} contentContainerStyle={styles.chips}>
               {groups.map(g => (
                 <FilterButton key={g.day ?? 'none'} label={dayTitle(g.day)} active={g.day === selectedDay} onPress={() => setView({ kind: 'day', day: g.day })} />
               ))}

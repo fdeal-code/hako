@@ -55,7 +55,7 @@ export default function PrintAlbumScreen() {
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <CreateTripHeader title="Album imprimé" />
 
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} showsVerticalScrollIndicator={false}>
         <View style={styles.titleBlock}>
           <Text style={styles.title}>Votre voyage, en vrai</Text>
           <Text style={styles.subtitle}>
@@ -75,7 +75,7 @@ export default function PrintAlbumScreen() {
 
         {/* Premières pages */}
         {pages.length > 0 && (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pages}>
+          <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pages}>
             {pages.map((page, i) => (
               <View key={i} style={[styles.page, { width: PAGE_HEIGHT * (format === 'square' ? 1 : 1.4) }]}>
                 {page.map(ph => <Image key={ph.id} source={{ uri: ph.photoUrl }} style={styles.pagePhoto} />)}

@@ -9,6 +9,7 @@ import Animated, { FadeIn, FadeInDown, LinearTransition } from 'react-native-rea
 import { Ionicons } from '@expo/vector-icons';
 
 import { Colors, Motion, Radii, Shadows, Spacing, Typography } from '@/constants/theme';
+import { KEYBOARD_DONE_ID } from '@/components/ui/KeyboardDone';
 import { AnimatedPressable } from '@/components/ui/AnimatedPressable';
 import { BOOKING_KIND_META, BookingDraft } from '@/types/bookingImport';
 import { BookingWarning, isTransport } from '@/utils/bookingImport';
@@ -202,7 +203,7 @@ function EditFields({ draft: d, onChange }: { draft: BookingDraft; onChange: (pa
         {field('Référence', d.reference, v => onChange({ reference: v.trim() || null }), 'ABC123')}
         <View style={styles.field}>
           <Text style={styles.fieldLabel}>Montant (€)</Text>
-          <TextInput
+          <TextInput inputAccessoryViewID={KEYBOARD_DONE_ID}
             style={styles.input}
             value={amount}
             onChangeText={v => {

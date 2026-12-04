@@ -5,7 +5,7 @@
 import React, { useState, useCallback, useRef } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  ActivityIndicator, Alert,
+  ActivityIndicator, Alert, LayoutChangeEvent,
 } from 'react-native';
 import Reanimated, {
   useSharedValue, useAnimatedStyle, withTiming, runOnJS,
@@ -78,13 +78,17 @@ function ExpenseItem({
     return { height: rowHeight.value, opacity: opacity.value, overflow: 'hidden' as const };
   });
 
-  const handleLayout = (e: any) => {
+  const handleLayout = (e: LayoutChangeEvent) => {
     if (rowHeight.value === -1) rowHeight.value = e.nativeEvent.layout.height;
   };
 
   const doDelete = useCallback(async () => {
-    await supabase.from('expense_splits').delete().eq('expense_id', exp.id);
-    await supabase.from('expenses').delete().eq('id', exp.id);
+    const splits = await supabase.from('expense_splits').delete().eq('expense_id', exp.id);
+    const { error } = splits.error ? splits : await supabase.from('expenses').delete().eq('id', exp.id);
+    if (error) {
+      Alert.alert('Suppression impossible', 'Vérifie ta connexion et réessaie.');
+      return;
+    }
     opacity.value   = withTiming(0, { duration: 180 });
     rowHeight.value = withTiming(0, { duration: 260 }, (finished) => {
       if (finished) runOnJS(onDeleted)(exp.id);
@@ -196,7 +200,7 @@ export default function BudgetScreen() {
       </View>
 
       {/* ── Filtres catégories (maquette : sous le titre) ── */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.filterStrip} contentContainerStyle={s.filterRow}>
+      <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} style={s.filterStrip} contentContainerStyle={s.filterRow}>
         {FILTER_CATS.map(cat => (
           <FilterButton key={cat.key} label={cat.label} active={filter === cat.key} onPress={() => setFilter(cat.key)} />
         ))}
@@ -207,7 +211,7 @@ export default function BudgetScreen() {
           <ActivityIndicator size="large" color={Colors.primary} />
         </View>
       ) : (
-        <ScrollView
+        <ScrollView keyboardShouldPersistTaps="handled"
           style={{ flex: 1 }}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={[s.scroll, { paddingBottom: floatingNavSpace(insets.bottom) }]}

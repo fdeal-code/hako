@@ -281,7 +281,7 @@ export function VibeChips({ selected, onToggle }: { selected: readonly WishVibe[
   return (
     <View style={styles.vibes}>
       <Text style={styles.sectionLabel}>AMBIANCE</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.vibeRow}>
+      <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.vibeRow}>
         {WISH_VIBES.map(v => {
           const active = selected.includes(v.id);
           return (

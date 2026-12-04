@@ -70,7 +70,7 @@ export function FriendPicker({ selectedIds, onToggle }: FriendPickerProps) {
   }
 
   return (
-    <ScrollView showsVerticalScrollIndicator={false}>
+    <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
       {friends.map(friend => {
         const selected = selectedIds.includes(friend.id);
         return (

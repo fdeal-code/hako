@@ -6,7 +6,9 @@
 // numéro reste un multiple de 4 (pages photo ajoutées à la fin).
 
 import { useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import {
+  ActivityIndicator, Alert, KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, useWindowDimensions,
+} from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,6 +20,7 @@ import { PageRow } from '@/components/magazine/PageRow';
 import { TemplateTile } from '@/components/magazine/TemplateTile';
 import { AnimatedPressable } from '@/components/ui/AnimatedPressable';
 import { BACK_ICON } from '@/components/ui/NavButton';
+import { useKeyboardHeight } from '@/hooks/useKeyboardHeight';
 import { useMagazineEditor } from '@/hooks/useMagazineEditor';
 import { PageSpec } from '@/types/magazine';
 import { specLabel, specStyles, TemplateInfo } from '@/utils/magazine';
@@ -34,6 +37,7 @@ export default function MagazineEditScreen() {
   const ed = useMagazineEditor(tripId);
   const [mode, setMode] = useState<Mode>('list');
   const [editingText, setEditingText] = useState<number | null>(null);
+  const keyboard = useKeyboardHeight();
 
   const leave = () => {
     if (mode !== 'list') { setMode('list'); return; }
@@ -67,7 +71,7 @@ export default function MagazineEditScreen() {
   const padded = ed.placed.filter(pl => pl.spec === null && pl.page.kind !== 'back').length;
 
   return (
-    <KeyboardAvoidingView style={[styles.root, { paddingTop: insets.top }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={[styles.root, { paddingTop: insets.top }]} behavior="padding">
       {/* En-tête */}
       <View style={styles.head}>
         <View style={styles.headRow}>
@@ -86,11 +90,11 @@ export default function MagazineEditScreen() {
       {ed.loading ? <ActivityIndicator color={Colors.accent} style={styles.loader} /> : mode === 'preview' ? (
         <MagazinePageView html={ed.previewHtml()} width={width} height={height - insets.top - stepActionsSpace(insets.bottom)} scroll />
       ) : mode === 'add' ? (
-        <ScrollView contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} showsVerticalScrollIndicator={false}>
+        <ScrollView keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} showsVerticalScrollIndicator={false}>
           {FAMILIES.map(family => (
             <View key={family} style={styles.family}>
               <Text style={styles.familyTitle}>{family.toUpperCase()}</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tilesScroll} contentContainerStyle={styles.tiles}>
+              <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} style={styles.tilesScroll} contentContainerStyle={styles.tiles}>
                 {ed.library.filter(t => t.family === family).map(t => (
                   <TemplateTile key={t.id} info={t} onPress={() => { ed.add(t.id); setMode('list'); }} />
                 ))}
@@ -99,7 +103,7 @@ export default function MagazineEditScreen() {
           ))}
         </ScrollView>
       ) : (
-        <ScrollView contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           {ed.placed.map((pl, i) => {
             const spec = pl.spec !== null ? ed.specs[pl.spec] : undefined;
             const specIndex = pl.spec;
@@ -163,8 +167,8 @@ export default function MagazineEditScreen() {
         </ScrollView>
       )}
 
-      {/* Barre du bas : retour · Ajouter une page · Valider */}
-      <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, Spacing.md) }]}>
+      {/* Barre du bas : retour · Ajouter une page · Valider (cachée pendant la saisie) */}
+      {keyboard === 0 && <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, Spacing.md) }]}>
         <AnimatedPressable style={styles.round} onPress={leave} scaleTo={Motion.pressScaleSmall} accessibilityRole="button" accessibilityLabel="Retour">
           <Ionicons name={BACK_ICON} size={24} color={Colors.textPrimary} />
         </AnimatedPressable>
@@ -179,7 +183,7 @@ export default function MagazineEditScreen() {
             </AnimatedPressable>
           </>
         )}
-      </View>
+      </View>}
     </KeyboardAvoidingView>
   );
 }

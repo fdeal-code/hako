@@ -53,12 +53,12 @@ export default function LodgingsScreen() {
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <CreateTripHeader title="Logements" />
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} showsVerticalScrollIndicator={false}>
         <StepTitle title="Où dort-on ?" subtitle="Proposez des logements, chacun choisit son préféré : la majorité l’emporte." />
 
         {/* Étapes */}
         {b.stops.length > 1 && (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stops} style={styles.stopsScroll}>
+          <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stops} style={styles.stopsScroll}>
             {b.stops.map(s => {
               const st = b.byStop.get(s.id);
               const suffix = st?.status === 'booked' ? ' · réservé' : st?.status === 'chosen' ? ' · choisi' : st && st.candidates.length > 0 ? ` · ${st.candidates.length}` : ' · à trouver';

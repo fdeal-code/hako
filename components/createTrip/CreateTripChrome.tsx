@@ -8,6 +8,7 @@ import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated'
 import { Ionicons } from '@expo/vector-icons';
 
 import { Colors, Motion, Radii, Shadows, Spacing, Typography } from '@/constants/theme';
+import { useKeyboardHeight } from '@/hooks/useKeyboardHeight';
 import { AnimatedPressable } from '@/components/ui/AnimatedPressable';
 import { BACK_ICON } from '@/components/ui/NavButton';
 
@@ -82,11 +83,19 @@ interface StepActionsProps {
   icon?: ComponentProps<typeof Ionicons>['name'];
 }
 
+/** Barre posée en bas de la page, et au-dessus du clavier quand il est ouvert. */
+function barPosition(keyboard: number, bottomInset: number) {
+  return keyboard > 0
+    ? { bottom: keyboard, paddingBottom: Spacing.sm }
+    : { bottom: 0, paddingBottom: Math.max(bottomInset, Spacing.md) };
+}
+
 export function StepActions({
   onBack, onNext, label, disabled = false, loading = false, variant = 'dark', bottomInset, icon = 'arrow-forward',
 }: StepActionsProps) {
+  const keyboard = useKeyboardHeight();
   return (
-    <View style={[styles.actions, { paddingBottom: Math.max(bottomInset, Spacing.md) }]}>
+    <View style={[styles.actions, barPosition(keyboard, bottomInset)]}>
       <AnimatedPressable
         style={styles.backBtn}
         onPress={onBack}
@@ -129,8 +138,9 @@ export function stepActionsSpace(bottomInset: number): number {
 // Pages sans action principale (réglages, invitations…) : même place et même
 // bouton que la flèche de StepActions.
 export function BackBar({ onBack, bottomInset }: { onBack: () => void; bottomInset: number }) {
+  const keyboard = useKeyboardHeight();
   return (
-    <View style={[styles.actions, { paddingBottom: Math.max(bottomInset, Spacing.md) }]}>
+    <View style={[styles.actions, barPosition(keyboard, bottomInset)]}>
       <AnimatedPressable
         style={styles.backBtn}
         onPress={onBack}

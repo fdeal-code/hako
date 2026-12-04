@@ -23,7 +23,7 @@ export default function NotificationSettingsScreen() {
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <Stack.Screen options={{ headerShown: false }} />
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: floatingNavSpace(insets.bottom) }]}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: floatingNavSpace(insets.bottom) }]}>
         <Text style={styles.title}>Notifications</Text>
         <Text style={styles.intro}>Seulement ce qui mérite de te déranger.</Text>
 

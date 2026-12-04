@@ -3,13 +3,14 @@
 // catégorie, jour) → qui a payé → pour qui (part de chacun en direct).
 
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import Animated, { FadeIn, FadeInRight } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Radii, Shadows, Spacing, Typography } from '@/constants/theme';
+import { KEYBOARD_DONE_ID } from '@/components/ui/KeyboardDone';
 import { CreateTripHeader, ProgressSegments, SectionLabel, StepActions, StepTitle, createCardStyles, stepActionsSpace } from '@/components/createTrip/CreateTripChrome';
 import { DayChip } from '@/components/planning/PlanningParts';
 import { MemberAvatar } from '@/components/ui/MemberAvatar';
@@ -45,18 +46,18 @@ export default function NewExpenseScreen() {
   const allSelected = !!x.members && x.splitIds.length === x.members.length;
 
   return (
-    <KeyboardAvoidingView style={[styles.root, { paddingTop: insets.top }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={[styles.root, { paddingTop: insets.top }]} behavior="padding">
       <CreateTripHeader title="Nouvelle dépense" />
       <ProgressSegments total={EXPENSE_STEPS} current={x.step} />
 
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <Animated.View key={x.step} entering={FadeInRight.duration(300)}>
           {x.step === 1 && (
             <>
               <StepTitle title="C’est quoi ?" subtitle="Le montant total payé, on fera le partage après." />
 
               <View style={styles.amountRow}>
-                <TextInput
+                <TextInput inputAccessoryViewID={KEYBOARD_DONE_ID}
                   style={styles.amountInput}
                   value={x.amountText}
                   onChangeText={x.setAmountText}
@@ -107,7 +108,7 @@ export default function NewExpenseScreen() {
               {x.days.length > 1 && (
                 <View style={styles.block}>
                   <SectionLabel>Quel jour ?</SectionLabel>
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.days}>
+                  <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.days}>
                     {x.days.map(d => (
                       <DayChip key={d} day={d} active={d === x.day} isToday={d === x.today} dotColors={NO_DOTS} onPress={() => x.setDay(d)} />
                     ))}

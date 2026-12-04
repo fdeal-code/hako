@@ -158,7 +158,7 @@ export function TripDashboardOverlay({
 
           {/* ── Bento grid ── */}
           <Animated.View style={[{ flex: 1 }, bentoStyle]}>
-            <ScrollView
+            <ScrollView keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
               contentContainerStyle={[
                 styles.scroll,
