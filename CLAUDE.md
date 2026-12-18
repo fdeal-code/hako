@@ -30,7 +30,27 @@ Développer **step by step**, feature par feature, jamais tout d'un coup.
 
 ## Design System — « éditorial calme » (v1.0, décembre 2026)
 
-Source de vérité : Figma `oYkLhtbgD5qedJU7TGCgKm`, page **DA** → cadre « Design system · HAKO ». Tokens dans `constants/theme.ts`.
+Source de vérité : Figma [HAKO](https://www.figma.com/design/oYkLhtbgD5qedJU7TGCgKm/HAKO) (`oYkLhtbgD5qedJU7TGCgKm`) — page **DA** → cadre « Design system · HAKO » pour les règles, page **Maquette VF** pour les écrans. Tokens dans `constants/theme.ts`.
+
+### Maquettes — page « Maquette VF » (source de vérité visuelle)
+
+Organisée en arborescence (sections Figma, écrans iPhone 393 × 852). Pour un écran : `get_design_context` sur son node-id (lien `…/HAKO?node-id=XXX-YYY`), puis **adapter** au code existant (composants, tokens) — ne jamais recopier le code généré.
+
+- **1 · Avant connexion** — Bienvenue, Connexion, Mot de passe oublié, Inscription
+- **2 · Lien d'invitation** — Invité (créer son compte, bienvenue, premier vote), Invitation · Carte d'embarquement `945:4513`, Messagerie · Aperçu du lien `945:4632`
+- **3 · Accueil** — premier lancement, actif, Partager vers Hako `936:4506`
+  - **3.1 · Créer un voyage** — destinations, recherche de ville, dates, nuits par ville, qui embarque, nom & couverture, style & budget
+  - **3.2 · Le voyage** — Dashboard, « On ajoute quoi ? », puis une section par module : **Envies & votes**, **Planning**, **Budget**, **Documents & import**, **Carte & itinéraire**, **On t'aide** (activités, logements, proposer un logement `936:4566`), **Préparatifs**, **Groupe & réglages**, **Après le voyage** (récap, stories, album, anecdotes, avis, magazine)
+  - **3.3 · Compte & notifications** — compte, ajouter un ami, notifications, profil
+- **Composants (à réutiliser)** `941:4541` — icônes Ionicons de l'app, clavier iOS (AZERTY / pavé numérique), **Champ**, **Bouton**
+- **Divers (hors app)** — wireframes
+
+Composants Figma de référence :
+
+| Composant | Variantes | Mesures |
+|---|---|---|
+| **Bouton** `931:3132` | Primaire (braise, ombre braise) · Secondaire (fond crème, contour encre 1,5) · Sombre (encre) | pilule, hauteur 56, rayon 99, padding 24, icône 20 + écart 8, texte SF Semibold 16 |
+| **Champ** `931:3119` | Repos (contour sable 1, texte brun) · Actif (contour braise 2 + curseur braise, clavier ouvert) · Rempli (texte encre) | label SF Semibold 13 brun au-dessus (écart 8) ; champ blanc hauteur 56, rayon 20, padding 18, icône 20 + écart 12, texte SF Medium 16 |
 
 **ZÉRO valeurs hardcodées** : tout référence les tokens du thème (`Palette`, `Colors`, `Typography`, `Spacing`, `Radii`, `Shadows`, `Motion`). Ionicons uniquement. Bottom sheets → pages plein écran. Micro-animations via `react-native-reanimated` (`AnimatedPressable`, `AnimatedCard`).
 
