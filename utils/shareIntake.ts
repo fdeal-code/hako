@@ -39,7 +39,8 @@ export function tripsForShare<T extends ShareTrip>(trips: readonly T[], today: s
 
 // ─── Que faire de ce qui est partagé ? ───────────────────────────────────────
 // Un PDF ou une capture → import de réservation ; un long texte (e-mail de
-// confirmation copié) → import de réservation ; un lien court (TikTok,
+// confirmation copié) → import de réservation ; une annonce Booking /
+// Airbnb / Hostelworld → proposition de logement ; un autre lien (TikTok,
 // Reel, site) → nouvelle envie.
 
 export const BOOKING_TEXT_MIN = 300;
@@ -48,13 +49,23 @@ export const BOOKING_FILE_TYPES = ['application/pdf', 'image/jpeg', 'image/png',
 
 export interface SharedFile { path: string; mimeType: string; fileName: string }
 
-export type ShareMode = 'booking-file' | 'booking-text' | 'wish' | 'none';
+export type ShareMode = 'booking-file' | 'booking-text' | 'lodging' | 'wish' | 'none';
 
-export function shareMode(content: SharedContent, files: readonly SharedFile[] | null | undefined): ShareMode {
+/** Plateforme d'un lien (lodgingSite de utils/lodgingLinks.ts, passé en paramètre : fichier sans import). */
+export type SiteOf = (url: string) => string;
+const LODGING_SITES = ['booking', 'hostelworld', 'airbnb'];
+
+export function shareMode(
+  content: SharedContent,
+  files: readonly SharedFile[] | null | undefined,
+  siteOf: SiteOf = () => 'other',
+): ShareMode {
   if ((files ?? []).some(f => BOOKING_FILE_TYPES.includes(f.mimeType.toLowerCase()))) return 'booking-file';
   const text = content.text?.trim() ?? '';
   if (text.length >= BOOKING_TEXT_MIN) return 'booking-text';
-  return sharedLink(content) ? 'wish' : 'none';
+  const link = sharedLink(content);
+  if (!link) return 'none';
+  return LODGING_SITES.includes(siteOf(link)) ? 'lodging' : 'wish';
 }
 
 /** Chemin d'un fichier partagé utilisable par expo-file-system (file://…). */

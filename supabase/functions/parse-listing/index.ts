@@ -1,17 +1,22 @@
 // ═════════════════════════════════════════════════════════════
 // HAKO — Edge Function : parse-listing
 //
-// POST { trip_id, url } : lit la page d'une annonce de logement (Booking,
+// POST { trip_id?, url } : lit la page d'une annonce de logement (Booking,
 //   Hostelworld, Airbnb…) et renvoie nom, photos, adresse, prix publié.
 //   Seules les plateformes de la liste sont lues (pas de requête vers
 //   n'importe quelle adresse). Une page protégée par une vérification
 //   anti-robot n'est pas contournée : on répond { blocked: true }.
+//   final_url = l'adresse après redirections (lien court « booking.com/Share-… »,
+//   « abnb.me/… »), renvoyée même si la page est bloquée : son chemin donne
+//   souvent le nom du logement. trip_id est facultatif ici (partage depuis
+//   une autre appli, avant le choix du voyage) : il faut seulement être connecté.
 //   Aussi les activités (GetYourGuide, Viator, Civitatis, Tiqets…).
 // POST { trip_id, image: { base64, media_type }, nights, kind } :
 //   lit une capture d'écran de l'annonce avec Claude (nom, prix, devise).
 //   kind = 'activity' : on cherche aussi le prix par personne.
+//   trip_id obligatoire : l'utilisateur doit être membre du voyage.
 //
-// Rien n'est écrit en base. L'utilisateur doit être membre du voyage.
+// Rien n'est écrit en base.
 // ═════════════════════════════════════════════════════════════
 
 import Anthropic from "npm:@anthropic-ai/sdk";
@@ -58,11 +63,17 @@ function json(status: number, body: Record<string, unknown>): Response {
 }
 const fail = (status: number, code: string, message: string) => json(status, { error: code, message });
 
-/** Télécharge la page en suivant au plus 3 redirections, toujours vers une plateforme autorisée. */
-async function fetchListing(url: string): Promise<{ status: number; html: string; finalUrl: string } | null> {
+interface FetchedPage { status: number; html: string; finalUrl: string; offsite?: boolean }
+
+/**
+ * Télécharge la page en suivant au plus 3 redirections, toujours vers une
+ * plateforme autorisée. Une redirection vers un autre site n'est pas suivie
+ * (offsite) mais son adresse est gardée.
+ */
+async function fetchListing(url: string): Promise<FetchedPage | null> {
   let current = url;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-    if (!isAllowedListingUrl(current)) return null;
+    if (!isAllowedListingUrl(current)) return hop === 0 ? null : { status: 0, html: "", finalUrl: current, offsite: true };
     const res = await fetch(current, {
       redirect: "manual",
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
@@ -70,7 +81,7 @@ async function fetchListing(url: string): Promise<{ status: number; html: string
     });
     if (res.status >= 300 && res.status < 400) {
       const next = res.headers.get("location");
-      if (!next) return null;
+      if (!next) return { status: res.status, html: "", finalUrl: current };
       current = new URL(next, current).toString();
       continue;
     }
@@ -90,7 +101,7 @@ async function fetchListing(url: string): Promise<{ status: number; html: string
     for (const c of chunks) { bytes.set(c.subarray(0, Math.min(c.length, size - offset)), offset); offset += c.length; if (offset >= size) break; }
     return { status: res.status, html: new TextDecoder().decode(bytes), finalUrl: current };
   }
-  return null;
+  return { status: 0, html: "", finalUrl: current }; // trop de redirections
 }
 
 Deno.serve(async (req: Request): Promise<Response> => {
@@ -104,27 +115,32 @@ Deno.serve(async (req: Request): Promise<Response> => {
   let body: { trip_id?: unknown; url?: unknown; image?: { base64?: unknown; media_type?: unknown } | null; nights?: unknown; kind?: unknown };
   try { body = await req.json(); } catch { return fail(400, "invalid_body", "Body JSON attendu."); }
   const tripId = typeof body.trip_id === "string" ? body.trip_id : "";
-  if (!tripId) return fail(400, "invalid_body", "trip_id manquant.");
+  const isUrl = typeof body.url === "string" && body.url.trim().length > 0;
+  if (!tripId && !isUrl) return fail(400, "invalid_body", "trip_id manquant.");
 
-  // Membre du voyage (lecture avec le JWT de l'utilisateur)
+  // Utilisateur connecté ; membre du voyage quand un voyage est donné (lecture avec son JWT)
   const authHeader = req.headers.get("Authorization");
   if (!authHeader) return fail(401, "unauthorized", "Header Authorization manquant.");
   const userClient = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: authHeader } } });
   const { data: userData } = await userClient.auth.getUser();
   if (!userData?.user) return fail(401, "unauthorized", "Session invalide.");
-  const { data: trip } = await userClient.from("trips").select("id").eq("id", tripId).maybeSingle();
-  if (!trip) return fail(403, "forbidden", "Voyage introuvable ou accès refusé.");
+  if (tripId) {
+    const { data: trip } = await userClient.from("trips").select("id").eq("id", tripId).maybeSingle();
+    if (!trip) return fail(403, "forbidden", "Voyage introuvable ou accès refusé.");
+  }
 
   // ── Lien d'annonce ──
-  if (typeof body.url === "string" && body.url.trim()) {
-    const url = body.url.trim();
-    if (!isAllowedListingUrl(url)) return json(200, { blocked: false, unsupported: true, listing: null });
-    let page: Awaited<ReturnType<typeof fetchListing>>;
+  if (isUrl) {
+    const url = (body.url as string).trim();
+    if (!isAllowedListingUrl(url)) return json(200, { blocked: false, unsupported: true, listing: null, final_url: url });
+    let page: FetchedPage | null;
     try { page = await fetchListing(url); } catch { page = null; }
-    if (!page) return json(200, { blocked: true, listing: null });
-    if (looksBlocked(page.status, page.html) || page.status >= 400) return json(200, { blocked: true, listing: null });
+    const finalUrl = page?.finalUrl ?? url;
+    if (!page || page.offsite || looksBlocked(page.status, page.html) || page.status >= 400 || !page.html) {
+      return json(200, { blocked: true, listing: null, final_url: finalUrl });
+    }
     const listing: ListingData = extractListing(page.html, page.finalUrl);
-    return json(200, { blocked: false, listing });
+    return json(200, { blocked: false, listing, final_url: finalUrl });
   }
 
   // ── Capture d'écran de l'annonce ──

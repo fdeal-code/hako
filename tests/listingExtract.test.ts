@@ -8,6 +8,7 @@ describe('isAllowedListingUrl', () => {
     assert.ok(isAllowedListingUrl('https://www.booking.com/hotel/jp/x.html'));
     assert.ok(isAllowedListingUrl('https://www.hostelworld.com/hostels/p/1/x/'));
     assert.ok(isAllowedListingUrl('https://www.airbnb.fr/rooms/1'));
+    assert.ok(isAllowedListingUrl('https://abnb.me/xYz123'));
     assert.ok(!isAllowedListingUrl('http://169.254.169.254/latest/meta-data'));
     assert.ok(!isAllowedListingUrl('https://booking.com.evil.io/x'));
     assert.ok(!isAllowedListingUrl('file:///etc/passwd'));

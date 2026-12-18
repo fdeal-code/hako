@@ -5,6 +5,10 @@
 // Le lien est lu (parse-listing) : nom, photos, adresse et prix s'ils sont
 // publiés ; sinon une capture d'écran de l'annonce donne le prix.
 // Ce que l'utilisateur a tapé n'est jamais écrasé.
+// Lien reçu par le menu Partager (Booking / Airbnb / Hostelworld) : nom cherché
+// dans l'ordre annonce → adresse finale du lien → texte partagé ; sans étape
+// imposée, le logement est cherché sur Google sans biais de ville, puis
+// rattaché à l'étape la plus proche.
 
 import { useCallback, useMemo, useRef, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
@@ -14,23 +18,26 @@ import { useClipboardLink } from '@/hooks/useClipboardLink';
 import { useLodgingGaps } from '@/hooks/useLodgingGaps';
 import { useTripOverview } from '@/hooks/useTripOverview';
 import { readListingScreenshot, readListingUrl } from '@/services/listingService';
-import { createWish, findLodgingByName } from '@/services/wishService';
+import { createWish, findLodgingByName, LODGING_MAX_KM } from '@/services/wishService';
 import { FoundPlace } from '@/types/wishDraft';
 import { partnerLinks } from '@/utils/affiliateLinks';
 import { parseAmount } from '@/utils/expenseForm';
-import { LODGING_SITE_LABEL, lodgingNameFromUrl, lodgingSite, withStayDates } from '@/utils/lodgingLinks';
+import { LODGING_SITE_LABEL, lodgingNameFromShareText, lodgingNameFromUrl, lodgingSite, withStayDates } from '@/utils/lodgingLinks';
 import { lodgingPerNight } from '@/utils/tripBudget';
 import { nightsBetween } from '@/utils/tripStops';
-import { extractUrl } from '@/utils/wishLinks';
+import { extractUrl, nearestStop } from '@/utils/wishLinks';
 import { tripEvents } from '@/utils/events';
 
-export function useLodgingProposal(tripId: string, initialStopId: string | null) {
+export function useLodgingProposal(tripId: string, initialStopId: string | null, sharedText: string | null = null) {
   const { session } = useAuth();
   const { overview } = useTripOverview(tripId);
   const { stops, gaps } = useLodgingGaps(tripId);
   const { clipboard, readLink } = useClipboardLink();
 
-  const [stopId, setStopId] = useState<string | null>(initialStopId);
+  const [stopId, setStopIdRaw] = useState<string | null>(initialStopId);
+  // Étape choisie (paramètre ou toucher) : sinon on la déduit du logement trouvé
+  const stopChosen = useRef(initialStopId !== null);
+  const setStopId = useCallback((id: string) => { stopChosen.current = true; setStopIdRaw(id); }, []);
   const [link, setLinkRaw] = useState('');
   const [name, setName] = useState('');
   const [nameTouched, setNameTouched] = useState(false);
@@ -44,6 +51,7 @@ export function useLodgingProposal(tripId: string, initialStopId: string | null)
   const [address, setAddress] = useState<string | null>(null);
   const [currency, setCurrency] = useState<string | null>(null);
   const [blocked, setBlocked] = useState(false);
+  const [lookedUp, setLookedUp] = useState(false); // lecture du lien terminée
   const [priceFromScreenshot, setPriceFromScreenshot] = useState(false);
   const lastRead = useRef<string | null>(null);
   const [place, setPlace] = useState<FoundPlace | null>(null); // logement retrouvé sur Google
@@ -70,14 +78,21 @@ export function useLodgingProposal(tripId: string, initialStopId: string | null)
   const findOnGoogle = useCallback(async (lodgingName: string) => {
     if (!stop || lodgingName.trim().length < 3) return false;
     setReading(true);
-    const found = await findLodgingByName(lodgingName, stop.place_name, stop);
+    let found = null;
+    if (!stopChosen.current) {
+      // Sans étape imposée : recherche sans biais, puis l'étape la plus proche
+      const anywhere = await findLodgingByName(lodgingName, '', null);
+      const near = anywhere ? nearestStop(stops, anywhere.place.lat, anywhere.place.lng, LODGING_MAX_KM) : null;
+      if (anywhere && near) { found = anywhere; setStopIdRaw(near.id); }
+    }
+    found = found ?? await findLodgingByName(lodgingName, stop.place_name, stop);
     setReading(false);
     if (!found) return false;
     setPlace(found.place);
     if (found.photos.length > 0) { setPhotos(found.photos); setPhotosFromGoogle(true); }
     setAddress(prev => prev ?? (found.place.address || null));
     return true;
-  }, [stop]);
+  }, [stop, stops]);
 
   /** Lit l'annonce et pré-remplit ce qui n'a pas été tapé à la main. */
   const readUrl = useCallback(async (url: string) => {
@@ -89,7 +104,10 @@ export function useLodgingProposal(tripId: string, initialStopId: string | null)
     const { data } = await readListingUrl(tripId, target);
     if (lastRead.current !== url) return; // un autre lien a été collé entre-temps
     setReading(false);
-    const guessed = lodgingNameFromUrl(url);
+    setLookedUp(true);
+    // Nom : adresse finale (lien court suivi), puis adresse collée, puis texte partagé
+    const guessed = lodgingNameFromUrl(data?.finalUrl ?? url) ?? lodgingNameFromUrl(url) ?? lodgingNameFromShareText(sharedText, url);
+    if (guessed && !nameTouched) setName(prev => prev || guessed);
     if (!data) { if (guessed) void findOnGoogle(guessed); return; }
     setBlocked(data.blocked);
     const listing = data.listing;
@@ -106,13 +124,14 @@ export function useLodgingProposal(tripId: string, initialStopId: string | null)
       setTotalTextRaw(String(listing.priceTotal).replace('.', ','));
       setCurrency(listing.currency);
     }
-  }, [tripId, nameTouched, priceTouched, findOnGoogle, stop, travelers]);
+  }, [tripId, nameTouched, priceTouched, findOnGoogle, stop, travelers, sharedText]);
 
   /** Lien collé ou tapé : nom deviné depuis l'adresse, puis lecture de l'annonce. */
   const setLink = useCallback((value: string) => {
     setLinkRaw(value);
     const url = extractUrl(value);
-    if (!url) { setPhotos([]); setAddress(null); setBlocked(false); setPlace(null); lastRead.current = null; return; }
+    if (!url) { setPhotos([]); setAddress(null); setBlocked(false); setPlace(null); setLookedUp(false); lastRead.current = null; return; }
+    if (url !== lastRead.current) setLookedUp(false);
     if (!nameTouched) setName(lodgingNameFromUrl(url) ?? '');
     if (url !== lastRead.current) void readUrl(url);
   }, [nameTouched, readUrl]);
@@ -186,7 +205,7 @@ export function useLodgingProposal(tripId: string, initialStopId: string | null)
     name, setName: (v: string) => { setNameTouched(true); setName(v); },
     totalText, setTotalText: (v: string) => { setPriceTouched(true); setPriceFromScreenshot(false); setTotalTextRaw(v); },
     perPerson, canSave, saving, save,
-    reading, photos, photosFromGoogle, rating: place?.rating ?? null, address, currency, blocked, priceFromScreenshot, addScreenshot,
+    reading, lookedUp, photos, photosFromGoogle, rating: place?.rating ?? null, address, currency, blocked, priceFromScreenshot, addScreenshot,
     findPhotos: () => findOnGoogle(name),
   };
 }

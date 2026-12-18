@@ -219,7 +219,7 @@ export async function countWishesToVote(tripId: string, userId: string): Promise
 // du nom du logement et de la ville de l'étape.
 const LODGING_PHOTOS = 6;
 const LODGING_PHOTO_WIDTH = 900;
-const LODGING_MAX_KM = 40; // plus loin que la ville de l'étape : ce n'est pas le bon
+export const LODGING_MAX_KM = 40; // plus loin que la ville de l'étape : ce n'est pas le bon
 
 export interface LodgingFound { place: FoundPlace; photos: string[] }
 

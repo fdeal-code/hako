@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { describe, it, test } from 'node:test';
 
+import { lodgingSite } from '../utils/lodgingLinks.ts';
 import { fileUri, sharedLink, shareMode, tripMoment, tripsForShare } from '../utils/shareIntake.ts';
 
 const trips = [
@@ -45,5 +46,21 @@ describe('shareMode', () => {
   test('fileUri ajoute file:// si besoin', () => {
     assert.equal(fileUri('/var/mobile/x.pdf'), 'file:///var/mobile/x.pdf');
     assert.equal(fileUri('file:///x.pdf'), 'file:///x.pdf');
+  });
+});
+
+describe('partage d’une annonce de logement', () => {
+  it('Booking, Airbnb, Hostelworld → logement', () => {
+    assert.equal(shareMode({ webUrl: 'https://www.booking.com/Share-Ab12Cd' }, [], lodgingSite), 'lodging');
+    assert.equal(shareMode({ text: 'Regarde ! https://abnb.me/xYz' }, [], lodgingSite), 'lodging');
+    assert.equal(shareMode({ webUrl: 'https://www.hostelworld.com/hostels/p/1/generator-paris/' }, null, lodgingSite), 'lodging');
+  });
+  it('les autres liens restent des envies', () => {
+    assert.equal(shareMode({ webUrl: 'https://vm.tiktok.com/ZM8x/' }, [], lodgingSite), 'wish');
+    assert.equal(shareMode({ webUrl: 'https://www.agoda.com/fr-fr/x/hotel/paris.html' }, [], lodgingSite), 'wish');
+    assert.equal(shareMode({ webUrl: 'https://www.booking.com/Share-Ab12Cd' }, []), 'wish'); // sans reconnaissance
+  });
+  it('un PDF reste une réservation', () => {
+    assert.equal(shareMode({ webUrl: 'https://www.booking.com/Share-Ab12Cd' }, [{ path: '/a.pdf', mimeType: 'application/pdf', fileName: 'a.pdf' }], lodgingSite), 'booking-file');
   });
 });

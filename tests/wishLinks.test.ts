@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import {
+  nearestStop,
   captionToQuery, categoryFromTypes, detectLinkSource, distanceKm, extractUrl,
   formatStopRange, shortUrl, suggestVibes,
 } from '../utils/wishLinks.ts';
@@ -55,5 +56,21 @@ describe('libellé d’étape', () => {
   it('formate les dates d’une étape', () => {
     assert.equal(formatStopRange('2026-06-07', '2026-06-09'), '07 → 09 juin');
     assert.equal(formatStopRange('2026-05-30', '2026-06-02'), '30 mai → 02 juin');
+  });
+});
+
+describe('nearestStop', () => {
+  const stops = [
+    { id: 'rome', lat: 41.9028, lng: 12.4964 },
+    { id: 'florence', lat: 43.7696, lng: 11.2558 },
+    { id: 'sans-position', lat: null, lng: null },
+  ];
+  it('choisit l’étape la plus proche', () => {
+    assert.equal(nearestStop(stops, 43.7731, 11.2560, 40)?.id, 'florence'); // près du Duomo
+    assert.equal(nearestStop(stops, 41.89, 12.47, 40)?.id, 'rome');
+  });
+  it('rien si trop loin ou sans position', () => {
+    assert.equal(nearestStop(stops, 48.8566, 2.3522, 40), null); // Paris
+    assert.equal(nearestStop([{ lat: null, lng: null }], 41.9, 12.5, 40), null);
   });
 });

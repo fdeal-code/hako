@@ -1,7 +1,9 @@
 // HAKO — Partage vers Hako (depuis TikTok, Instagram, YouTube, Safari…)
 // Ouvert par le menu Partager du téléphone (expo-share-intent, voir
 // app/+native-intent.tsx). On choisit le voyage, puis :
-//  • un lien → l'aperçu de l'envie (« Joli spot ! » : vidéo, lieu, ambiances) ;
+//  • une annonce Booking / Airbnb / Hostelworld → « Proposer un logement »
+//    (photo Google, nom, ville ; lien court déjà suivi) ;
+//  • un autre lien → l'aperçu de l'envie (« Joli spot ! » : vidéo, lieu, ambiances) ;
 //  • un PDF, une capture ou un e-mail de confirmation copié → l'import de
 //    réservation (document + planning + dépense).
 
@@ -17,10 +19,13 @@ import { useShareIntake } from '@/hooks/useShareIntake';
 import { track } from '@/services/telemetryService';
 import { MyTrip } from '@/services/myTripsService';
 import { LINK_SOURCE_META } from '@/types/wishDraft';
+import { LODGING_SITE_LABEL } from '@/utils/lodgingLinks';
 import { TripMoment } from '@/utils/shareIntake';
 import { detectLinkSource, formatStopRange, shortUrl } from '@/utils/wishLinks';
 
 const THUMB = 64;
+const LODGING_THUMB_H = 84; // vignette portrait de la maquette « Partager vers Hako »
+const PILL_ICON = 12;
 const COVER = 52;
 const PREVIEW_CHARS = 120;
 const MOMENT_LABEL: Record<TripMoment, string> = { now: 'En ce moment', soon: 'À venir', past: 'Terminé' };
@@ -41,12 +46,21 @@ export default function ShareScreen() {
     }
     if (!s.link) return;
     const link = s.link;
+    if (s.mode === 'lodging') {
+      const sharedText = s.sharedText ?? undefined;
+      const lodgingLink = s.lodging?.link ?? link;
+      s.done();
+      router.replace({ pathname: '/trip/[id]/lodging-new', params: { id: trip.id, link: lodgingLink, shared_text: sharedText } });
+      return;
+    }
     s.done();
     router.replace({ pathname: '/trip/[id]/wish/new', params: { id: trip.id, link } });
   };
   const ready = !!s.link || !!booking;
 
   const source = s.link ? LINK_SOURCE_META[detectLinkSource(s.link)] : null;
+  const isLodging = s.mode === 'lodging';
+  const lodging = s.lodging;
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
@@ -56,7 +70,9 @@ export default function ShareScreen() {
         <View style={styles.titleBlock}>
           <Text style={styles.title}>{booking ? 'Une réservation ?' : 'Ajouter à quel voyage ?'}</Text>
           <Text style={styles.subtitle}>
-            {booking ? 'Choisis le voyage : Hako lit la confirmation et range tout.' : 'On en fait une envie, le groupe votera.'}
+            {booking
+              ? 'Choisis le voyage : Hako lit la confirmation et range tout.'
+              : isLodging ? 'On le propose comme logement, le groupe votera.' : 'On en fait une envie, le groupe votera.'}
           </Text>
         </View>
 
@@ -73,6 +89,28 @@ export default function ShareScreen() {
               <Text style={styles.caption} numberOfLines={2}>
                 {booking.type === 'text' ? booking.text.replace(/\s+/g, ' ').slice(0, PREVIEW_CHARS) : booking.name}
               </Text>
+            </View>
+          </View>
+        ) : isLodging && s.link ? (
+          <View style={styles.shared}>
+            {lodging?.photo
+              ? <Image source={{ uri: lodging.photo }} style={[styles.thumb, styles.thumbTall]} />
+              : (
+                <View style={[styles.thumb, styles.thumbTall, styles.thumbSand]}>
+                  {s.lodgingLoading
+                    ? <ActivityIndicator color={Colors.textMuted} />
+                    : <Ionicons name="bed-outline" size={26} color={Colors.textMuted} />}
+                </View>
+              )}
+            <View style={[styles.flex, styles.lodgingText]}>
+              <View style={styles.pill}>
+                <Ionicons name="bed" size={PILL_ICON} color={Colors.white} />
+                <Text style={styles.pillText}>{LODGING_SITE_LABEL[lodging?.site ?? 'other']}</Text>
+              </View>
+              <Text style={styles.caption} numberOfLines={2}>
+                {lodging?.name ?? (s.lodgingLoading ? 'Hako lit l’annonce…' : 'Logement à proposer')}
+              </Text>
+              {lodging?.city ? <Text style={styles.source} numberOfLines={1}>{lodging.city}</Text> : null}
             </View>
           </View>
         ) : !s.link ? (
@@ -155,6 +193,14 @@ const styles = StyleSheet.create({
   },
   thumb: { width: THUMB, height: THUMB, borderRadius: Radii.sm, backgroundColor: Colors.line },
   thumbEmpty: { alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.accent },
+  thumbTall: { height: LODGING_THUMB_H },
+  thumbSand: { alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.line },
+  lodgingText: { gap: Spacing.xs },
+  pill: {
+    flexDirection: 'row', alignItems: 'center', gap: Spacing.xs, alignSelf: 'flex-start',
+    paddingHorizontal: Spacing.sm, paddingVertical: Spacing.xs, borderRadius: Radii.full, backgroundColor: Colors.accent,
+  },
+  pillText: { ...Typography.bodySmall, color: Colors.white },
   sourceRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   source: { ...Typography.bodySmall, color: Colors.textOnDark },
   caption: { ...Typography.rowTitle, color: Colors.white },

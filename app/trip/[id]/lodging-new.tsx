@@ -5,11 +5,15 @@
 // le prix lu sur une capture quand le site bloque la lecture (Booking).
 // Le logement devient une envie que le groupe vote.
 // Paramètre stop : l'étape concernée (ex. depuis « Pas encore de logement »).
-// Paramètre link : annonce déjà collée sur « Nouvelle envie » → lue directement.
+// Paramètre link : annonce déjà collée sur « Nouvelle envie » ou partagée depuis
+// Booking / Airbnb / Hostelworld (app/share.tsx) → lue directement.
+// Paramètre shared_text : texte du partage (on y cherche le nom du logement).
+// Si rien n'a pu être lu : le champ « Nom » prend le focus et la capture
+// d'écran est mise en avant.
 
 import { useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Alert, Image, KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View,
+  ActivityIndicator, Alert, Image, KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, type TextInputInstance,
 } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -36,10 +40,13 @@ function shortDay(day: string): string {
 }
 
 export default function LodgingProposalScreen() {
-  const { id, stop: stopParam, link: linkParam } = useLocalSearchParams<{ id: string; stop?: string; link?: string }>();
+  const { id, stop: stopParam, link: linkParam, shared_text: sharedText } = useLocalSearchParams<{
+    id: string; stop?: string; link?: string; shared_text?: string;
+  }>();
   const tripId = id ?? '';
   const insets = useSafeAreaInsets();
-  const l = useLodgingProposal(tripId, stopParam ?? null);
+  const l = useLodgingProposal(tripId, stopParam ?? null, sharedText ?? null);
+  const nameInput = useRef<TextInputInstance>(null);
   const [error, setError] = useState<string | null>(null);
 
   // Lien collé sur « Nouvelle envie » : lu dès que l'étape et le groupe sont connus
@@ -50,6 +57,15 @@ export default function LodgingProposalScreen() {
     linkUsed.current = true;
     setLink(linkParam);
   }, [linkParam, ready, setLink]);
+
+  // Cas de secours : lien reçu mais ni nom ni annonce lisible → on demande le nom, ou une capture
+  const needsHelp = !!linkParam && l.lookedUp && !l.reading && !l.name.trim();
+  const focused = useRef(false);
+  useEffect(() => {
+    if (!needsHelp || focused.current) return;
+    focused.current = true;
+    nameInput.current?.focus();
+  }, [needsHelp]);
 
   const findPhotos = async () => {
     setError(null);
@@ -159,7 +175,21 @@ export default function LodgingProposalScreen() {
           )}
 
           {/* Plateforme qui bloque la lecture (ex. Booking) : on passe par une capture */}
-          {l.blocked && !l.reading && (
+          {needsHelp && (
+            <View style={[styles.notice, styles.noticeStrong]}>
+              <Ionicons name="image-outline" size={20} color={Colors.accent} />
+              <View style={styles.flex}>
+                <Text style={styles.noticeText}>
+                  Hako n’a pas pu lire cette annonce. Tape le nom du logement, ou ajoute une capture d’écran de l’annonce : Hako y lira le nom et le prix.
+                </Text>
+                <TouchableOpacity onPress={() => { void addScreenshot(); }} style={styles.noticeBtn} hitSlop={8}>
+                  <Text style={styles.noticeBtnText}>Ajouter une capture</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          )}
+
+          {l.blocked && !l.reading && !needsHelp && (
             <View style={styles.notice}>
               <Ionicons name="image-outline" size={20} color={Colors.accent} />
               <View style={styles.flex}>
@@ -180,9 +210,10 @@ export default function LodgingProposalScreen() {
           <View>
             <SectionLabel>3. Les détails</SectionLabel>
             <View style={styles.fields}>
-              <View style={[createCardStyles.whiteCard, styles.field]}>
-                <Ionicons name="bed-outline" size={20} color={Colors.textMuted} />
+              <View style={[createCardStyles.whiteCard, styles.field, needsHelp && styles.fieldActive]}>
+                <Ionicons name="bed-outline" size={20} color={needsHelp ? Colors.accent : Colors.textMuted} />
                 <TextInput
+                  ref={nameInput}
                   style={styles.input}
                   value={l.name}
                   onChangeText={l.setName}
@@ -251,6 +282,7 @@ const styles = StyleSheet.create({
   hint: { ...Typography.bodySmall, color: Colors.textMuted, marginTop: Spacing.sm, marginLeft: Spacing.xs },
   fields: { gap: Spacing.sm },
   field: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm2, minHeight: FIELD_HEIGHT, paddingHorizontal: Spacing.md },
+  fieldActive: { borderWidth: 2, borderColor: Colors.accent }, // Champ « Actif » (Figma)
   spaced: { marginTop: Spacing.sm },
   input: { flex: 1, ...Typography.body, color: Colors.textInk, paddingVertical: Spacing.md },
   site: { ...Typography.chip, color: Colors.textMuted },
@@ -263,6 +295,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row', gap: Spacing.sm, marginTop: Spacing.sm2, padding: Spacing.sm2,
     borderRadius: Radii.lg, borderWidth: 1, borderStyle: 'dashed', borderColor: Colors.accent,
   },
+  noticeStrong: { borderStyle: 'solid', borderWidth: 2, backgroundColor: Colors.surface },
   noticeText: { ...Typography.body, color: Colors.textInk },
   noticeBtn: { alignSelf: 'flex-start', marginTop: Spacing.sm, paddingHorizontal: Spacing.sm2, paddingVertical: Spacing.xs + 2, borderRadius: Radii.full, backgroundColor: Colors.accent },
   noticeBtnText: { ...Typography.chip, color: Colors.white },

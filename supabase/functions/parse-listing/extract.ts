@@ -18,7 +18,7 @@ const LODGING_TYPES = ['Hotel', 'LodgingBusiness', 'Hostel', 'Motel', 'Resort', 
   'TouristTrip', 'TouristAttraction'];
 
 // Seules ces plateformes sont lues (pas de requête serveur vers n'importe quelle adresse)
-const ALLOWED_HOSTS = ['booking.com', 'hostelworld.com', 'airbnb.fr', 'airbnb.com', 'airbnb.co.uk', 'airbnb.es', 'airbnb.it', 'airbnb.de', 'hotels.com', 'expedia.fr', 'expedia.com', 'agoda.com', 'vrbo.com', 'abritel.fr',
+const ALLOWED_HOSTS = ['booking.com', 'hostelworld.com', 'abnb.me', 'airbnb.fr', 'airbnb.com', 'airbnb.co.uk', 'airbnb.es', 'airbnb.it', 'airbnb.de', 'hotels.com', 'expedia.fr', 'expedia.com', 'agoda.com', 'vrbo.com', 'abritel.fr',
   // Activités
   'getyourguide.com', 'getyourguide.fr', 'getyourguide.de', 'getyourguide.es', 'getyourguide.it', 'getyourguide.co.uk',
   'viator.com', 'civitatis.com', 'tiqets.com', 'klook.com', 'musement.com', 'headout.com'];

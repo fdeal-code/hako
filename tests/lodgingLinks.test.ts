@@ -1,7 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { isLodgingLink, lodgingNameFromUrl, lodgingSite, pastedLinkKind, withStayDates } from '../utils/lodgingLinks.ts';
+import { cityFromAddress, isLodgingLink, isShortLodgingLink, lodgingNameFromShareText, lodgingNameFromUrl, lodgingSite, pastedLinkKind, withStayDates } from '../utils/lodgingLinks.ts';
 
 describe('lodgingSite', () => {
   test('reconnaît les sites', () => {
@@ -63,4 +63,36 @@ test('pastedLinkKind : reconnaît ce qui est collé', () => {
   assert.equal(pastedLinkKind('https://maps.app.goo.gl/AbC123'), 'place');
   assert.equal(pastedLinkKind('https://www.google.com/maps/place/Time+Out+Market'), 'place');
   assert.equal(pastedLinkKind('https://www.getyourguide.fr/lisbonne-l42/'), 'other');
+});
+
+describe('partage depuis Booking / Airbnb / Hostelworld', () => {
+  test('liens courts', () => {
+    assert.equal(isShortLodgingLink('https://www.booking.com/Share-Ab12Cd'), true);
+    assert.equal(isShortLodgingLink('https://abnb.me/xYz123'), true);
+    assert.equal(isShortLodgingLink('https://www.booking.com/hotel/jp/gracery-shinjuku.fr.html'), false);
+    assert.equal(isShortLodgingLink('https://www.airbnb.fr/rooms/123'), false);
+    assert.equal(isShortLodgingLink('pas un lien'), false);
+    assert.equal(lodgingSite('https://abnb.me/xYz123'), 'airbnb');
+  });
+
+  test('nom lu dans le texte partagé', () => {
+    const url = 'https://www.hostelworld.com/s?q=x';
+    assert.equal(lodgingNameFromShareText(`Check out Generator Paris on Hostelworld ${url}`, url), 'Generator Paris');
+    assert.equal(lodgingNameFromShareText(`Regarde The Hoxton sur Booking.com ${url}`, url), 'The Hoxton');
+    const b = 'https://www.booking.com/Share-Ab12Cd';
+    assert.equal(lodgingNameFromShareText(`Regarde cet établissement que j'ai trouvé sur Booking.com ! Hôtel Gracery Shinjuku ${b}`, b), 'Hôtel Gracery Shinjuku');
+    assert.equal(lodgingNameFromShareText(`Check out this property I found on Booking.com! ${b}`, b), null);
+    assert.equal(lodgingNameFromShareText(`Loft lumineux près du Trastevere · ★4,92 · 1 chambre\n${b}`, b), 'Loft lumineux près du Trastevere');
+    assert.equal(lodgingNameFromShareText(b, b), null);
+    assert.equal(lodgingNameFromShareText(null, b), null);
+  });
+
+  test('ville d’une adresse Google', () => {
+    assert.equal(cityFromAddress('12 Rue de Rivoli, 75004 Paris, France'), 'Paris');
+    assert.equal(cityFromAddress('Via Cavour 5, 00184 Roma RM, Italie'), 'Roma');
+    assert.equal(cityFromAddress('Calle Mayor 5, 28013 Madrid, Espagne'), 'Madrid');
+    assert.equal(cityFromAddress('Kabukicho, Shinjuku City, Tokyo 160-8466, Japon'), 'Tokyo');
+    assert.equal(cityFromAddress('France'), null);
+    assert.equal(cityFromAddress(null), null);
+  });
 });

@@ -76,6 +76,20 @@ export function distanceKm(aLat: number, aLng: number, bLat: number, bLng: numbe
   return Math.sqrt(x * x + y * y) * EARTH_KM;
 }
 
+/** Étape la plus proche d'un point (étapes sans position ignorées), ou null au-delà de maxKm. */
+export function nearestStop<T extends { lat: number | null; lng: number | null }>(
+  stops: readonly T[], lat: number, lng: number, maxKm: number,
+): T | null {
+  let best: T | null = null;
+  let bestKm = Infinity;
+  for (const s of stops) {
+    if (s.lat == null || s.lng == null) continue;
+    const km = distanceKm(s.lat, s.lng, lat, lng);
+    if (km < bestKm) { best = s; bestKm = km; }
+  }
+  return bestKm <= maxKm ? best : null;
+}
+
 const MONTHS_LONG = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 
 /** « 07 → 09 juin », ou « 30 mai → 02 juin » à cheval sur deux mois. */
