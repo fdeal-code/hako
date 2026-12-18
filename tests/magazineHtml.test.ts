@@ -32,7 +32,11 @@ test('renderMagazineHtml : une section par page, textes échappés', () => {
   assert.equal((html.match(/<section class="page/g) ?? []).length, pages.length);
   assert.ok(html.includes('Je connais un &lt;raccourci&gt;.'));
   assert.ok(!html.includes('<raccourci>'));
-  assert.ok(html.includes('Trois jours') === false && html.includes('Huit jours, trois potes.'));
+  // Couverture : la phrase culte la plus votée ; sans phrase culte, potes · villes · jours
+  assert.ok(html.includes('« Je connais un &lt;raccourci&gt;. »'));
+  const plain = { ...src, quotes: [] };
+  const plainPages = assembleMagazine(plain);
+  assert.ok(renderMagazineHtml(plain, plainPages, { toc: tableOfContents(plainPages), km: tripKm(src.stops) }, { sceau: '', tampon: '' }).includes('Trois potes, deux villes, huit jours.'));
   assert.ok(html.includes('N°02 : on part où ?'));
 });
 
@@ -63,4 +67,23 @@ test('renderMagazineHtml : PDF avec polices intégrées, sans lien externe', () 
   assert.ok(html.includes('@font-face'));
   assert.ok(html.includes('<img src="https://x/p'));
   assert.ok(html.includes('@page{size:A4;margin:0}'));
+});
+
+test('carte du trajet : un fond de carte quand les contours sont fournis, la mer et le trajet sinon', async () => {
+  const { routeSvg } = await import('../utils/magazineHtml.ts');
+  const { LAND, BORDERS, OUTLINE_UNIT } = await import('../utils/worldOutline.ts');
+  const src = {
+    issue: 1, trip: { name: 'Italie', destination: 'Italie', startDate: '2027-06-02', endDate: '2027-06-09', coverUrl: null }, members: [], planning: [], photos: [],
+    quotes: [], awards: [], stats: { days: 8, places: 2, photos: 0, total: 0, perPerson: 0 }, lodgings: [], budget: [],
+    stops: [
+      { name: 'Milan', startDate: '2027-06-02', endDate: '2027-06-04', lat: 45.46, lng: 9.19 },
+      { name: 'Rome', startDate: '2027-06-04', endDate: '2027-06-09', lat: 41.9, lng: 12.5 },
+    ],
+  };
+  const withLand = routeSvg(src as never, 515, 590, { land: LAND, borders: BORDERS, unit: OUTLINE_UNIT });
+  const bare = routeSvg(src as never, 515, 590);
+  assert.ok(withLand.length > bare.length + 1000, 'les côtes sont dessinées');
+  assert.match(bare, /Milan/);
+  assert.match(bare, /Rome/);
+  assert.equal(routeSvg({ ...src, stops: [] } as never, 515, 590), '');
 });

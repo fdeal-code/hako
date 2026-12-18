@@ -178,18 +178,41 @@ export function storyLeg(src: MagazineSource, key: string): { index: number; tit
   };
 }
 
+/** Villes situées sur la carte */
+function located(src: MagazineSource): number {
+  return src.stops.filter(s => s.lat !== null && s.lng !== null).length;
+}
+
 export const PHOTO_COUNT: Record<PhotoLayout, number> = { full: 1, duo: 2, trio: 3, grid6: 6, grid9: 9 };
+/** Photos prises par un chapitre : 1 pour l'ouverture, 3 pour le récit */
+const CHAPTER_PHOTOS = 4;
+export const MAX_LODGING_PAGES = 2;
 
 /** Le plan proposé par HAKO (avant retouches du groupe). */
 export function defaultSpecs(src: MagazineSource): PageSpec[] {
   const specs: PageSpec[] = [{ t: 'cover', style: 'photo' }, { t: 'toc' }];
-  buildChapters(src).forEach(ch => {
-    specs.push({ t: 'chapter', key: ch.key }, { t: 'story', key: ch.key }, { t: 'photo', layout: 'full' });
+  const chapters = buildChapters(src);
+  chapters.forEach(ch => {
+    specs.push({ t: 'chapter', key: ch.key }, { t: 'story', key: ch.key });
+    // Après le récit, les photos du chapitre qui restent (1 pour l'ouverture et 3 pour le récit sont déjà prises)
+    const left = src.photos.filter(p => !!p.dayDate && ch.days.includes(p.dayDate)).length - CHAPTER_PHOTOS;
+    const layout: PhotoLayout | null = left >= 3 ? 'trio' : left === 2 ? 'duo' : left === 1 ? 'full' : null;
+    if (layout) specs.push({ t: 'photo', layout, key: ch.key });
   });
+  // Photos hors chapitres (sans date, ou d'un jour non raconté) : une planche
+  const inChapters = new Set(chapters.flatMap(ch => ch.days));
+  const spare = src.photos.filter(p => !p.dayDate || !inChapters.has(p.dayDate)).length;
+  if (spare >= PHOTO_COUNT.grid6) specs.push({ t: 'photo', layout: 'grid6' });
+  src.lodgings.slice(0, MAX_LODGING_PAGES).forEach((_, index) => specs.push({ t: 'lodging', index }));
+  if (src.members.length >= 2) specs.push({ t: 'crew' });
   if (src.quotes.length > 0) specs.push({ t: 'quotes' });
-  specs.push({ t: 'stats' });
   if (src.awards.length > 0) specs.push({ t: 'awards' });
+  if (located(src) > 0) specs.push({ t: 'map' });
+  specs.push({ t: 'stats' });
+  if (src.stats.total > 0) specs.push({ t: 'budget' });
   if (src.photos.length >= BESTOF_MIN) specs.push({ t: 'bestof' });
+  // Page de fin à compléter : seulement si elle prend la place d'une page « Nos notes » (sinon elle en ajouterait 3)
+  if (materialize(src, specs).length % 4 !== 0) specs.push({ t: 'text', title: 'Ce qu’on retiendra', body: '' });
   return specs;
 }
 
@@ -261,8 +284,12 @@ export function materialize(src: MagazineSource, specs: readonly PageSpec[]): Pl
       }
       case 'text': push({ id: id('text'), kind: 'text', title: sp.title, body: sp.body, photo: photosOf(sp, 1)[0] ?? null }); return;
       case 'photo': {
-        const photos = photosOf(sp, PHOTO_COUNT[sp.layout]);
-        if (photos.length > 0) push({ id: id('photo'), kind: 'photo', layout: sp.layout, photos, caption: null });
+        // Page d'un chapitre : ses photos seulement ; s'il en manque, la mise en page rétrécit (trio → duo → pleine page)
+        const n = PHOTO_COUNT[sp.layout];
+        const ch = sp.key && !sp.edit?.photos?.length ? chapterOf(src, sp.key) : null;
+        const photos = photosOf(sp, n, ch ? p => !!p.dayDate && ch.days.includes(p.dayDate) : undefined);
+        const layout: PhotoLayout = ch && photos.length < n ? (photos.length >= 3 ? 'trio' : photos.length === 2 ? 'duo' : 'full') : sp.layout;
+        if (photos.length > 0) push({ id: id('photo'), kind: 'photo', layout, photos: photos.slice(0, PHOTO_COUNT[layout]), caption: null });
         return;
       }
       case 'lodging': {
@@ -274,7 +301,7 @@ export function materialize(src: MagazineSource, specs: readonly PageSpec[]): Pl
       case 'quotes': if (src.quotes.length > 0) push({ id: id('quotes'), kind: 'quotes', quotes: src.quotes.slice(0, MAX_QUOTES), photos: photosOf(sp, 2) }); return;
       case 'awards': if (src.awards.length > 0) push({ id: id('awards'), kind: 'awards', photo: photosOf(sp, 1)[0] ?? null }); return;
       case 'stats': push({ id: id('stats'), kind: 'stats', photo: photosOf(sp, 1)[0] ?? null }); return;
-      case 'map': if (tripKm(src.stops) !== null) push({ id: id('map'), kind: 'map' }); return;
+      case 'map': if (located(src) > 0) push({ id: id('map'), kind: 'map' }); return;
       case 'budget': if (src.stats.total > 0) push({ id: id('budget'), kind: 'budget', photo: photosOf(sp, 1)[0] ?? null }); return;
       case 'bestof': if (src.photos.length >= BESTOF_MIN) push({ id: id('bestof'), kind: 'bestof', photos: bestOf(src.photos, byId, sp.edit?.photos) }); return;
     }
@@ -359,7 +386,7 @@ export function templateLibrary(src: MagazineSource, specs: readonly PageSpec[])
     { id: 'quotes', family: 'Groupe', label: 'Phrases cultes', disabledReason: src.quotes.length > 0 ? null : 'Aucune anecdote' },
     { id: 'awards', family: 'Groupe', label: 'Awards', disabledReason: src.awards.length > 0 ? null : 'Pas encore de trophée' },
     { id: 'stats', family: 'Données', label: 'Chiffres', disabledReason: null },
-    { id: 'map', family: 'Données', label: 'Carte', disabledReason: tripKm(src.stops) !== null ? null : 'Il faut au moins deux villes situées' },
+    { id: 'map', family: 'Données', label: 'Carte', disabledReason: located(src) > 0 ? null : 'Aucune ville située' },
     { id: 'budget', family: 'Données', label: 'Budget', disabledReason: src.stats.total > 0 ? null : 'Aucune dépense' },
   ];
 }
@@ -459,9 +486,11 @@ export function magazineTotal(unitPrice: number, copies: number): { subtotal: nu
 
 /* ── Partir de zéro, avec de l'aide ── */
 
-/** Un numéro vierge : la couverture seule (HAKO ajoute la quatrième et complète pour l'impression). */
-export function starterSpecs(): PageSpec[] {
-  return [{ t: 'cover', style: 'photo' }, { t: 'toc' }];
+export const COVER_STYLES: CoverStyle[] = ['photo', 'grid', 'typo'];
+
+/** Un numéro vierge : la couverture choisie et le sommaire (HAKO ajoute la quatrième et complète pour l'impression). */
+export function starterSpecs(style: CoverStyle = 'photo'): PageSpec[] {
+  return [{ t: 'cover', style }, { t: 'toc' }];
 }
 
 export interface GuideSuggestion { id: TemplateId; label: string; hint: string }
@@ -487,7 +516,7 @@ const GUIDE: { id: TemplateId; hint: string; once?: PageSpec['t'] }[] = [
 export const GUIDE_SIZE = 3;
 
 /** Les prochaines pages conseillées (dans l'ordre d'un numéro), parmi celles qu'on peut remplir. */
-export function guideSuggestions(src: MagazineSource, specs: readonly PageSpec[]): GuideSuggestion[] {
+export function guideSuggestions(src: MagazineSource, specs: readonly PageSpec[], limit = GUIDE_SIZE): GuideSuggestion[] {
   const library = templateLibrary(src, specs);
   const has = new Set(specs.map(sp => sp.t));
   const photoPages = specs.filter(sp => sp.t === 'photo').length;
@@ -498,5 +527,29 @@ export function guideSuggestions(src: MagazineSource, specs: readonly PageSpec[]
     if (g.id === 'photo-full') return photoPages === 0;
     if (g.id === 'photo-grid6') return photoPages < 2;
     return true;
-  }).slice(0, GUIDE_SIZE).map(g => ({ id: g.id, label: library.find(t => t.id === g.id)?.label ?? '', hint: g.hint }));
+  }).slice(0, limit).map(g => ({ id: g.id, label: library.find(t => t.id === g.id)?.label ?? '', hint: g.hint }));
+}
+
+/* ── Écran Magazine : ce que HAKO a mis dedans ── */
+
+export type HighlightKey = 'photos' | 'story' | 'quotes' | 'awards' | 'crew' | 'route' | 'budget';
+export interface MagazineHighlight { key: HighlightKey; label: string }
+
+const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
+
+/** Le contenu du numéro, en une ligne par chose (« 42 photos », « 4 phrases cultes »…). */
+export function magazineHighlights(src: MagazineSource, pages: readonly MagazinePage[], usedPhotos: number): MagazineHighlight[] {
+  const out: MagazineHighlight[] = [];
+  const has = (kind: MagazinePage['kind']) => pages.some(p => p.kind === kind);
+  if (usedPhotos > 0) out.push({ key: 'photos', label: `${plural(usedPhotos, 'photo', 'photos')} mises en page` });
+  const chapters = pages.filter(p => p.kind === 'opening').length;
+  if (chapters > 0) out.push({ key: 'story', label: plural(chapters, 'chapitre raconté', 'chapitres racontés') });
+  const quotes = pages.reduce((n, p) => n + (p.kind === 'quotes' ? p.quotes.length : 0), 0);
+  if (quotes > 0) out.push({ key: 'quotes', label: plural(quotes, 'phrase culte', 'phrases cultes') });
+  if (has('awards') && src.awards.length > 0) out.push({ key: 'awards', label: plural(Math.min(src.awards.length, 5), 'trophée du groupe', 'trophées du groupe') });
+  if (has('crew')) out.push({ key: 'crew', label: 'La bande au complet' });
+  const km = tripKm(src.stops);
+  if ((has('map') || has('stats')) && km !== null) out.push({ key: 'route', label: `Le trajet · ${km} km` });
+  if (has('budget')) out.push({ key: 'budget', label: 'Combien ça a coûté' });
+  return out;
 }

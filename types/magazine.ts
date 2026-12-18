@@ -55,7 +55,7 @@ type PageSpecBase =
   | { t: 'chapter'; key: string }            // « stop:Florence » ou « day:2027-06-04 »
   | { t: 'story'; key: string }
   | { t: 'text'; title: string; body: string }
-  | { t: 'photo'; layout: PhotoLayout }
+  | { t: 'photo'; layout: PhotoLayout; key?: string } // key : photos du même chapitre (« stop:1 », « day:… »)
   | { t: 'lodging'; index: number }
   | { t: 'crew' } | { t: 'quotes' } | { t: 'awards' }
   | { t: 'stats' } | { t: 'map' } | { t: 'budget' } | { t: 'bestof' };

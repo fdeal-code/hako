@@ -5,27 +5,22 @@
 // première page, la quatrième de couverture est ajoutée à la fin.
 // Éditeur de page : choisir la photo d'un emplacement, réécrire un texte,
 // garder une page photo ajoutée par HAKO pour la retoucher.
-// Partir de zéro : couverture + sommaire, puis HAKO conseille la page suivante.
 
 import { useCallback, useMemo, useState } from 'react';
 
 import { useMagazine } from '@/hooks/useMagazine';
 import { PageSpec, PageTextKey, TemplateId } from '@/types/magazine';
-import { adoptedSpec, guideSuggestions, materialize, specsForTemplate, starterSpecs, templateLibrary, withPhoto, withText } from '@/utils/magazine';
+import { adoptedSpec, materialize, specsForTemplate, templateLibrary, withPhoto, withText } from '@/utils/magazine';
 import { photoSlots } from '@/utils/magazineHtml';
 
-/** `blank` : partir de zéro (couverture + sommaire), avec les pages conseillées par HAKO. */
-export function useMagazineEditor(tripId: string, opts: { blank?: boolean } = {}) {
+export function useMagazineEditor(tripId: string) {
   const m = useMagazine(tripId);
-  const [draft, setDraft] = useState<PageSpec[] | null>(opts.blank ? starterSpecs() : null);
+  const [draft, setDraft] = useState<PageSpec[] | null>(null);
   const [saving, setSaving] = useState(false);
   const specs = useMemo(() => draft ?? m.specs, [draft, m.specs]);
   const placed = useMemo(() => (m.source ? materialize(m.source, specs) : []), [m.source, specs]);
   const library = useMemo(() => (m.source ? templateLibrary(m.source, specs) : []), [m.source, specs]);
-  const suggestions = useMemo(() => (m.source ? guideSuggestions(m.source, specs) : []), [m.source, specs]);
 
-  /** Repart d'un numéro vierge (brouillon, enregistré seulement avec « Valider »). */
-  const startBlank = useCallback(() => setDraft(starterSpecs()), []);
 
   const edit = useCallback((fn: (list: PageSpec[]) => PageSpec[]) => setDraft(fn([...specs])), [specs]);
 
@@ -96,7 +91,7 @@ export function useMagazineEditor(tripId: string, opts: { blank?: boolean } = {}
   }, [m]);
 
   return {
-    loading: m.loading, source: m.source, specs, placed, library, suggestions, startBlank,
+    loading: m.loading, source: m.source, specs, placed, library,
     dirty: draft !== null, isCustom: m.isCustom, saving,
     move, remove, replace, add, save, reset, setPhoto, setText, adopt, photos: m.source?.photos ?? [],
     previewHtml: () => m.previewOf(specs),

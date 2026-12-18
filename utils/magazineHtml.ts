@@ -12,13 +12,16 @@ export const PAGE_H = 842;
 const C = {
   encre: '#1A1815', creme: '#FBF8F2', sable: '#EDE7DD', sableClair: '#F4EFE7',
   brun: '#6B6155', gres: '#B8AD9F', braise: '#E4572E',
+  mer: '#E4DCCF', // la mer de la carte du trajet (sable foncé)
 };
 
 const FONT_URL = 'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&display=swap';
 const NUMBERS = ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix', 'onze', 'douze'];
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 
-export interface MagazineAssets { sceau: string; tampon: string }
+/** Contours du monde (utils/worldOutline.ts) pour la carte du trajet ; sans eux, la carte n'a que la mer et le trajet. */
+export interface WorldOutline { land: readonly string[]; borders: readonly string[]; unit: number }
+export interface MagazineAssets { sceau: string; tampon: string; world?: WorldOutline }
 
 /** Calculé par utils/magazine.ts (sommaire, kilomètres) */
 export interface MagazineMeta { toc: { page: number; title: string; sub: string }[]; km: number | null }
@@ -81,9 +84,17 @@ export function photoSlots(src: MagazineSource, page: MagazinePage): { photo: Ma
   }
 }
 
+const COVER_QUOTE_MAX = 48;
+
+/** La phrase de couverture : la phrase culte la plus votée (si courte), sinon jours · potes · villes. */
 function coverHeadline(src: MagazineSource): string {
+  const quote = [...src.quotes].sort((a, b) => b.votes - a.votes).find(q => q.text.trim().length <= COVER_QUOTE_MAX);
+  if (quote) return `« ${quote.text.trim()} »`;
   const days = Math.max(1, src.stats.days);
-  return src.members.length > 1 ? `${cap(word(days))} jours, ${word(src.members.length)} potes.` : `${cap(word(days))} jours en solo.`;
+  const people = src.members.length;
+  if (people <= 1) return `${cap(word(days))} jours en solo.`;
+  if (src.stops.length >= 2) return `${cap(word(people))} potes, ${word(src.stops.length)} villes, ${word(days)} jours.`;
+  return `${cap(word(days))} jours, ${word(people)} potes.`;
 }
 
 /** Les textes de HAKO pour une page (avant retouche). */
@@ -154,27 +165,86 @@ function dayLabel(src: MagazineSource, photo: MagazinePhoto): string | null {
   return [`Jour ${n}`, stop?.name ?? null, time ? `${Number(time[1])} h ${time[2]}` : null].filter(Boolean).join(' · ');
 }
 
-/** Le trajet d'étape en étape, projeté dans un cadre (SVG). */
-function routeSvg(src: MagazineSource, w: number, h: number): string {
+/* ── La carte du trajet : un vrai fond de carte (Natural Earth) ── */
+
+interface Outline { pts: number[]; minX: number; maxX: number; minY: number; maxY: number }
+const decoded = new WeakMap<WorldOutline, { land: Outline[]; borders: Outline[] }>();
+
+function decodeOutlines(list: readonly string[], unit: number): Outline[] {
+  return list.map(str => {
+    const n = str.split(',').map(Number);
+    const pts: number[] = [];
+    let x = 0; let y = 0;
+    let [minX, maxX, minY, maxY] = [Infinity, -Infinity, Infinity, -Infinity];
+    for (let i = 0; i + 1 < n.length; i += 2) {
+      x += n[i]!; y += n[i + 1]!;
+      const lng = x * unit; const lat = y * unit;
+      pts.push(lng, lat);
+      minX = Math.min(minX, lng); maxX = Math.max(maxX, lng); minY = Math.min(minY, lat); maxY = Math.max(maxY, lat);
+    }
+    return { pts, minX, maxX, minY, maxY };
+  });
+}
+function worldOutlines(world: WorldOutline | undefined): { land: Outline[]; borders: Outline[] } {
+  if (!world) return { land: [], borders: [] };
+  let out = decoded.get(world);
+  if (!out) { out = { land: decodeOutlines(world.land, world.unit), borders: decodeOutlines(world.borders, world.unit) }; decoded.set(world, out); }
+  return out;
+}
+
+const MAP_MIN_SPAN = 3;     // degrés : une seule ville ou deux villes proches
+const MAP_PAD = 0.35;       // marge autour des villes (part de l'étendue)
+const mercY = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (Math.max(-85, Math.min(85, lat)) * Math.PI) / 360));
+const toRad = (deg: number) => (deg * Math.PI) / 180;
+
+/** Le trajet d'étape en étape sur une vraie carte (mer, terres, frontières), en SVG. Vide sans ville située. */
+export function routeSvg(src: MagazineSource, w: number, h: number, world?: WorldOutline): string {
   const pts = src.stops.filter(s => s.lat !== null && s.lng !== null) as (MagazineSource['stops'][number] & { lat: number; lng: number })[];
-  if (pts.length < 2) return '';
+  if (pts.length === 0) return '';
+  // Cadre : les villes + une marge, au moins MAP_MIN_SPAN degrés, au format du cadre (Mercator)
   const lats = pts.map(p => p.lat); const lngs = pts.map(p => p.lng);
-  const [minLat, maxLat, minLng, maxLng] = [Math.min(...lats), Math.max(...lats), Math.min(...lngs), Math.max(...lngs)];
-  // Marges : à droite, la place du nom de la ville
-  const [left, right, top, bottom] = [24, 96, 20, 24];
-  const sx = (lng: number) => left + ((lng - minLng) / Math.max(1e-6, maxLng - minLng)) * (w - left - right);
-  const sy = (lat: number) => top + ((maxLat - lat) / Math.max(1e-6, maxLat - minLat)) * (h - top - bottom);
-  const xy = pts.map(p => [sx(p.lng), sy(p.lat)] as const);
+  const spanLng = Math.max(MAP_MIN_SPAN, Math.max(...lngs) - Math.min(...lngs));
+  const spanLat = Math.max(MAP_MIN_SPAN, Math.max(...lats) - Math.min(...lats));
+  const cLng = (Math.max(...lngs) + Math.min(...lngs)) / 2; const cLat = (Math.max(...lats) + Math.min(...lats)) / 2;
+  let x0 = toRad(cLng - (spanLng * (1 + 2 * MAP_PAD)) / 2); let x1 = toRad(cLng + (spanLng * (1 + 2 * MAP_PAD)) / 2);
+  let y0 = mercY(cLat - (spanLat * (1 + 2 * MAP_PAD)) / 2); let y1 = mercY(cLat + (spanLat * (1 + 2 * MAP_PAD)) / 2);
+  // On élargit le côté trop court pour remplir le cadre sans déformer
+  if ((x1 - x0) / (y1 - y0) < w / h) { const half = ((y1 - y0) * (w / h)) / 2; const mid = (x0 + x1) / 2; x0 = mid - half; x1 = mid + half; }
+  else { const half = ((x1 - x0) * (h / w)) / 2; const mid = (y0 + y1) / 2; y0 = mid - half; y1 = mid + half; }
+  const sx = (lng: number) => ((toRad(lng) - x0) / (x1 - x0)) * w;
+  const sy = (lat: number) => ((y1 - mercY(lat)) / (y1 - y0)) * h;
+  const [vMinX, vMaxX] = [(x0 * 180) / Math.PI, (x1 * 180) / Math.PI];
+  const latOf = (my: number) => (Math.atan(Math.sinh(my)) * 180) / Math.PI;
+  const [vMinY, vMaxY] = [latOf(y0), latOf(y1)];
+  const visible = (o: Outline) => o.maxX >= vMinX && o.minX <= vMaxX && o.maxY >= vMinY && o.minY <= vMaxY;
+  const draw = (o: Outline, close: boolean) => {
+    let d = '';
+    for (let i = 0; i < o.pts.length; i += 2) d += `${i === 0 ? 'M' : 'L'}${sx(o.pts[i]!).toFixed(1)},${sy(o.pts[i + 1]!).toFixed(1)}`;
+    return close ? `${d}Z` : d;
+  };
+  const { land, borders } = worldOutlines(world);
+  const landPath = land.filter(visible).map(o => draw(o, true)).join('');
+  const borderPath = borders.filter(visible).map(o => draw(o, false)).join('');
+
   // Courbe douce d'une ville à l'autre (comme la maquette « Carte »)
-  const path = xy.map(([x, y], i) => {
+  const xy = pts.map(p => [sx(p.lng), sy(p.lat)] as const);
+  const route = xy.map(([x, y], i) => {
     if (i === 0) return `M${x.toFixed(1)},${y.toFixed(1)}`;
     const [px, py] = xy[i - 1]!;
     const [mx, my] = [(px + x) / 2 + (y - py) * 0.18, (py + y) / 2 - (x - px) * 0.18];
     return `Q${mx.toFixed(1)},${my.toFixed(1)} ${x.toFixed(1)},${y.toFixed(1)}`;
   }).join(' ');
-  const dots = xy.map(([x, y], i) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${i === xy.length - 1 ? 6 : 5}" fill="${i === xy.length - 1 ? C.braise : C.encre}"/>`
-    + `<text x="${(x + 9).toFixed(1)}" y="${(y + 4).toFixed(1)}" class="city">${e(pts[i]!.name)}</text>`).join('');
-  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><path d="${path}" fill="none" stroke="${C.braise}" stroke-width="2" stroke-dasharray="5 6"/>${dots}</svg>`;
+  const dots = xy.map(([x, y], i) => {
+    const last = i === xy.length - 1 && xy.length > 1;
+    const left = x > w - 90; // nom à gauche près du bord droit
+    return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${last ? 7 : 5.5}" fill="${last ? C.braise : C.encre}" stroke="${C.creme}" stroke-width="2"/>`
+      + `<text x="${(left ? x - 11 : x + 11).toFixed(1)}" y="${(y + 4).toFixed(1)}" class="city"${left ? ' text-anchor="end"' : ''}>${e(pts[i]!.name)}</text>`;
+  }).join('');
+  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" class="map-svg" preserveAspectRatio="xMidYMid slice"><rect width="${w}" height="${h}" fill="${C.mer}"/>`
+    + `<path d="${landPath}" fill="${C.creme}" stroke="${C.gres}" stroke-width="0.8" stroke-linejoin="round"/>`
+    + `<path d="${borderPath}" fill="none" stroke="${C.gres}" stroke-width="0.7" stroke-dasharray="3 3"/>`
+    + (xy.length > 1 ? `<path d="${route}" fill="none" stroke="${C.braise}" stroke-width="2.5" stroke-dasharray="6 6" stroke-linecap="round"/>` : '')
+    + `${dots}</svg>`;
 }
 
 function renderPage(src: MagazineSource, meta: MagazineMeta, page: MagazinePage, index: number, assets: MagazineAssets): string {
@@ -278,7 +348,7 @@ function renderPage(src: MagazineSource, meta: MagazineMeta, page: MagazinePage,
     case 'map': {
       const chips = src.stops.map(s => `<span class="chip">${e(s.name)}</span>`).join('');
       return `<section class="page pad">${folio(src, n, 'Le trajet')}<div class="h1"${T('title')}>${e(text(src, page, 'title'))}</div>
-        <div class="route big fill">${routeSvg(src, 495, 560)}</div><div class="chips">${chips}${meta.km !== null ? `<span class="chip">≈ ${e(fmt(meta.km))} km</span>` : ''}</div></section>`;
+        <div class="route big fill">${routeSvg(src, 515, 590, assets.world)}</div><div class="chips">${chips}${meta.km !== null ? `<span class="chip">≈ ${e(fmt(meta.km))} km</span>` : ''}</div></section>`;
     }
     case 'budget': {
       const max = Math.max(1, ...src.budget.map(b => b.amount));
@@ -348,7 +418,7 @@ body{background:${C.sableClair};font-family:'Bricolage Grotesque',system-ui,sans
 .braise{background:${C.braise}}.q-title{font-weight:800;font-size:54px;line-height:1;letter-spacing:-1.6px;color:${C.creme}}
 .q-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}.q-grid .ph{min-height:151px}.q-ph{height:250px}
 .figs{display:flex;gap:17px}.fig{flex:1;border-top:1.5px solid ${C.encre};padding-top:14px}.fig b{display:block;font-weight:800;font-size:48px;line-height:.95;letter-spacing:-1.44px}.fig span{font-weight:500;font-size:11px;color:${C.brun}}
-.route{background:${C.sableClair};border-radius:12px;padding:16px 10px 10px;overflow:hidden}.route svg{display:block}.city{font-weight:600;font-size:11px;fill:${C.encre}}
+.route{background:${C.sableClair};border-radius:12px;padding:16px 10px 10px;overflow:hidden}.route svg{display:block}.city{font-weight:700;font-size:12px;fill:${C.encre};paint-order:stroke;stroke:${C.creme};stroke-width:3px;stroke-linejoin:round}
 .st-ph{height:250px}.aw-ph{height:189px}.aws{display:flex;flex-direction:column}
 .aw{display:flex;gap:16px;align-items:center;padding:14px 0;border-bottom:1px solid ${C.gres}}.medal{width:52px;height:52px;border-radius:26px;background:${C.braise};color:${C.creme};font-weight:800;font-size:17px;display:flex;align-items:center;justify-content:center}
 .aw i{display:block;font-style:normal;font-weight:500;font-size:9px;letter-spacing:.72px;text-transform:uppercase;color:${C.brun}}.aw b{display:block;font-weight:800;font-size:24px;line-height:1.05}.aw span{font-size:11px;color:${C.brun}}
@@ -368,7 +438,7 @@ body{background:${C.sableClair};font-family:'Bricolage Grotesque',system-ui,sans
 .crew{display:grid;grid-template-columns:repeat(3,1fr);gap:28px 16px;margin-top:16px}.mate{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
 .mate-av{width:96px;height:96px;border-radius:48px;background:${C.sable};display:flex;align-items:center;justify-content:center;font-weight:800;font-size:34px;color:${C.brun};overflow:hidden}.mate-av img{width:100%;height:100%;object-fit:cover}
 .mate b{font-weight:700;font-size:15px}.mate span{font-size:10px;color:${C.braise};text-transform:uppercase;letter-spacing:.6px}
-.route.big{padding:20px 10px;display:flex;align-items:center;justify-content:center}.route.big svg{max-height:100%}.pg i{margin-left:auto;font-style:normal;color:${C.brun}}.km{font-weight:600;font-size:11px;color:${C.brun};letter-spacing:.6px;text-transform:uppercase}
+.route.big{padding:0;background:none;display:flex;border-radius:12px;border:1px solid ${C.gres};overflow:hidden}.route.big svg{display:block;width:100%;height:100%}.pg i{margin-left:auto;font-style:normal;color:${C.brun}}.km{font-weight:600;font-size:11px;color:${C.brun};letter-spacing:.6px;text-transform:uppercase}
 .bars{display:flex;flex-direction:column;gap:14px}.bar{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:12px}.bar-l{display:flex;justify-content:space-between}.bar-l b{font-weight:600;color:${C.brun}}
 .track{flex:none;height:10px;border-radius:5px;background:${C.sable};overflow:hidden}.track div{height:100%;background:${C.braise};border-radius:5px}
 .encre{background:${C.encre};color:${C.creme}}.center{align-items:center;padding:48px;gap:18px}

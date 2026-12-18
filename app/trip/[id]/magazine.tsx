@@ -1,16 +1,16 @@
-// HAKO — Magazine du voyage (maquette « Magazine · défilement complet »,
-// remplace « Album imprimé »). Les vraies pages pré-assemblées par HAKO
-// (photos, phrases cultes, trophées), le format, les exemplaires par membre
-// (−10 % dès 4) et le total. « Modifier les pages » ouvre l'éditeur ; toucher
-// une vignette ouvre l'éditeur de cette page (photos, textes, modèle).
-// « Télécharger le PDF » (gratuit) fabrique le numéro en A4 et ouvre le
-// partage. La commande (impression Prodigi + paiement) ouvre à l'étape
-// suivante : en attendant, « Commander » enregistre l'envie.
-// Deux façons de le faire : « HAKO le crée tout seul » (le numéro proposé) ou
-// « Partir de zéro, avec de l'aide » (éditeur, `start=blank`).
+// HAKO — Magazine du voyage, façon « Travel Book » (Polarsteps) :
+// 1) la couverture en grand, comme un vrai livre : toucher = feuilleter
+//    (magazine-pages.tsx, une page à la fois) ; « Personnaliser » ouvre
+//    l'éditeur ; 2) « Créé en un clic » : ce que HAKO a mis dedans (photos,
+//    chapitres, phrases cultes, trophées, trajet…), avec en lien discret
+//    « partir de zéro, avec de l'aide » (magazine-start.tsx) ou revenir à la
+//    version de HAKO ; 3) le style (format), les exemplaires par membre
+//    (−10 % dès 4), livraison offerte, PDF gratuit ; 4) Commander en bas.
+// La commande (impression Prodigi + paiement) ouvre à l'étape suivante :
+// en attendant, « Commander » enregistre l'envie.
 
-import { useEffect } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ComponentProps, useEffect } from 'react';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -23,20 +23,29 @@ import { MemberAvatar } from '@/components/ui/MemberAvatar';
 import { useMagazine } from '@/hooks/useMagazine';
 import { track } from '@/services/telemetryService';
 import { formatEuros } from '@/utils/dashboardSummary';
-import { COPIES_DISCOUNT_FROM, MAGAZINE_FORMATS, MagazineFormatId } from '@/utils/magazine';
+import { COPIES_DISCOUNT_FROM, HighlightKey, MAGAZINE_FORMATS, MagazineFormatId, monthYear } from '@/utils/magazine';
 
-const THUMB_W = 178;
-const PREVIEW_PAGES = 3;
+type IoniconName = ComponentProps<typeof Ionicons>['name'];
+
+const COVER_RATIO = 0.6;   // largeur de la couverture / largeur de l'écran
 const MEMBER = 46;
 const CHECK = 18;
 const STEP_BTN = 36;
-const RADIO = 20;
+const ICON_BOX = 36;
+
+const HIGHLIGHT_ICON: Record<HighlightKey, IoniconName> = {
+  photos: 'images-outline', story: 'book-outline', quotes: 'chatbubble-ellipses-outline', awards: 'trophy-outline',
+  crew: 'people-outline', route: 'map-outline', budget: 'wallet-outline',
+};
+const FORMAT_ICON: Record<MagazineFormatId, IoniconName> = { magazine: 'newspaper-outline', book: 'book-outline' };
 
 export default function MagazineScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const tripId = id ?? '';
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const m = useMagazine(tripId);
+  const coverW = Math.round(width * COVER_RATIO);
 
   useEffect(() => { if (tripId) track('magazine_viewed', undefined, tripId); }, [tripId]);
 
@@ -53,110 +62,91 @@ export default function MagazineScreen() {
     if (error) Alert.alert('Oups', error);
   };
 
-  const startBlank = () => router.push({ pathname: '/trip/[id]/magazine-edit', params: { id: tripId, start: 'blank' } });
+  const flip = () => router.push({ pathname: '/trip/[id]/magazine-pages', params: { id: tripId } });
+  const customize = () => router.push({ pathname: '/trip/[id]/magazine-edit', params: { id: tripId } });
+  const startBlank = () => router.push({ pathname: '/trip/[id]/magazine-start', params: { id: tripId } });
   const backToHako = () => Alert.alert('Revenir au magazine proposé par HAKO ?', 'Les modifications du groupe seront remplacées.', [
     { text: 'Annuler', style: 'cancel' },
     { text: 'Revenir', style: 'destructive', onPress: () => { void m.resetSpecs().then(err => { if (err) Alert.alert('Oups', err); }); } },
   ]);
-  const ways = [
-    { key: 'hako', on: !m.isCustom, icon: 'sparkles-outline' as const, title: 'HAKO le crée tout seul', detail: 'Photos, récits, phrases cultes et trophées : tout est déjà mis en page.', onPress: m.isCustom ? backToHako : undefined },
-    { key: 'blank', on: m.isCustom, icon: 'create-outline' as const, title: 'Partir de zéro, avec de l’aide', detail: m.isCustom ? 'Votre version, montée par le groupe. Touchez pour la modifier.' : 'Une couverture, puis HAKO te conseille chaque page.', onPress: m.isCustom ? () => router.push({ pathname: '/trip/[id]/magazine-edit', params: { id: tripId } }) : startBlank },
-  ];
 
-  const breakdown = `${m.copies} × ${formatEuros(m.unit)}${m.price.discount > 0 ? ' − 10 %' : ''} · livraison incluse`;
+  const breakdown = `${m.copies} × ${formatEuros(m.unit)}${m.price.discount > 0 ? ' − 10 %' : ''}`;
+  const meta = m.source ? `N°01 · ${m.pages.length} pages · ${monthYear(m.source.trip.startDate)}` : '';
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} showsVerticalScrollIndicator={false}>
-        <View style={styles.head}>
-          <Text style={styles.title}>Votre voyage, en magazine</Text>
-          <Text style={styles.sub}>
-            {m.pages.length > 0 ? `${m.pages.length} pages` : 'Des pages'} mises en page avec vos photos, vos phrases cultes et vos trophées. Tout est modifiable.
-          </Text>
+        {/* La couverture, comme un vrai livre */}
+        <View style={styles.hero}>
+          {m.loading ? <ActivityIndicator color={Colors.accent} style={styles.loader} /> : (
+            <TouchableOpacity onPress={flip} activeOpacity={0.9} accessibilityRole="button" accessibilityLabel="Feuilleter le magazine">
+              <View style={styles.book}>
+                <MagazinePageView html={m.previewHtml([0])} width={coverW} />
+                <View style={styles.spine} />
+              </View>
+            </TouchableOpacity>
+          )}
+          <Text style={styles.title} numberOfLines={2}>{m.tripName || 'Votre magazine'}</Text>
+          <Text style={styles.meta}>{meta}</Text>
+          <View style={styles.heroActions}>
+            <AnimatedPressable style={styles.ghost} onPress={flip} disabled={m.loading} accessibilityRole="button">
+              <Ionicons name="book-outline" size={18} color={Colors.textPrimary} />
+              <Text style={styles.ghostText}>Feuilleter</Text>
+            </AnimatedPressable>
+            <AnimatedPressable style={styles.ghost} onPress={customize} disabled={m.loading} accessibilityRole="button">
+              <Ionicons name="brush-outline" size={18} color={Colors.textPrimary} />
+              <Text style={styles.ghostText}>Personnaliser</Text>
+            </AnimatedPressable>
+          </View>
         </View>
 
-        {/* Comment le faire : HAKO tout seul, ou à la main avec de l'aide */}
+        {/* Créé en un clic : ce que HAKO a mis dedans */}
         {!m.loading && (
           <View style={styles.block}>
-            <SectionLabel>VOTRE MAGAZINE</SectionLabel>
-            {ways.map(w => (
-              <AnimatedPressable
-                key={w.key}
-                style={[styles.format, w.on && styles.formatOn]}
-                onPress={w.onPress}
-                disabled={!w.onPress}
-                scaleTo={Motion.pressScale}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: w.on }}
-              >
-                <View style={[styles.radio, w.on && styles.radioOn]}>{w.on && <View style={styles.radioDot} />}</View>
-                <View style={styles.flex}>
-                  <Text style={styles.formatTitle}>{w.title}</Text>
-                  <Text style={styles.formatSub}>{w.detail}</Text>
+            <SectionLabel>{m.isCustom ? 'VOTRE VERSION' : 'CRÉÉ EN UN CLIC'}</SectionLabel>
+            <View style={styles.card}>
+              <Text style={styles.cardLead}>
+                {m.isCustom ? 'Monté par le groupe, avec :' : 'HAKO a tout mis en page pour vous :'}
+              </Text>
+              {m.highlights.map(h => (
+                <View key={h.key} style={styles.highlight}>
+                  <View style={styles.hIcon}><Ionicons name={HIGHLIGHT_ICON[h.key]} size={18} color={Colors.accent} /></View>
+                  <Text style={styles.hText}>{h.label}</Text>
                 </View>
-                <Ionicons name={w.icon} size={22} color={w.on ? Colors.accent : Colors.textMuted} />
-              </AnimatedPressable>
-            ))}
+              ))}
+            </View>
+            <TouchableOpacity onPress={m.isCustom ? backToHako : startBlank} style={styles.linkRow} accessibilityRole="button">
+              <Text style={styles.linkText}>
+                {m.isCustom ? 'Revenir à la version de HAKO' : 'Envie de le faire vous-mêmes ? Partir de zéro, avec de l’aide'}
+              </Text>
+            </TouchableOpacity>
           </View>
         )}
 
-        {/* Aperçu des premières pages */}
-        {m.loading ? (
-          <ActivityIndicator color={Colors.accent} style={styles.loader} />
-        ) : (
-          <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} style={styles.thumbsScroll} contentContainerStyle={styles.thumbs}>
-            {m.pages.slice(0, PREVIEW_PAGES).map((pg, i) => (
-              <TouchableOpacity
-                key={pg.id}
-                activeOpacity={0.9}
-                onPress={() => router.push({ pathname: '/trip/[id]/magazine-edit', params: { id: tripId, page: String(i) } })}
-                style={styles.thumb}
-                accessibilityLabel={`Modifier la page ${i + 1}`}
-              >
-                <MagazinePageView html={m.previewHtml([i])} width={THUMB_W} />
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-        )}
-
-        <AnimatedPressable
-          style={styles.edit}
-          onPress={() => router.push({ pathname: '/trip/[id]/magazine-edit', params: { id: tripId } })}
-          accessibilityRole="button"
-        >
-          <Ionicons name="grid-outline" size={18} color={Colors.textPrimary} />
-          <Text style={styles.editText}>Modifier les pages</Text>
-        </AnimatedPressable>
-
-        <TouchableOpacity style={styles.pdf} onPress={() => { void downloadPdf(); }} disabled={m.loading || m.exporting} activeOpacity={0.8} accessibilityRole="button">
-          {m.exporting ? <ActivityIndicator color={Colors.accent} /> : <Ionicons name="download-outline" size={18} color={Colors.accent} />}
-          <Text style={styles.pdfText}>{m.exporting ? 'Préparation du PDF…' : 'Télécharger le PDF · gratuit'}</Text>
-        </TouchableOpacity>
-
-        {/* Format */}
+        {/* Style */}
         <View style={styles.block}>
-          <SectionLabel>FORMAT</SectionLabel>
-          {(Object.keys(MAGAZINE_FORMATS) as MagazineFormatId[]).map(f => {
-            const fmt = MAGAZINE_FORMATS[f];
-            const on = m.format === f;
-            return (
-              <AnimatedPressable
-                key={f}
-                style={[styles.format, on && styles.formatOn]}
-                onPress={() => m.setFormat(f)}
-                scaleTo={Motion.pressScale}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: on }}
-              >
-                <View style={[styles.radio, on && styles.radioOn]}>{on && <View style={styles.radioDot} />}</View>
-                <View style={styles.flex}>
+          <SectionLabel>CHOISIS UN STYLE</SectionLabel>
+          <View style={styles.formats}>
+            {(Object.keys(MAGAZINE_FORMATS) as MagazineFormatId[]).map(f => {
+              const fmt = MAGAZINE_FORMATS[f];
+              const on = m.format === f;
+              return (
+                <AnimatedPressable
+                  key={f}
+                  style={[styles.format, on && styles.formatOn]}
+                  onPress={() => m.setFormat(f)}
+                  scaleTo={Motion.pressScale}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: on }}
+                >
+                  <Ionicons name={FORMAT_ICON[f]} size={24} color={on ? Colors.accent : Colors.textMuted} />
                   <Text style={styles.formatTitle}>{fmt.title}</Text>
                   <Text style={styles.formatSub}>{f === 'magazine' && m.pages.length > 0 ? `${m.pages.length} pages · ${fmt.detail}` : fmt.detail}</Text>
-                </View>
-                <Text style={[styles.formatPrice, on && styles.formatPriceOn]}>{formatEuros(fmt.price)}</Text>
-              </AnimatedPressable>
-            );
-          })}
+                  <Text style={[styles.formatPrice, on && styles.formatPriceOn]}>{formatEuros(fmt.price)}</Text>
+                </AnimatedPressable>
+              );
+            })}
+          </View>
         </View>
 
         {/* Exemplaires */}
@@ -180,7 +170,7 @@ export default function MagazineScreen() {
             <View style={styles.sep} />
             <View style={styles.copiesRow}>
               <View style={styles.flex}>
-                <Text style={styles.formatTitle}>{m.copies === m.members.length ? 'Un pour chacun' : `${m.copies} exemplaire${m.copies > 1 ? 's' : ''}`}</Text>
+                <Text style={styles.rowTitle}>{m.copies === m.members.length ? 'Un pour chacun' : `${m.copies} exemplaire${m.copies > 1 ? 's' : ''}`}</Text>
                 <Text style={styles.discount}>−10 % dès {COPIES_DISCOUNT_FROM} exemplaires</Text>
               </View>
               <TouchableOpacity style={styles.stepBtn} onPress={m.less} accessibilityLabel="Un exemplaire de moins"><Ionicons name="remove" size={20} color={Colors.textPrimary} /></TouchableOpacity>
@@ -190,15 +180,24 @@ export default function MagazineScreen() {
           </View>
         </View>
 
+        {/* Rassurance */}
+        <View style={styles.perks}>
+          <View style={styles.perk}><Ionicons name="cube-outline" size={18} color={Colors.textMuted} /><Text style={styles.perkText}>Livraison offerte, chez chacun</Text></View>
+          <View style={styles.perk}><Ionicons name="time-outline" size={18} color={Colors.textMuted} /><Text style={styles.perkText}>Imprimé à la demande, reçu en 5 à 7 jours</Text></View>
+          <TouchableOpacity style={styles.perk} onPress={() => { void downloadPdf(); }} disabled={m.loading || m.exporting} accessibilityRole="button">
+            {m.exporting ? <ActivityIndicator color={Colors.accent} /> : <Ionicons name="download-outline" size={18} color={Colors.accent} />}
+            <Text style={[styles.perkText, styles.perkLink]}>{m.exporting ? 'Préparation du PDF…' : 'Télécharger le PDF · gratuit'}</Text>
+          </TouchableOpacity>
+        </View>
+
         {/* Total */}
         <View style={styles.totalRow}>
           <View style={styles.flex}>
-            <Text style={styles.totalLabel}>Total</Text>
+            <Text style={styles.rowTitle}>Total</Text>
             <Text style={styles.formatSub}>{breakdown}</Text>
           </View>
           <Text style={styles.totalAmount}>{formatEuros(m.price.total)}</Text>
         </View>
-        <Text style={styles.note}>Imprimé à la demande et livré en 5 à 7 jours. La commande en ligne ouvre très bientôt.</Text>
       </ScrollView>
 
       <StepActions
@@ -217,35 +216,40 @@ export default function MagazineScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: Colors.background },
   flex: { flex: 1 },
-  content: { paddingHorizontal: Spacing.md2, paddingTop: Spacing.md2, gap: Spacing.lg },
-  head: { gap: Spacing.sm },
-  title: { ...Typography.displayTitle, color: Colors.textPrimary },
-  sub: { ...Typography.body, color: Colors.textMuted },
-  loader: { marginVertical: Spacing.xxl },
-  thumbsScroll: { marginHorizontal: -Spacing.md2 },
-  thumbs: { gap: Spacing.sm2, paddingHorizontal: Spacing.md2, paddingBottom: Spacing.sm },
-  thumb: { borderRadius: Radii.sm / 2, overflow: 'hidden', ...Shadows.card },
-  edit: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.sm,
-    paddingVertical: Spacing.md, borderRadius: Radii.full, borderWidth: 1.5, borderColor: Colors.primary,
+  content: { paddingHorizontal: Spacing.md2, gap: Spacing.lg },
+  hero: {
+    alignItems: 'center', gap: Spacing.sm, marginHorizontal: -Spacing.md2,
+    paddingTop: Spacing.lg, paddingBottom: Spacing.lg, paddingHorizontal: Spacing.md2, backgroundColor: Colors.surfaceAlt,
   },
-  editText: { ...Typography.button, color: Colors.textPrimary },
-  pdf: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.sm, marginTop: -Spacing.sm, paddingVertical: Spacing.sm },
-  pdfText: { ...Typography.button, color: Colors.accent },
+  loader: { marginVertical: Spacing.xxl },
+  book: { borderRadius: Radii.sm / 4, overflow: 'hidden', marginBottom: Spacing.sm, ...Shadows.card },
+  spine: { position: 'absolute', left: Spacing.xs, top: 0, bottom: 0, width: 1, backgroundColor: Colors.line },
+  title: { ...Typography.displayTitle, color: Colors.textPrimary, textAlign: 'center' },
+  meta: { ...Typography.body, color: Colors.textMuted },
+  heroActions: { flexDirection: 'row', gap: Spacing.sm2, marginTop: Spacing.sm, alignSelf: 'stretch' },
+  ghost: {
+    flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.sm,
+    paddingVertical: Spacing.md, borderRadius: Radii.full, borderWidth: 1.5, borderColor: Colors.primary, backgroundColor: Colors.background,
+  },
+  ghostText: { ...Typography.button, color: Colors.textPrimary },
   block: { gap: Spacing.sm2 },
+  card: { padding: Spacing.md, gap: Spacing.sm2, borderRadius: Radii.lg, backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.line },
+  cardLead: { ...Typography.body, color: Colors.textMuted },
+  highlight: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm2 },
+  hIcon: { width: ICON_BOX, height: ICON_BOX, borderRadius: Radii.full, backgroundColor: Colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' },
+  hText: { ...Typography.cardTitle, color: Colors.textPrimary, flex: 1 },
+  linkRow: { alignSelf: 'center', paddingVertical: Spacing.xs },
+  linkText: { ...Typography.chip, color: Colors.textMuted, textDecorationLine: 'underline', textAlign: 'center' },
+  formats: { flexDirection: 'row', gap: Spacing.sm2 },
   format: {
-    flexDirection: 'row', alignItems: 'center', gap: Spacing.sm2, padding: Spacing.md2,
-    borderRadius: Radii.lg, backgroundColor: Colors.surface, borderWidth: 2, borderColor: Colors.surface, ...Shadows.card,
+    flex: 1, gap: Spacing.xs, padding: Spacing.md, borderRadius: Radii.lg,
+    backgroundColor: Colors.surface, borderWidth: 2, borderColor: Colors.line,
   },
   formatOn: { borderColor: Colors.accent },
-  radio: { width: RADIO, height: RADIO, borderRadius: Radii.full, borderWidth: 1.5, borderColor: Colors.textTertiary, alignItems: 'center', justifyContent: 'center' },
-  radioOn: { borderColor: Colors.accent },
-  radioDot: { width: RADIO / 2, height: RADIO / 2, borderRadius: Radii.full, backgroundColor: Colors.accent },
-  formatTitle: { ...Typography.cardTitle, color: Colors.textPrimary },
+  formatTitle: { ...Typography.cardTitle, color: Colors.textPrimary, marginTop: Spacing.xs },
   formatSub: { ...Typography.body, color: Colors.textMuted },
-  formatPrice: { ...Typography.cardTitle, color: Colors.textPrimary },
+  formatPrice: { ...Typography.displayValue, color: Colors.textPrimary, marginTop: Spacing.xs },
   formatPriceOn: { color: Colors.accent },
-  card: { padding: Spacing.md, gap: Spacing.md, borderRadius: Radii.lg, backgroundColor: Colors.surface, ...Shadows.card },
   members: { gap: Spacing.md },
   member: { alignItems: 'center', gap: Spacing.xs + 2, maxWidth: MEMBER + Spacing.md },
   memberOff: { opacity: 0.35 },
@@ -256,12 +260,15 @@ const styles = StyleSheet.create({
   memberName: { ...Typography.body, color: Colors.textPrimary },
   sep: { height: 1, backgroundColor: Colors.line },
   copiesRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm2 },
+  rowTitle: { ...Typography.cardTitle, color: Colors.textPrimary },
   discount: { ...Typography.bodySmall, color: Colors.accent },
   stepBtn: { width: STEP_BTN, height: STEP_BTN, borderRadius: Radii.full, borderWidth: 1.5, borderColor: Colors.primary, alignItems: 'center', justifyContent: 'center' },
   stepBtnDark: { backgroundColor: Colors.primary },
   count: { ...Typography.displayValue, color: Colors.textPrimary, minWidth: Spacing.lg, textAlign: 'center' },
+  perks: { gap: Spacing.sm2 },
+  perk: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm2 },
+  perkText: { ...Typography.body, color: Colors.textMuted },
+  perkLink: { color: Colors.accent },
   totalRow: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.sm },
-  totalLabel: { ...Typography.cardTitle, color: Colors.textPrimary },
   totalAmount: { ...Typography.displayTitle, color: Colors.textPrimary },
-  note: { ...Typography.bodySmall, color: Colors.textMuted, textAlign: 'center' },
 });

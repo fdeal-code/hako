@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import {
   assembleMagazine, buildChapters, dateRange, defaultSpecs, longDay, magazineTotal, materialize, parseSpecs, specsForTemplate, tableOfContents,
-  templateLibrary, tripKm, guideSuggestions, starterSpecs, storyLeg, programmeSummary,
+  templateLibrary, tripKm, guideSuggestions, starterSpecs, storyLeg, programmeSummary, magazineHighlights, PHOTO_COUNT,
 } from '../utils/magazine.ts';
 import type { MagazineSource } from '../types/magazine.ts';
 
@@ -141,6 +141,8 @@ test('partir de zéro : couverture + sommaire, puis les pages conseillées dans 
   });
   const start = starterSpecs();
   assert.deepEqual(start.map(s => s.t), ['cover', 'toc']);
+  assert.deepEqual(starterSpecs('typo')[0], { t: 'cover', style: 'typo' });
+  assert.equal(guideSuggestions(src, start, 4).length, 4);
   const first = guideSuggestions(src, start);
   assert.equal(first.length, 3);
   assert.equal(first[0]!.id, 'photo-full');
@@ -167,4 +169,50 @@ test('récit d’étape : trajet, nuits et légende du programme', () => {
   assert.equal(storyLeg(src, 'day:2027-06-05'), null);
   assert.equal(programmeSummary(src, ['2027-06-05']), 'Au programme : Colisée, Pizza.');
   assert.equal(programmeSummary(src, ['2027-06-02']), '');
+});
+
+test('écran Magazine : ce que HAKO a mis dedans', () => {
+  const src = source({
+    photos: Array.from({ length: 12 }, (_, i) => photo(`p${i}`, '2027-06-03')),
+    quotes: [{ text: 'Je connais un raccourci.', speaker: 'Max', dayNumber: 2, place: null, votes: 3 }],
+    stats: { days: 8, places: 3, photos: 12, total: 0, perPerson: 0 },
+  });
+  const pages = assembleMagazine(src);
+  const list = magazineHighlights(src, pages, 12);
+  assert.equal(list[0]?.label, '12 photos mises en page');
+  assert.ok(list.some(h => h.key === 'quotes' && h.label === '1 phrase culte'));
+  assert.ok(!list.some(h => h.key === 'budget'));
+  assert.deepEqual(magazineHighlights(source(), [], 0), []);
+});
+
+test('numéro automatique complet : pages photo du chapitre, logement, bande, budget, texte de fin', () => {
+  const stops = [
+    { name: 'Milan', startDate: '2027-06-02', endDate: '2027-06-04', lat: 45.46, lng: 9.19 },
+    { name: 'Rome', startDate: '2027-06-04', endDate: '2027-06-09', lat: 41.9, lng: 12.5 },
+  ];
+  const photos = [
+    ...Array.from({ length: 7 }, (_, i) => photo(`m${i}`, '2027-06-02', i)),   // Milan : 4 pour le chapitre + 3 → trio
+    ...Array.from({ length: 5 }, (_, i) => photo(`r${i}`, '2027-06-06', i)),   // Rome : 4 + 1 → pleine page
+    ...Array.from({ length: 6 }, (_, i) => photo(`x${i}`, null, i)),           // sans date → une planche
+  ];
+  const src = source({
+    stops, photos, members: ['Fel', 'Max', 'Léa'],
+    lodgings: [{ name: 'L’appart', photo: null, stopName: 'Rome', nights: 5 }],
+    stats: { days: 8, places: 4, photos: photos.length, total: 900, perPerson: 300 },
+  });
+  const specs = defaultSpecs(src);
+  assert.deepEqual(specs.filter(s => s.t === 'photo'), [
+    { t: 'photo', layout: 'trio', key: 'stop:0' }, { t: 'photo', layout: 'full', key: 'stop:1' }, { t: 'photo', layout: 'grid6' },
+  ]);
+  const kinds = specs.map(s => s.t);
+  for (const k of ['lodging', 'crew', 'map', 'stats', 'budget', 'bestof'] as const) assert.ok(kinds.includes(k), k);
+  // La page de fin ne force jamais de pages blanches en plus
+  const withoutEnd = materialize(src, specs.filter(s => s.t !== 'text')).length;
+  assert.equal(kinds.includes('text'), withoutEnd % 4 !== 0);
+  // La page photo d'un chapitre prend les photos de ce chapitre
+  const pages = materialize(src, specs).map(p => p.page);
+  const milan = pages.filter(p => p.kind === 'photo')[0];
+  assert.ok(milan && milan.kind === 'photo' && milan.photos.length > 0 && milan.photos.every(p => p.id.startsWith('m')));
+  assert.equal(milan.kind === 'photo' ? milan.photos.length : 0, milan.kind === 'photo' ? PHOTO_COUNT[milan.layout] : -1);
+  assert.equal(pages.length % 4, 0);
 });

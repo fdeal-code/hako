@@ -1,14 +1,20 @@
 import { createClient } from '@supabase/supabase-js';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
+
+// Rendu web côté serveur (Metro, `output: static`) : pas de `window`, donc pas
+// de stockage de session. Sans ce garde, ouvrir localhost:8081 faisait planter
+// le serveur (« window is not defined »).
+const onServer = Platform.OS === 'web' && typeof window === 'undefined';
 
 export const supabase = createClient(
   process.env.EXPO_PUBLIC_SUPABASE_URL!,
   process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY!,
   {
     auth: {
-      storage:          AsyncStorage,
-      autoRefreshToken: true,
-      persistSession:   true,
+      storage:          onServer ? undefined : AsyncStorage,
+      autoRefreshToken: !onServer,
+      persistSession:   !onServer,
       detectSessionInUrl: false,
     },
   }

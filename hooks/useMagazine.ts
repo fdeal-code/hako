@@ -13,12 +13,13 @@ import { createMagazinePdf, embeddedFontCss, PRINT_SCALE, shareMagazinePdf } fro
 import { track } from '@/services/telemetryService';
 import { categoryMeta } from '@/types/budget';
 import { MagazineSource, PageSpec } from '@/types/magazine';
-import { defaultSpecs, magazineTotal, MAGAZINE_FORMATS, MagazineFormatId, materialize, parseSpecs, tableOfContents, tripKm } from '@/utils/magazine';
+import { defaultSpecs, magazineHighlights, magazineTotal, MAGAZINE_FORMATS, MagazineFormatId, materialize, parseSpecs, tableOfContents, tripKm } from '@/utils/magazine';
 import { nightsBetween } from '@/utils/tripStops';
-import { renderMagazineHtml } from '@/utils/magazineHtml';
+import { photoSlots, renderMagazineHtml } from '@/utils/magazineHtml';
 import { LOGO_SCEAU, LOGO_TAMPON_CREME } from '@/utils/magazineLogo';
+import { BORDERS, LAND, OUTLINE_UNIT } from '@/utils/worldOutline';
 
-const ASSETS = { sceau: LOGO_SCEAU, tampon: LOGO_TAMPON_CREME };
+const ASSETS = { sceau: LOGO_SCEAU, tampon: LOGO_TAMPON_CREME, world: { land: LAND, borders: BORDERS, unit: OUTLINE_UNIT } };
 
 export function useMagazine(tripId: string) {
   const p = usePastTrip(tripId);
@@ -79,6 +80,12 @@ export function useMagazine(tripId: string) {
   const placed = useMemo(() => (source ? materialize(source, specs) : []), [source, specs]);
   const pages = useMemo(() => placed.map(pl => pl.page), [placed]);
   const meta = useMemo(() => ({ toc: tableOfContents(pages), km: source ? tripKm(source.stops) : null }), [pages, source]);
+  /** Ce que HAKO a mis dedans (écran Magazine) */
+  const highlights = useMemo(() => {
+    if (!source) return [];
+    const used = new Set(pages.flatMap(pg => photoSlots(source, pg).map(sl => sl.photo?.id ?? null)).filter((x): x is string => x !== null));
+    return magazineHighlights(source, pages, used.size);
+  }, [source, pages]);
   /** Aperçu d'une ou plusieurs pages (WebView) */
   const previewHtml = (only?: number[]) => (source ? renderMagazineHtml(source, pages, meta, ASSETS, { only, preview: true }) : '');
   /** Aperçu d'un autre plan (brouillon de l'éditeur) ; `only` + `edit` : une page touchable de l'éditeur de page */
@@ -140,7 +147,7 @@ export function useMagazine(tripId: string) {
 
   return {
     loading: !source, error: p.error, me: p.userId, tripName: p.data?.trip.name ?? '',
-    source, specs, placed, pages, previewHtml, previewOf, exportPdf, exporting, isCustom: saved !== null, saveSpecs, resetSpecs,
+    source, specs, placed, pages, highlights, previewHtml, previewOf, exportPdf, exporting, isCustom: saved !== null, saveSpecs, resetSpecs,
     members, recipients, copies, more, less, toggleRecipient,
     format, setFormat, unit, price,
   };
