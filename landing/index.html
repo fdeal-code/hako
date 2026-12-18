@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>HAKO · Le voyage entre potes, sans le chaos</title>
+  <meta name="description" content="Envies, votes, planning, dépenses, souvenirs. Tout votre voyage entre potes dans une seule boîte, et tout le monde s’y retrouve. Gratuit, sans pub.">
+  <meta name="theme-color" content="#1a1815">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="HAKO · Le voyage entre potes, sans le chaos">
+  <meta property="og:description" content="Envies, votes, planning, dépenses, souvenirs. Tout votre voyage dans une seule boîte.">
+  <meta property="og:image" content="assets/hero-bg.jpg">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/BricolageGrotesque_800ExtraBold.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="fonts/BricolageGrotesque_700Bold.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- ───────── HERO ───────── -->
+  <header class="hero" id="top">
+    <div class="hero__bg" data-parallax="0.25" aria-hidden="true">
+      <img src="assets/hero-bg.jpg" alt="" fetchpriority="high">
+    </div>
+    <div class="hero__veil" aria-hidden="true"></div>
+    <p class="hero__giant" aria-hidden="true"><span>H</span><span>A</span><span>K</span><span>O</span></p>
+
+    <nav class="nav" aria-label="Navigation principale">
+      <a class="nav__logo" href="#top" aria-label="HAKO, retour en haut"><img src="assets/logo-horizontal.svg" width="100.335" height="30" alt="hako"></a>
+      <a class="nav__link" href="#fonctionnalites">Fonctionnalités</a>
+      <a class="nav__link" href="#comment">Comment ça marche</a>
+      <a class="nav__link" href="#magazine">Le magazine</a>
+      <span class="nav__right">
+        <a class="nav__cta" href="#telecharger">Télécharger</a>
+        <button class="nav__burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu"><span></span><span></span></button>
+      </span>
+    </nav>
+    <div class="nav__sheet" id="menu">
+      <a href="#fonctionnalites">Fonctionnalités</a>
+      <a href="#comment">Comment ça marche</a>
+      <a href="#magazine">Le magazine</a>
+      <a href="#telecharger">Télécharger l’app</a>
+    </div>
+
+    <div class="hero__inner">
+      <div class="hero__copy">
+        <h1 class="hero__title">
+          <span class="line"><span class="line__in">Le voyage entre potes,</span></span>
+          <span class="line"><span class="line__in">sans le chaos.</span></span>
+        </h1>
+        <p class="hero__lead reveal" style="--d:.35s">Envies, votes, planning, dépenses, souvenirs. Tout votre voyage dans une seule boîte, et tout le monde s’y retrouve.</p>
+        <div class="hero__ctas reveal" style="--d:.5s">
+          <a class="btn btn--braise" href="#telecharger">Télécharger sur iPhone</a>
+          <a class="btn btn--ghost" href="#telecharger">Android</a>
+        </div>
+        <a class="btn btn--braise hero__cta-mobile reveal" style="--d:.5s" href="#telecharger"><img src="assets/ico-apple.svg" width="18" height="18" alt="">Télécharger l’app</a>
+      </div>
+
+      <div class="hero__phone-wrap" aria-hidden="true">
+        <div class="hero__phone">
+         <div class="hero__tilt" data-tilt>
+          <div class="phone phone--hero">
+            <div class="ph-cover">
+              <img class="ph-cover__img" src="assets/hero-cover.jpg" alt="">
+              <div class="ph-cover__in">
+                <p class="ph-cover__title">ITALIE</p>
+                <div class="ph-cover__row">
+                  <span class="ph-badge">02 → 09 juin</span>
+                  <span class="ph-avatars">
+                    <img src="assets/avatar.png" width="38.473" height="38.473" alt="">
+                    <img src="assets/avatar.png" width="38.473" height="38.473" alt="">
+                    <img src="assets/avatar.png" width="38.473" height="38.473" alt="">
+                    <span class="ph-round ph-round--sm"><img src="assets/hero-add-small.svg" alt=""></span>
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div class="statusbar statusbar--light">
+              <span class="statusbar__time">9:41</span><span class="statusbar__island"></span>
+              <span class="statusbar__levels"><img src="assets/sb-cell-white.svg" alt=""><img src="assets/sb-wifi-white.svg" alt=""><img src="assets/sb-battery-white.svg" alt=""></span>
+            </div>
+
+            <div class="ph-grid">
+              <div class="ph-row">
+                <div class="tile tile--doc pop">
+                  <p class="tile__title">DOCUMENT</p>
+                  <div class="tile__list"><span>Passeport</span><span>Billets d’avion</span><span>Réservation</span></div>
+                </div>
+                <div class="tile tile--plan pop">
+                  <div class="tile__head"><p class="tile__title">PLANNING</p><img class="tile__cal" src="assets/hero-calendar.svg" alt=""></div>
+                  <p class="tile__date"><b>02/06</b> Départ de Lyon</p>
+                </div>
+              </div>
+              <div class="ph-row">
+                <div class="tile tile--map pop"><img src="assets/hero-map.png" alt=""></div>
+                <div class="tile tile--wish pop">
+                  <p class="tile__title">VOS ENVIES</p>
+                  <p class="tile__empty">Espace vide</p>
+                </div>
+              </div>
+              <div class="ph-row ph-row--stretch">
+                <div class="tile tile--help pop">
+                  <p class="tile__help-title">ON T’AIDE <img src="assets/hero-plus-small.svg" alt=""></p>
+                  <div class="help">
+                    <div class="help__item"><img class="help__ico" src="assets/hero-bed.svg" alt=""><span class="help__txt"><b>Logements</b><i>3 villes</i></span><img class="help__chev" src="assets/hero-chevron1.svg" alt=""></div>
+                    <div class="help__item"><img class="help__ico" src="assets/hero-ticket.svg" alt=""><span class="help__txt"><b>Activités</b><i>14 idées</i></span><img class="help__chev" src="assets/hero-chevron2.svg" alt=""></div>
+                  </div>
+                </div>
+                <div class="tile tile--budget pop">
+                  <p class="tile__title">BUDGET</p>
+                  <img src="assets/hero-add-braise.svg" width="29.313" height="29.313" alt="">
+                </div>
+              </div>
+            </div>
+
+            <div class="ph-menu">
+              <span class="ph-round ph-round--line"><img src="assets/hero-arrow-left.svg" alt=""></span>
+              <span class="ph-menu__right">
+                <span class="ph-round ph-round--braise"><img src="assets/hero-add-white.svg" alt=""></span>
+                <span class="ph-round ph-round--line"><img class="ph-filter" src="assets/hero-filter.svg" alt=""></span>
+              </span>
+            </div>
+          </div>
+         </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ───────── BANDEAU DÉFILANT ───────── -->
+  <div class="ticker" aria-hidden="true">
+    <div class="ticker__band">
+      <div class="ticker__track">
+        <div class="ticker__set">
+          <span>ENVIES</span><img src="assets/dot.svg" width="16" height="16" alt="">
+          <span>VOTES</span><img src="assets/dot.svg" width="16" height="16" alt="">
+          <span>PLANNING</span><img src="assets/dot.svg" width="16" height="16" alt="">
+          <span>BUDGET</span><img src="assets/dot.svg" width="16" height="16" alt="">
+          <span>SOUVENIRS</span><img src="assets/dot.svg" width="16" height="16" alt="">
+          <span>MAGAZINE</span><img src="assets/dot.svg" width="16" height="16" alt="">
+        </div>
+        <div class="ticker__set">
+          <span>ENVIES</span><img src="assets/dot.svg" width="16" height="16" alt="">
+          <span>VOTES</span><img src="assets/dot.svg" width="16" height="16" alt="">
+          <span>PLANNING</span><img src="assets/dot.svg" width="16" height="16" alt="">
+          <span>BUDGET</span><img src="assets/dot.svg" width="16" height="16" alt="">
+          <span>SOUVENIRS</span><img src="assets/dot.svg" width="16" height="16" alt="">
+          <span>MAGAZINE</span><img src="assets/dot.svg" width="16" height="16" alt="">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <main>
+  <!-- ───────── DU CHAOS AU PLAN ───────── -->
+  <section class="chaos" aria-labelledby="chaos-title">
+    <div class="wrap">
+      <div class="chaos__head">
+        <h2 class="display display--128" id="chaos-title">
+          <span class="line"><span class="line__in">Du chaos</span></span>
+          <span class="line"><span class="line__in braise">au plan.</span></span>
+        </h2>
+        <p class="lead reveal">Le groupe WhatsApp, c’est 312 messages, quatre liens d’Airbnb et personne ne sait qui a payé quoi. Dans HAKO, chaque idée devient une envie, chaque envie se vote, et c’est réglé.</p>
+      </div>
+
+      <div class="ba" data-fit="desktop" data-w="1280" data-h="560">
+        <div class="ba__scale">
+          <div class="ba__before reveal-tilt" style="--r:-2deg">
+            <p class="ba__label">Sans HAKO</p>
+            <div class="bubble" style="left:32px;top:36px"><b>Hugo</b><span>Quelqu’un a le lien de l’Airbnb ?</span></div>
+            <div class="bubble bubble--dark" style="left:255px;top:112px"><b>Sarah</b><span>Lequel ? Il y en a quatre dans le fil</span></div>
+            <div class="bubble" style="left:32px;top:188px"><b>Léa</b><span>On vote où pour samedi ??</span></div>
+            <div class="bubble" style="left:32px;top:264px"><b>Hugo</b><span>Je te dois combien déjà ?</span></div>
+            <div class="bubble bubble--dark" style="left:240px;top:340px"><b>Toi</b><span>Vous avez vu mon message d’hier ?</span></div>
+            <p class="ba__unread"><span data-count-to="312">312</span> messages non lus</p>
+          </div>
+
+          <div class="ba__arrow"><img src="assets/arrow-right.svg" width="34" height="34" alt=""></div>
+
+          <div class="ba__after reveal-tilt" style="--r:2deg">
+            <p class="ba__label ba__label--braise">Avec HAKO</p>
+            <div class="phone phone--wishes">
+              <div class="statusbar statusbar--dark">
+                <span class="statusbar__time">9:41</span><span class="statusbar__island"></span>
+                <span class="statusbar__levels"><img src="assets/sb-cell-black.svg" alt=""><img src="assets/sb-wifi-black.svg" alt=""><img src="assets/sb-battery-black.svg" alt=""></span>
+              </div>
+              <p class="pw-title">Vos envies</p>
+              <div class="pw-filters">
+                <span class="chip chip--on">À voter · 3</span><span class="chip">Validées · 5</span><span class="chip">Toutes</span><span class="chip">Écartées</span>
+              </div>
+              <div class="pw-scroll">
+                <div class="pw-list">
+                  <div class="pw-meta">
+                    <span class="pw-city">Toutes les villes <img src="assets/chev-down.svg" alt=""></span>
+                    <span class="pw-hint">C’est à toi de voter sur 3 envies</span>
+                  </div>
+
+                  <article class="wish">
+                    <div class="wish__photo"><img src="assets/wish-kayak.jpg" alt="">
+                      <span class="wish__tag">Activité · Rome</span><span class="wish__price">45 €/pers</span>
+                      <p class="wish__name">Kayak au lever du soleil</p>
+                    </div>
+                    <div class="wish__body">
+                      <div class="wish__votes">
+                        <span class="avs">
+                          <span class="av"><img src="assets/av-photo.png" alt=""><span class="av__ok"><img src="assets/ck1.svg" alt=""></span></span>
+                          <span class="av"><img src="assets/av-photo.png" alt=""><span class="av__ok"><img src="assets/ck2.svg" alt=""></span></span>
+                          <span class="av av--empty"><img src="assets/av-empty.png" alt=""><i>?</i></span>
+                          <span class="av av--empty"><img src="assets/av-empty.png" alt=""><i>?</i></span>
+                        </span>
+                        <span class="wish__count"><b>2 partants · 2 en attente</b><span class="bars"><i class="on"></i><i class="on"></i><i></i><i></i></span></span>
+                      </div>
+                      <div class="wish__btns"><span class="vbtn"><img src="assets/thumb-down.svg" alt="">Bof</span><span class="vbtn vbtn--on"><img src="assets/thumb-up.svg" alt="">Partant !</span></div>
+                    </div>
+                  </article>
+
+                  <article class="wish">
+                    <div class="wish__photo"><img src="assets/wish-braies.jpg" alt="">
+                      <span class="wish__tag wish__tag--dark"><img src="assets/tiktok.svg" alt="">TikTok · Braies</span><span class="wish__price">25 €/pers</span>
+                      <p class="wish__name">Lac de Braies au lever du soleil</p>
+                      <span class="wish__play"><img src="assets/play.svg" alt=""></span>
+                    </div>
+                    <div class="wish__body">
+                      <div class="wish__votes">
+                        <span class="avs">
+                          <span class="av av--empty"><img src="assets/av-empty.png" alt=""><i>?</i></span>
+                          <span class="av"><img src="assets/av-photo.png" alt=""><span class="av__ok"><img src="assets/ck3.svg" alt=""></span></span>
+                          <span class="av"><img src="assets/av-photo.png" alt=""><span class="av__ok"><img src="assets/ck4.svg" alt=""></span></span>
+                          <span class="av av--empty"><img src="assets/av-empty.png" alt=""><i>?</i></span>
+                        </span>
+                        <span class="wish__count"><b>2 partants · 2 en attente</b><span class="bars"><i class="on"></i><i class="on"></i><i></i><i></i></span></span>
+                      </div>
+                      <div class="wish__btns"><span class="vbtn"><img src="assets/thumb-down2.svg" alt="">Bof</span><span class="vbtn vbtn--on"><img src="assets/thumb-up2.svg" alt="">Partant !</span></div>
+                    </div>
+                  </article>
+
+                  <article class="wish">
+                    <div class="wish__photo"><img src="assets/wish-auberge.jpg" alt="">
+                      <span class="wish__tag">Logement · Rome · 3 nuits</span><span class="wish__price">47 €/pers</span>
+                      <p class="wish__name">Auberge Trastevere</p>
+                    </div>
+                    <div class="wish__body">
+                      <div class="wish__votes">
+                        <span class="avs">
+                          <span class="av"><img src="assets/av-photo.png" alt=""><span class="av__ok"><img src="assets/ck5.svg" alt=""></span></span>
+                          <span class="av"><img src="assets/av-photo.png" alt=""><span class="av__ok av__ok--dark"><img src="assets/x-small.svg" alt=""></span></span>
+                          <span class="av av--empty"><img src="assets/av-empty.png" alt=""><i>?</i></span>
+                          <span class="av av--empty"><img src="assets/av-empty.png" alt=""><i>?</i></span>
+                        </span>
+                        <span class="wish__count"><b>1 partant · 1 bof · 2 en attente</b><span class="bars"><i class="on"></i><i class="dark"></i><i></i><i></i></span></span>
+                      </div>
+                      <div class="wish__btns"><span class="vbtn"><img src="assets/thumb-down3.svg" alt="">Bof</span><span class="vbtn vbtn--on"><img src="assets/thumb-up3.svg" alt="">Partant !</span></div>
+                    </div>
+                  </article>
+                </div>
+              </div>
+              <div class="ph-menu ph-menu--wishes">
+                <span class="ph-round ph-round--line"><img src="assets/arrow-left.svg" alt=""></span>
+                <span class="ph-menu__right">
+                  <span class="ph-round ph-round--braise"><img src="assets/add-white.svg" alt=""></span>
+                  <span class="ph-round ph-round--line"><img class="ph-filter" src="assets/filter.svg" alt=""></span>
+                </span>
+              </div>
+            </div>
+            <p class="ba__punch">Dans HAKO :<br>1 envie, 4 votes,<br>c’est réglé.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────── FONCTIONNALITÉS · BENTO ───────── -->
+  <section class="bento-sec" id="fonctionnalites" aria-labelledby="bento-title">
+    <div class="wrap">
+      <div class="bento-sec__head">
+        <h2 class="display display--96" id="bento-title">
+          <span class="line"><span class="line__in">Tout le voyage,</span></span>
+          <span class="line"><span class="line__in braise">dans une seule boîte.</span></span>
+        </h2>
+        <p class="bento-sec__aside reveal">HAKO veut dire « boîte » en japonais.<br>C’est exactement ce que c’est.</p>
+      </div>
+
+      <div class="bento-fit" data-fit="desktop" data-w="1280" data-h="1070">
+      <div class="bento">
+       <div class="bento__row bento__row--top">
+        <!-- 01 · Envies & votes -->
+        <article class="card card--votes reveal" data-spot>
+          <p class="card__eyebrow braise">01 · Envies &amp; votes</p>
+          <h3 class="card__title card__title--46">Chacun propose,<br>le groupe décide.</h3>
+          <p class="card__text">Une activité vue sur TikTok, un logement repéré sur Booking : tout le monde ajoute, tout le monde vote.</p>
+          <div class="card__phone card__phone--votes" data-depth="18">
+            <div class="phone phone--vote">
+              <div class="pv-cover">
+                <img class="ph-cover__img" src="assets/wish-kayak.jpg" alt="">
+                <div class="ph-cover__in">
+                  <p class="pv-cover__title">KAYAK</p>
+                  <div class="ph-cover__row">
+                    <span class="ph-badge pv-badge">Activité · Rome</span>
+                    <span class="ph-avatars pv-avatars">
+                      <img src="assets/b-avatar.png" alt=""><img src="assets/b-avatar.png" alt=""><img src="assets/b-avatar.png" alt="">
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <div class="statusbar statusbar--light">
+                <span class="statusbar__time">9:41</span><span class="statusbar__island"></span>
+                <span class="statusbar__levels"><img src="assets/b-sb-cell-white.svg" alt=""><img src="assets/b-sb-wifi-white.svg" alt=""><img src="assets/b-sb-battery-white.svg" alt=""></span>
+              </div>
+              <div class="pv-sheet">
+                <div class="pv-titles"><p class="pv-name">Kayak au lever du soleil</p><p class="pv-sub">Sur le Tibre · via GetYourGuide · ★ 4,8</p></div>
+                <div class="pv-facts">
+                  <div class="pv-fact"><b>QUAND</b><span><strong>06:30</strong><i>durée 2 h</i></span></div>
+                  <div class="pv-fact pv-fact--dark"><b>PRIX</b><span><strong>45 €</strong><i>par personne</i></span></div>
+                </div>
+                <div class="pv-votes">
+                  <div class="pv-votes__head"><b>VOTES DU GROUPE</b><span><em data-vote-count>2</em> / 4 partants</span></div>
+                  <div class="pv-list">
+                    <div class="pv-row"><img src="assets/b-av-lea.png" alt=""><span class="pv-who"><b>Léa</b><i>Partante · « trop hâte »</i></span><span class="pv-ok"><img src="assets/b-check1.svg" alt=""></span></div>
+                    <div class="pv-row"><img src="assets/b-av-lea.png" alt=""><span class="pv-who"><b>Hugo</b><i>Partant</i></span><span class="pv-ok"><img src="assets/b-check2.svg" alt=""></span></div>
+                    <div class="pv-row"><img src="assets/b-av-sarah.png" alt=""><span class="pv-who"><b>Sarah</b><i>Pas encore voté</i></span><span class="pv-nudge"><img src="assets/b-bell.svg" alt="">Relancer</span></div>
+                    <div class="pv-row pv-row--me"><img src="assets/b-av-toi.png" alt=""><span class="pv-who"><b>Toi</b><i class="braise" data-me-status>À toi de voter</i></span><span class="pv-ok pv-ok--late"><img src="assets/b-check1.svg" alt=""></span></div>
+                  </div>
+                  <p class="pv-note">Validée automatiquement dès 3 partants sur 4.</p>
+                </div>
+              </div>
+              <div class="pv-actions">
+                <span class="ph-round ph-round--line"><img src="assets/b-arrow-left.svg" alt=""></span>
+                <span class="ph-round ph-round--line"><img src="assets/b-thumb-down.svg" alt=""></span>
+                <span class="pv-cta"><img src="assets/b-thumb-up.svg" alt="">Partant !</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- 02 · Planning -->
+        <article class="card card--planning reveal" style="--d:.1s" data-spot>
+          <p class="card__eyebrow">02 · Planning</p>
+          <h3 class="card__title card__title--48">Un planning<br>que tout le<br>monde suit.</h3>
+          <div class="card__phone card__phone--plan" data-depth="24">
+            <div class="phone phone--plan">
+              <div class="statusbar statusbar--dark">
+                <span class="statusbar__time">9:41</span><span class="statusbar__island"></span>
+                <span class="statusbar__levels"><img src="assets/b-sb-cell-black.svg" alt=""><img src="assets/b-sb-wifi-black.svg" alt=""><img src="assets/b-sb-battery-black.svg" alt=""></span>
+              </div>
+              <p class="pp-title">Planning</p>
+              <div class="pp-days">
+                <span class="day"><i>MAR</i><b>02</b><img src="assets/b-day-dot.svg" alt=""></span>
+                <span class="day"><i>MER</i><b>03</b><img src="assets/b-day-dot.svg" alt=""></span>
+                <span class="day"><i>JEU</i><b>04</b><img src="assets/b-day-dot.svg" alt=""></span>
+                <span class="day day--on"><i>VEN</i><b>05</b><img class="day__two" src="assets/b-day-dots2.svg" alt=""></span>
+                <span class="day"><i>SAM</i><b>06</b><img src="assets/b-day-dot-b.svg" alt=""></span>
+                <span class="day"><i>DIM</i><b>07</b><img class="day__two" src="assets/b-day-dots2b.svg" alt=""></span>
+                <span class="day"><i>LUN</i><b>08</b><img src="assets/b-day-dot-c.svg" alt=""></span>
+                <span class="day"><i>MAR</i><b>09</b><img src="assets/b-day-dot-c.svg" alt=""></span>
+              </div>
+              <div class="pp-legend">
+                <span><img src="assets/b-leg-rome.svg" alt="">Rome</span><span><img src="assets/b-leg-florence.svg" alt="">Florence</span><span><img src="assets/b-leg-braies.svg" alt="">Braies</span>
+              </div>
+              <div class="pp-list">
+                <p class="pp-day">ROME · VEN. 05 JUIN · DERNIER JOUR</p>
+                <div class="pp-line"><span class="pp-time">09:00</span><div class="slot"><p class="slot__t"><img src="assets/b-ico-bag.svg" alt="">CHECK-OUT ARTEMIDE</p><p class="slot__m"><span>Avant 11:00</span><span>Consigne à Termini</span></p></div></div>
+                <div class="pp-line"><span class="pp-time braise">11:30</span><div class="slot slot--dark"><p class="slot__t"><img src="assets/b-ico-train.svg" alt="">TRAIN → FLORENCE</p><p class="slot__m"><span class="braise">Roma Termini</span><span>1 h 30 · billets ✓</span></p></div></div>
+                <div class="pp-arrive"><img src="assets/b-florence.png" alt=""><span><b>ARRIVÉE À FLORENCE</b><i>Étape 2 · 05 → 07 juin · 2 nuits</i></span><em>2</em></div>
+                <div class="pp-line"><span class="pp-time">14:00</span><div class="slot"><p class="slot__t"><img src="assets/b-ico-home.svg" alt="">APPART DUOMO VIEW</p><p class="slot__m"><span>Check-in 14:00</span><span>Code boîte : 4821</span></p></div></div>
+                <div class="pp-line"><span class="pp-time">19:30</span><div class="slot"><p class="slot__t"><img src="assets/b-ico-glass.svg" alt="">APÉRO PIAZZALE</p><p class="slot__m"><span>Envie validée</span><span>3 partants</span></p></div></div>
+              </div>
+              <div class="ph-menu ph-menu--plan">
+                <span class="ph-round ph-round--line"><img src="assets/b-arrow-left2.svg" alt=""></span>
+                <span class="ph-menu__right">
+                  <span class="ph-round ph-round--braise"><img src="assets/b-add-white.svg" alt=""></span>
+                  <span class="ph-round ph-round--line"><img class="ph-filter" src="assets/b-filter.svg" alt=""></span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+       </div>
+       <div class="bento__row bento__row--bottom">
+        <!-- 03 · Budget -->
+        <article class="card card--budget reveal" data-spot>
+          <p class="card__eyebrow braise">03 · Budget</p>
+          <p class="budget__total"><span data-count-to="1248" data-format="space">1 248</span> €</p>
+          <p class="budget__text">partagés en un tap,<br>au centime près.</p>
+          <ul class="budget__rows">
+            <li><b>Léa</b><span class="braise">+ 86 €</span></li>
+            <li><b>Hugo</b><span>− 34 €</span></li>
+            <li><b>Sarah</b><span>− 52 €</span></li>
+          </ul>
+        </article>
+
+        <!-- 04 · Souvenirs -->
+        <article class="card card--memories reveal" style="--d:.1s" data-spot>
+          <img class="memories__bg" src="assets/b-souvenirs.jpg" alt="">
+          <p class="card__eyebrow">04 · Souvenirs</p>
+          <div class="polaroid polaroid--a" style="--rot:-8deg"><img src="assets/hero-bg.jpg" alt=""></div>
+          <div class="polaroid polaroid--b" style="--rot:6deg"><img src="assets/b-florence.png" alt=""></div>
+          <h3 class="card__title card__title--48 memories__title">Et après,<br>on revit tout.</h3>
+        </article>
+
+        <!-- Chiffre -->
+        <article class="card card--stat reveal" style="--d:.2s">
+          <p class="stat__big"><span data-count-to="30">30</span> s</p>
+          <p class="stat__text">pour créer un voyage et inviter toute la bande.</p>
+          <p class="stat__zero"><span>0 tableur.</span><span>0 relance.</span><span>0 embrouille.</span></p>
+        </article>
+       </div>
+      </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────── COMMENT ÇA MARCHE · CARTE D’EMBARQUEMENT ───────── -->
+  <section class="board-sec" id="comment" aria-labelledby="board-title">
+    <div class="wrap">
+      <p class="eyebrow eyebrow--14 reveal">Comment ça marche</p>
+      <h2 class="display display--104" id="board-title">
+        <span class="line"><span class="line__in">Embarquement</span></span>
+        <span class="line"><span class="line__in braise">en 3 étapes.</span></span>
+      </h2>
+
+      <div class="ticket-fit" data-fit="desktop" data-w="1280" data-h="433">
+      <div class="ticket-wrap">
+        <div class="ticket">
+          <ol class="ticket__steps">
+            <li class="step"><p class="step__n">Étape 01</p><p class="step__t">CRÉE</p><p class="step__d">Destination, dates, photo de couverture. Trente secondes, pas plus.</p></li>
+            <li class="step"><p class="step__n">Étape 02</p><p class="step__t">INVITE</p><p class="step__d">Un lien dans le groupe, et toute la bande est dedans.</p></li>
+            <li class="step"><p class="step__n">Étape 03</p><p class="step__t">PARS</p><p class="step__d">Envies, planning, budget et souvenirs se remplissent tout seuls.</p></li>
+          </ol>
+          <span class="ticket__perf" aria-hidden="true"></span>
+          <div class="ticket__stub">
+            <p class="stub__brand">HAKO</p>
+            <dl class="stub__info">
+              <div><dt>Passagers</dt><dd><span class="long">Toute la bande</span><span class="short">La bande</span></dd></div>
+              <div><dt>Porte</dt><dd><span class="long">Ton téléphone</span><span class="short">Ton tél.</span></dd></div>
+              <div><dt>Départ</dt><dd><span class="long">Quand vous voulez</span><span class="short">Quand tu veux</span></dd></div>
+            </dl>
+            <div class="stub__barcode" aria-hidden="true"><i style="left:0px;width:6px"></i><i style="left:9px;width:2px"></i><i style="left:14px;width:4px"></i><i style="left:21px;width:8px"></i><i style="left:32px;width:2px"></i><i style="left:37px;width:2px"></i><i style="left:42px;width:6px"></i><i style="left:51px;width:4px"></i><i style="left:58px;width:2px"></i><i style="left:63px;width:8px"></i><i style="left:74px;width:4px"></i><i style="left:81px;width:2px"></i><i style="left:86px;width:6px"></i><i style="left:95px;width:2px"></i><i style="left:100px;width:4px"></i><i style="left:107px;width:2px"></i><i style="left:112px;width:8px"></i><i style="left:123px;width:2px"></i><i style="left:128px;width:4px"></i><i style="left:135px;width:6px"></i><i style="left:144px;width:2px"></i><i style="left:149px;width:4px"></i><i style="left:156px;width:2px"></i><i style="left:161px;width:6px"></i></div>
+            <img class="stub__stamp" src="assets/logo-stamp.svg" width="84" height="84" alt="">
+          </div>
+          <img class="ticket__notch ticket__notch--top" src="assets/notch.svg" width="48" height="48" alt="">
+          <img class="ticket__notch ticket__notch--bottom" src="assets/notch.svg" width="48" height="48" alt="">
+        </div>
+      </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────── LE MAGAZINE ───────── -->
+  <section class="mag-sec" id="magazine" aria-labelledby="mag-title">
+    <div class="mag-sec__inner">
+      <div class="mag-sec__copy">
+        <p class="eyebrow eyebrow--14 reveal">Le magazine</p>
+        <h2 class="display display--84" id="mag-title">
+          <span class="line"><span class="line__in">Fin du voyage.</span></span>
+          <span class="line"><span class="line__in braise">Début du</span></span>
+          <span class="line"><span class="line__in braise">magazine.</span></span>
+        </h2>
+        <p class="mag-sec__text reveal">HAKO met en page vos photos, vos phrases cultes et vos trophées. Vous retouchez ce que vous voulez, on imprime, et chacun reçoit le sien.</p>
+        <p class="price-pill reveal" style="--d:.1s"><b>Dès 15 € l’exemplaire</b><span>· livré chez chacun</span></p>
+      </div>
+
+      <div class="mag-visual" aria-hidden="true" data-fit="always" data-w="740" data-h="640">
+        <div class="mag-visual__scale">
+          <div class="mag-cover" data-parallax-el="-0.06">
+            <div class="mag-cover__in">
+              <img class="mag-cover__bg" src="assets/hero-bg.jpg" alt="">
+              <div class="mag-cover__top"><p class="mag-cover__title">Italie</p><p class="mag-cover__num">N°01<br>Juin 2027</p></div>
+              <p class="mag-cover__kicker">Un magazine HAKO</p>
+              <span class="mag-cover__space"></span>
+              <p class="mag-cover__dest">Italie · 02 → 09 juin 2027</p>
+              <p class="mag-cover__head">Sept jours, cinq potes et un train raté.</p>
+              <p class="mag-cover__names">Fel · Max · Léa · Inès · Tom</p>
+            </div>
+          </div>
+
+          <div class="mag-open" data-parallax-el="0.04">
+            <div class="mag-open__in">
+              <div class="page page--left">
+                <img class="page__photo" src="assets/b-florence.png" alt="">
+                <div class="page__content">
+                  <p class="page__chapter">Chapitre 1 · Mardi 2 juin</p>
+                  <div class="page__day"><p class="page__num">01</p><div><p class="page__title">Rome, enfin.</p><p class="page__sub">Lyon → Milan → Rome · 9 h de train · 27 °C</p></div></div>
+                  <span class="page__space"></span>
+                  <p class="folio"><span>Italie 2027 · N°01</span><span>03</span></p>
+                </div>
+              </div>
+              <div class="page page--right">
+                <p class="folio folio--light"><span>Italie 2027 · N°01</span><span>06</span></p>
+                <p class="page__quotes-title">Phrases cultes</p>
+                <div class="quotes">
+                  <div class="quote"><b>“</b><p>Je connais un raccourci.</p><i>— Inès, jour 4, deux heures avant de retrouver l’hôtel</i></div>
+                  <div class="quote"><b>“</b><p>Un dernier gelato et on rentre.</p><i>— Max, jour 2, quatrième gelato</i></div>
+                  <div class="quote"><b>“</b><p>Non mais là, c’est vraiment le dernier train.</p><i>— Tom, jour 5. Il ne l’était pas.</i></div>
+                  <img class="quote quote--photo" src="assets/b-florence.png" alt="">
+                </div>
+                <img class="page__bottom" src="assets/hero-cover.jpg" alt="">
+              </div>
+              <span class="mag-open__spine"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────── ON PART OÙ ? ───────── -->
+  <section class="cta-sec" id="telecharger" aria-labelledby="cta-title">
+    <h2 class="cta-sec__title" id="cta-title" data-split><span class="cta-sec__w">ON PART</span> <span class="cta-sec__w braise">OÙ&nbsp;?</span></h2>
+    <p class="cta-sec__text reveal">Crée ton premier voyage en 30 secondes. C’est gratuit, sans pub, et la bande te remerciera.</p>
+    <div class="cta-sec__btns reveal" style="--d:.1s">
+      <a class="btn btn--braise btn--lg" href="#" data-store="ios"><img src="assets/ico-apple.svg" width="18" height="18" alt="">Télécharger sur iPhone</a>
+      <a class="btn btn--line btn--lg" href="#" data-store="android"><img src="assets/ico-android.svg" width="18" height="18" alt="">Télécharger sur Android</a>
+    </div>
+  </section>
+  </main>
+
+  <!-- ───────── PIED DE PAGE ───────── -->
+  <footer class="footer">
+    <div class="footer__top">
+      <a href="#top" aria-label="HAKO, retour en haut"><img class="footer__logo" src="assets/logo-footer.svg" width="173.914" height="52" alt="hako"></a>
+      <nav class="footer__links" aria-label="Liens légaux">
+        <a href="#">Mentions légales</a><a href="#">Confidentialité</a><a href="#">CGU</a><a href="#">Contact</a>
+      </nav>
+    </div>
+    <span class="footer__rule"></span>
+    <div class="footer__bottom">
+      <p>© 2026 HAKO · édité par Studio Deal</p>
+      <p>Certains liens vers nos partenaires (Booking, GetYourGuide…) sont affiliés.</p>
+    </div>
+  </footer>
+
+  <script src="main.js" defer></script>
+</body>
+</html>
