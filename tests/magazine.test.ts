@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import {
   assembleMagazine, buildChapters, dateRange, defaultSpecs, longDay, magazineTotal, materialize, parseSpecs, specsForTemplate, tableOfContents,
-  templateLibrary, tripKm,
+  templateLibrary, tripKm, guideSuggestions, starterSpecs, storyLeg, programmeSummary,
 } from '../utils/magazine.ts';
 import type { MagazineSource } from '../types/magazine.ts';
 
@@ -131,4 +131,40 @@ test('parseSpecs : refuse un plan illisible', () => {
   assert.deepEqual(parseSpecs([{ t: 'toc' }]), [{ t: 'toc' }]);
   assert.equal(parseSpecs([{ t: 'pirate' }]), null);
   assert.equal(parseSpecs('x'), null);
+});
+
+test('partir de zéro : couverture + sommaire, puis les pages conseillées dans l’ordre', () => {
+  const src = source({
+    photos: Array.from({ length: 10 }, (_, i) => photo(`p${i}`, '2027-06-03')),
+    quotes: [{ text: 'Je connais un raccourci.', speaker: 'Max', dayNumber: 2, place: null, votes: 1 }],
+    stats: { days: 8, places: 3, photos: 10, total: 0, perPerson: 0 },
+  });
+  const start = starterSpecs();
+  assert.deepEqual(start.map(s => s.t), ['cover', 'toc']);
+  const first = guideSuggestions(src, start);
+  assert.equal(first.length, 3);
+  assert.equal(first[0]!.id, 'photo-full');
+  assert.ok(first.every(s => s.hint.length > 0));
+  // Une page photo déjà là : on ne la reconseille pas ; le trombinoscope ajouté disparaît des conseils
+  const next = guideSuggestions(src, [...start, { t: 'photo', layout: 'full' }, { t: 'crew' }]);
+  assert.ok(!next.some(s => s.id === 'photo-full' || s.id === 'crew'));
+  // Jamais de modèle grisé (pas de dépense → pas de budget)
+  assert.ok(!guideSuggestions(src, [...start, { t: 'photo', layout: 'full' }, { t: 'photo', layout: 'grid6' }, { t: 'crew' }, { t: 'quotes' }, { t: 'stats' }])
+    .some(s => s.id === 'budget'));
+});
+
+test('récit d’étape : trajet, nuits et légende du programme', () => {
+  const src = source({
+    stops: [
+      { name: 'Milan', startDate: '2027-06-02', endDate: '2027-06-04', lat: 45.46, lng: 9.19 },
+      { name: 'Rome', startDate: '2027-06-04', endDate: '2027-06-08', lat: 41.9, lng: 12.5 },
+    ],
+    planning: [{ day: '2027-06-05', time: '10:00', title: 'Colisée' }, { day: '2027-06-05', time: null, title: 'Pizza' }],
+  });
+  const leg = storyLeg(src, 'stop:1');
+  assert.equal(leg?.title, 'Milan → Rome');
+  assert.match(leg?.detail ?? '', /km · 4 nuits/);
+  assert.equal(storyLeg(src, 'day:2027-06-05'), null);
+  assert.equal(programmeSummary(src, ['2027-06-05']), 'Au programme : Colisée, Pizza.');
+  assert.equal(programmeSummary(src, ['2027-06-02']), '');
 });

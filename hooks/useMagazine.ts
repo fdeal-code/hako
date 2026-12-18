@@ -50,6 +50,7 @@ export function useMagazine(tripId: string) {
       issue: 1,
       trip: { name: d.trip.name, destination: d.trip.destination, startDate: d.trip.startDate, endDate: d.trip.endDate, coverUrl: d.trip.coverUrl },
       members: d.members.map(m => m.nickname),
+      avatars: d.members.map(m => m.avatarUrl),
       stops: p.stops.map(s => ({ name: s.place_name, startDate: s.start_date, endDate: s.end_date, lat: s.lat, lng: s.lng })),
       planning,
       photos: d.photos.map(ph => ({

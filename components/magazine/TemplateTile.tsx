@@ -14,7 +14,7 @@ type IoniconName = ComponentProps<typeof Ionicons>['name'];
 const W = 84;
 const H = 119; // A4
 
-const ICON: Record<TemplateInfo['id'], IoniconName> = {
+export const TEMPLATE_ICON: Record<TemplateInfo['id'], IoniconName> = {
   'photo-full': 'image-outline', 'photo-duo': 'albums-outline', 'photo-trio': 'grid-outline', 'photo-grid6': 'apps-outline', 'photo-grid9': 'keypad-outline',
   day: 'sunny-outline', stop: 'flag-outline', lodging: 'bed-outline', text: 'create-outline',
   crew: 'people-outline', quotes: 'chatbubble-ellipses-outline', awards: 'trophy-outline',
@@ -27,7 +27,7 @@ export function TemplateTile({ info, onPress }: { info: TemplateInfo; onPress: (
   return (
     <TouchableOpacity style={[styles.tile, off && styles.off]} onPress={onPress} disabled={off} activeOpacity={0.85} accessibilityRole="button" accessibilityLabel={`Ajouter : ${info.label}`} accessibilityState={{ disabled: off }}>
       <View style={[styles.page, accent && styles.pageAccent]}>
-        <Ionicons name={ICON[info.id]} size={26} color={accent ? Colors.textInverted : Colors.textMuted} />
+        <Ionicons name={TEMPLATE_ICON[info.id]} size={26} color={accent ? Colors.textInverted : Colors.textMuted} />
       </View>
       <Text style={styles.label} numberOfLines={1}>{info.label}</Text>
       {off && <Text style={styles.reason} numberOfLines={2}>{info.disabledReason}</Text>}

@@ -153,6 +153,31 @@ function quoteOf(src: MagazineSource, days: readonly string[], used: Set<Magazin
   return quote;
 }
 
+/** « Au programme : TGV Lyon → Milan, pizza au Duomo. » (vide sans planning) */
+export function programmeSummary(src: MagazineSource, days: readonly string[]): string {
+  const titles = src.planning.filter(p => days.includes(p.day)).map(p => p.title.trim()).filter(Boolean);
+  if (titles.length === 0) return '';
+  const shown = titles.slice(0, 3);
+  const more = titles.length - shown.length;
+  return `Au programme : ${shown.join(', ')}${more > 0 ? ` et ${more} autre${more > 1 ? 's' : ''} moment${more > 1 ? 's' : ''}` : ''}.`;
+}
+
+/** Récit d'une étape de road trip : « Milan → Rome », « 480 km · 4 nuits ». null pour une journée. */
+export function storyLeg(src: MagazineSource, key: string): { index: number; title: string; detail: string } | null {
+  if (!key.startsWith('stop:')) return null;
+  const index = Number(key.slice(5));
+  const stop = src.stops[index];
+  if (!stop) return null;
+  const prev = index > 0 ? src.stops[index - 1] : undefined;
+  const km = prev ? tripKm([prev, stop]) : null;
+  const nights = Math.max(0, Math.round((utc(stop.endDate).getTime() - utc(stop.startDate).getTime()) / DAY_MS));
+  return {
+    index,
+    title: prev ? `${prev.name} → ${stop.name}` : `Arrivée à ${stop.name}`,
+    detail: [km !== null ? `${km} km` : null, nights > 0 ? `${nights} nuit${nights > 1 ? 's' : ''}` : null, dateRange(stop.startDate, stop.endDate)].filter(Boolean).join(' · '),
+  };
+}
+
 export const PHOTO_COUNT: Record<PhotoLayout, number> = { full: 1, duo: 2, trio: 3, grid6: 6, grid9: 9 };
 
 /** Le plan proposé par HAKO (avant retouches du groupe). */
@@ -190,7 +215,7 @@ export function materialize(src: MagazineSource, specs: readonly PageSpec[]): Pl
     return picked;
   };
   const customOf = (sp: PageSpec): MagazinePage['custom'] =>
-    sp.edit && (sp.edit.title || sp.edit.subtitle) ? { title: sp.edit.title, subtitle: sp.edit.subtitle } : undefined;
+    sp.edit && (sp.edit.title || sp.edit.subtitle || sp.edit.body) ? { title: sp.edit.title, subtitle: sp.edit.subtitle, body: sp.edit.body } : undefined;
   const usedQuotes = new Set<MagazineQuote>();
   const out: PlacedPage[] = [];
   let seq = 0;
@@ -210,7 +235,8 @@ export function materialize(src: MagazineSource, specs: readonly PageSpec[]): Pl
         const n = out.filter(o => o.page.kind === 'opening').length + 1;
         push({
           id: id('opening'), kind: 'opening', chapter: n, eyebrow: `Chapitre ${n} · ${longDay(ch.firstDay)}`,
-          title: ch.title, subtitle: ch.subtitle, photo: photosOf(sp, 1, p => !!p.dayDate && ch.days.includes(p.dayDate))[0] ?? null,
+          title: ch.title, subtitle: ch.subtitle, body: programmeSummary(src, ch.days),
+          photo: photosOf(sp, 1, p => !!p.dayDate && ch.days.includes(p.dayDate))[0] ?? null,
         });
         return;
       }
@@ -221,14 +247,19 @@ export function materialize(src: MagazineSource, specs: readonly PageSpec[]): Pl
         const quote = quoteOf(src, ch.days, usedQuotes);
         const programme: ProgrammeLine[] = src.planning.filter(p => ch.days.includes(p.day)).slice(0, MAX_PROGRAMME)
           .map(p => ({ time: p.time ? p.time.slice(0, 5) : '', title: p.title }));
+        const name = ch.title.replace(/\.$/, '');
+        const leg = storyLeg(src, sp.key);
         push({
-          id: id('story'), kind: 'story', chapter: Math.max(1, n), rubric: `${ch.title.replace(/\.$/, '')} · Le récit`,
-          headline: quote ? quote.text : programme.length > 0 ? 'Le programme, et tout ce qui n’était pas prévu.' : 'Ce qu’on en retient.',
-          programme, quote, photos: photosOf(sp, 2, p => !!p.dayDate && ch.days.includes(p.dayDate)),
+          id: id('story'), kind: 'story', chapter: Math.max(1, n), rubric: leg ? `Étape ${leg.index + 1}` : `${name} · Le récit`,
+          eyebrow: leg ? `Étape ${leg.index + 1} sur ${src.stops.length}` : `${name} · Le récit`,
+          headline: leg ? leg.title : quote ? quote.text : 'Ce qu’on en retient.',
+          subtitle: leg ? leg.detail : longDay(ch.firstDay),
+          caption: quote ? `« ${quote.text} » — ${quote.speaker}` : programmeSummary(src, ch.days),
+          programme, quote, photos: photosOf(sp, 3, p => !!p.dayDate && ch.days.includes(p.dayDate)),
         });
         return;
       }
-      case 'text': push({ id: id('text'), kind: 'text', title: sp.title, body: sp.body }); return;
+      case 'text': push({ id: id('text'), kind: 'text', title: sp.title, body: sp.body, photo: photosOf(sp, 1)[0] ?? null }); return;
       case 'photo': {
         const photos = photosOf(sp, PHOTO_COUNT[sp.layout]);
         if (photos.length > 0) push({ id: id('photo'), kind: 'photo', layout: sp.layout, photos, caption: null });
@@ -244,7 +275,7 @@ export function materialize(src: MagazineSource, specs: readonly PageSpec[]): Pl
       case 'awards': if (src.awards.length > 0) push({ id: id('awards'), kind: 'awards', photo: photosOf(sp, 1)[0] ?? null }); return;
       case 'stats': push({ id: id('stats'), kind: 'stats', photo: photosOf(sp, 1)[0] ?? null }); return;
       case 'map': if (tripKm(src.stops) !== null) push({ id: id('map'), kind: 'map' }); return;
-      case 'budget': if (src.stats.total > 0) push({ id: id('budget'), kind: 'budget' }); return;
+      case 'budget': if (src.stats.total > 0) push({ id: id('budget'), kind: 'budget', photo: photosOf(sp, 1)[0] ?? null }); return;
       case 'bestof': if (src.photos.length >= BESTOF_MIN) push({ id: id('bestof'), kind: 'bestof', photos: bestOf(src.photos, byId, sp.edit?.photos) }); return;
     }
   });
@@ -288,7 +319,7 @@ export function withPhoto(sp: PageSpec, current: readonly (string | null)[], slo
 /** Réécrit un texte de la page (vide : on revient au texte de HAKO). */
 export function withText(sp: PageSpec, key: PageTextKey, value: string): PageSpec {
   if (sp.t === 'text') return key === 'body' ? { ...sp, body: value } : key === 'title' ? { ...sp, title: value } : sp;
-  if (key === 'body') return sp;
+  if (key === 'body' && sp.t !== 'chapter' && sp.t !== 'story') return sp;
   const edit = { ...sp.edit, [key]: value.trim() ? value : undefined };
   return { ...sp, edit };
 }
@@ -424,4 +455,48 @@ export function magazineTotal(unitPrice: number, copies: number): { subtotal: nu
   const subtotal = unitPrice * n;
   const discount = n >= COPIES_DISCOUNT_FROM ? Math.round(subtotal * COPIES_DISCOUNT * 100) / 100 : 0;
   return { subtotal, discount, total: Math.round((subtotal - discount) * 100) / 100 };
+}
+
+/* ── Partir de zéro, avec de l'aide ── */
+
+/** Un numéro vierge : la couverture seule (HAKO ajoute la quatrième et complète pour l'impression). */
+export function starterSpecs(): PageSpec[] {
+  return [{ t: 'cover', style: 'photo' }, { t: 'toc' }];
+}
+
+export interface GuideSuggestion { id: TemplateId; label: string; hint: string }
+
+/**
+ * L'ordre conseillé d'un numéro, et une phrase pour chaque page.
+ * `once` : la page n'a de sens qu'une fois dans le numéro.
+ */
+const GUIDE: { id: TemplateId; hint: string; once?: PageSpec['t'] }[] = [
+  { id: 'photo-full', hint: 'Ouvre avec ta plus belle photo, en grand.' },
+  { id: 'stop', hint: 'Raconte une étape : le trajet, trois photos, une phrase.' },
+  { id: 'day', hint: 'Raconte une journée : sa photo, son programme.' },
+  { id: 'lodging', hint: 'Montre où vous avez dormi.', once: 'lodging' },
+  { id: 'photo-grid6', hint: 'Une planche de photos, pour que chacun s’y retrouve.' },
+  { id: 'crew', hint: 'Présente la bande, avec le trophée de chacun.', once: 'crew' },
+  { id: 'quotes', hint: 'Les phrases que vous répétez encore.', once: 'quotes' },
+  { id: 'awards', hint: 'Les trophées du groupe, du plus en retard au plus gourmand.', once: 'awards' },
+  { id: 'map', hint: 'Le trajet, d’une ville à l’autre.', once: 'map' },
+  { id: 'stats', hint: 'Le voyage en chiffres : kilomètres, lieux, photos.', once: 'stats' },
+  { id: 'budget', hint: 'Combien ça a coûté, et à chacun.', once: 'budget' },
+  { id: 'text', hint: 'Un mot pour finir : ce que vous retiendrez.', once: 'text' },
+];
+export const GUIDE_SIZE = 3;
+
+/** Les prochaines pages conseillées (dans l'ordre d'un numéro), parmi celles qu'on peut remplir. */
+export function guideSuggestions(src: MagazineSource, specs: readonly PageSpec[]): GuideSuggestion[] {
+  const library = templateLibrary(src, specs);
+  const has = new Set(specs.map(sp => sp.t));
+  const photoPages = specs.filter(sp => sp.t === 'photo').length;
+  return GUIDE.filter(g => {
+    const info = library.find(t => t.id === g.id);
+    if (!info || info.disabledReason !== null) return false;
+    if (g.once && has.has(g.once)) return false;
+    if (g.id === 'photo-full') return photoPages === 0;
+    if (g.id === 'photo-grid6') return photoPages < 2;
+    return true;
+  }).slice(0, GUIDE_SIZE).map(g => ({ id: g.id, label: library.find(t => t.id === g.id)?.label ?? '', hint: g.hint }));
 }

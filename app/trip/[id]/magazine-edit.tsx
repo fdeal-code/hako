@@ -7,6 +7,8 @@
 // Toucher une page ouvre l'éditeur de page (components/magazine/PageEditor) :
 // ses photos, ses textes, son modèle. Le paramètre `page` l'ouvre directement
 // (vignettes de l'écran Magazine) ; « Terminé » enregistre pour le groupe.
+// `start=blank` : partir de zéro (couverture + sommaire) avec le « coup de
+// main » de HAKO (components/magazine/GuideCard) qui conseille la suite.
 
 import { useState } from 'react';
 import {
@@ -19,6 +21,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors, Motion, Radii, Shadows, Spacing, Typography } from '@/constants/theme';
 import { stepActionsSpace } from '@/components/createTrip/CreateTripChrome';
 import { MagazinePageView } from '@/components/magazine/MagazinePageView';
+import { GuideCard } from '@/components/magazine/GuideCard';
 import { PageEditor } from '@/components/magazine/PageEditor';
 import { PageRow } from '@/components/magazine/PageRow';
 import { TemplateTile } from '@/components/magazine/TemplateTile';
@@ -34,13 +37,15 @@ const FAMILIES: TemplateInfo['family'][] = ['Photo', 'Récit', 'Groupe', 'Donné
 const ROUND = 64;
 
 export default function MagazineEditScreen() {
-  const { id, page } = useLocalSearchParams<{ id: string; page?: string }>();
+  const { id, page, start } = useLocalSearchParams<{ id: string; page?: string; start?: string }>();
   const tripId = id ?? '';
   const direct = page !== undefined && Number.isFinite(Number(page)); // ouvert sur une page précise
   const [pageIndex, setPageIndex] = useState<number | null>(direct ? Number(page) : null);
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  const ed = useMagazineEditor(tripId);
+  const blank = start === 'blank';
+  const ed = useMagazineEditor(tripId, { blank });
+  const [guided, setGuided] = useState(blank);
   const [mode, setMode] = useState<Mode>('list');
   const [editingText, setEditingText] = useState<number | null>(null);
   const keyboard = useKeyboardHeight();
@@ -81,6 +86,11 @@ export default function MagazineEditScreen() {
     { text: 'Revenir', style: 'destructive', onPress: () => { void ed.reset().then(err => { if (err) Alert.alert('Oups', err); }); } },
   ]);
 
+  const confirmBlank = () => Alert.alert('Repartir de zéro ?', 'Il ne restera que la couverture et le sommaire. Rien n’est enregistré avant « Valider ».', [
+    { text: 'Annuler', style: 'cancel' },
+    { text: 'Repartir de zéro', style: 'destructive', onPress: () => { ed.startBlank(); setGuided(true); } },
+  ]);
+
   const total = ed.placed.length;
 
   if (pageIndex !== null && !ed.loading && total > 0) {
@@ -105,7 +115,9 @@ export default function MagazineEditScreen() {
         <Text style={styles.sub}>
           {mode === 'add'
             ? 'Choisis un modèle, HAKO le remplit avec vos données.'
-            : `${total} pages · toujours un multiple de 4 pour l’impression${padded > 0 ? ` (${padded} ajoutée${padded > 1 ? 's' : ''} par HAKO)` : ''}`}
+            : guided
+              ? `Ajoute tes pages une à une, HAKO te conseille la suite. ${total} pages pour l’instant${padded > 0 ? `, dont ${padded} de photos pour arriver à un multiple de 4` : ''}.`
+              : `${total} pages · toujours un multiple de 4 pour l’impression${padded > 0 ? ` (${padded} ajoutée${padded > 1 ? 's' : ''} par HAKO)` : ''}`}
         </Text>
       </View>
 
@@ -126,6 +138,9 @@ export default function MagazineEditScreen() {
         </ScrollView>
       ) : (
         <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          {guided && ed.suggestions.length > 0 && (
+            <GuideCard suggestions={ed.suggestions} pageCount={ed.specs.length} onAdd={ed.add} onClose={() => setGuided(false)} />
+          )}
           {ed.placed.map((pl, i) => {
             const spec = pl.spec !== null ? ed.specs[pl.spec] : undefined;
             const specIndex = pl.spec;
@@ -185,9 +200,14 @@ export default function MagazineEditScreen() {
               </View>
             );
           })}
-          {(ed.isCustom || ed.dirty) && (
-            <TouchableOpacity onPress={confirmReset} style={styles.reset}><Text style={styles.resetText}>Revenir au magazine proposé par HAKO</Text></TouchableOpacity>
-          )}
+          <View style={styles.resets}>
+            {(ed.isCustom || ed.dirty) && (
+              <TouchableOpacity onPress={confirmReset} style={styles.reset}><Text style={styles.resetText}>Revenir au magazine proposé par HAKO</Text></TouchableOpacity>
+            )}
+            {!guided && (
+              <TouchableOpacity onPress={confirmBlank} style={styles.reset}><Text style={styles.resetText}>Repartir de zéro, avec de l’aide</Text></TouchableOpacity>
+            )}
+          </View>
         </ScrollView>
       )}
 
@@ -225,7 +245,8 @@ const styles = StyleSheet.create({
   textEdit: { gap: Spacing.sm, padding: Spacing.md, borderRadius: Radii.lg, backgroundColor: Colors.surface, ...Shadows.card },
   textTitle: { ...Typography.cardTitle, color: Colors.textPrimary, paddingVertical: Spacing.xs },
   textBody: { ...Typography.body, color: Colors.textPrimary, minHeight: Spacing.xxl * 3, textAlignVertical: 'top' },
-  reset: { alignSelf: 'center', padding: Spacing.md },
+  resets: { alignItems: 'center', paddingTop: Spacing.sm },
+  reset: { alignSelf: 'center', padding: Spacing.sm2 },
   resetText: { ...Typography.chip, color: Colors.textMuted, textDecorationLine: 'underline' },
   family: { gap: Spacing.sm2, marginBottom: Spacing.sm },
   familyTitle: { ...Typography.displayLabel, color: Colors.textPrimary },

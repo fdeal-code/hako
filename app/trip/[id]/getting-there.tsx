@@ -1,8 +1,11 @@
 // HAKO — « Comment vous y allez ? » (page plein écran)
-// Juste après la création du voyage (?fresh=1), et plus tard depuis les
-// réglages du voyage : d'où l'on part (pour tout le groupe ou juste moi), en
-// quoi, et si c'est déjà réservé → on ajoute le billet (import : e-mail,
-// calendrier, à la main). Le départ apparaît sur la carte (trajet aller/retour).
+// Juste après la création du voyage (?from=created) ou après avoir rejoint
+// un voyage par invitation (?from=joined), et plus tard depuis les réglages :
+// d'où l'on part (pour tout le groupe ou juste moi), en quoi, et si c'est déjà
+// réservé → on ajoute le billet (import : e-mail, calendrier, à la main) ;
+// pas encore réservé → billets proposés chez les partenaires (liens affiliés).
+// Après création / invitation, toutes les sorties mènent au tableau de bord du voyage.
+// Le départ apparaît sur la carte (trajet aller/retour).
 
 import { ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -16,33 +19,93 @@ import { AnimatedPressable } from '@/components/ui/AnimatedPressable';
 import { useTripDeparture } from '@/hooks/useTripDeparture';
 import { DEPARTURE_MODES } from '@/types/departure';
 import { canHaveTicket } from '@/utils/departures';
+import { formatStopRange } from '@/utils/wishLinks';
 
 const FIELD_HEIGHT = 60;
 const ICON = 20;
 const MIN_QUERY_LENGTH = 2;
 
 export default function GettingThereScreen() {
-  const { id, fresh } = useLocalSearchParams<{ id: string; fresh?: string }>();
+  const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
   const tripId = id ?? '';
   const insets = useSafeAreaInsets();
-  const d = useTripDeparture(tripId);
-  const justCreated = fresh === '1';
+  const joined = from === 'joined';
+  const justCreated = from === 'created';
+  const onboarding = joined || justCreated; // arrivée dans le voyage → tableau de bord ensuite
+  const d = useTripDeparture(tripId, { joined });
   const ticketQuestion = !!d.mode && canHaveTicket(d.mode);
+
+  /** Sortie : tableau de bord du voyage (création / invitation), sinon retour. */
+  const leave = () => {
+    if (onboarding) router.replace({ pathname: '/trip/[id]/dashboard', params: { id: tripId } });
+    else router.back();
+  };
+  const importTicket = () => router.replace({
+    pathname: '/trip/[id]/import',
+    params: onboarding ? { id: tripId, next: 'dashboard' } : { id: tripId },
+  });
 
   const finish = async () => {
     Keyboard.dismiss();
-    const err = await d.save();
-    if (err) { Alert.alert('Oups', err); return; }
-    if (ticketQuestion && d.booked) {
-      router.replace({ pathname: '/trip/[id]/import', params: { id: tripId } });
-      return;
-    }
-    router.back();
+    const { error, next } = await d.save();
+    if (error) { Alert.alert('Oups', error); return; }
+    if (next === 'import') importTicket();
+    else if (next === 'done') leave();
+    // 'offers' : l'écran affiche les billets proposés
   };
+
+  // ─── Pas encore réservé : billets proposés ─────────────────────────────────
+  if (d.offer) {
+    const o = d.offer;
+    const dates = o.returnDate ? formatStopRange(o.departDate, o.returnDate) : formatStopRange(o.departDate, o.departDate);
+    return (
+      <View style={[styles.root, { paddingTop: insets.top }]}>
+        <CreateTripHeader title={justCreated ? 'Voyage créé !' : 'Billets'} />
+        <ScrollView contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} showsVerticalScrollIndicator={false}>
+          <StepTitle title="On te trouve ton billet ?" subtitle="La recherche est déjà faite avec tes villes et tes dates." />
+          <Animated.View entering={FadeInDown.duration(Motion.enter)} style={[card.whiteCard, styles.route]}>
+            <Text style={card.cardTitle} numberOfLines={1}>{o.from} → {o.to}</Text>
+            <Text style={card.cardSub}>{dates} · {o.passengers} voyageur{o.passengers > 1 ? 's' : ''} · aller-retour</Text>
+          </Animated.View>
+          <View style={styles.section}>
+            {o.links.map((link, i) => (
+              <Animated.View key={link.id} entering={FadeInDown.delay((i + 1) * Motion.stagger).duration(Motion.enter)}>
+                <AnimatedPressable style={[card.whiteCard, styles.field]} onPress={() => d.openOffer(link)}>
+                  <View style={styles.partnerIcon}><Ionicons name={link.icon} size={ICON} color={Colors.white} /></View>
+                  <View style={styles.flex}>
+                    <Text style={card.cardTitle}>{link.name}</Text>
+                    <Text style={card.cardSub} numberOfLines={1}>{link.tagline}</Text>
+                  </View>
+                  <Ionicons name="open-outline" size={18} color={Colors.textMuted} />
+                </AnimatedPressable>
+              </Animated.View>
+            ))}
+          </View>
+          <TouchableOpacity style={[card.whiteCard, styles.field]} onPress={importTicket} activeOpacity={0.85}>
+            <Ionicons name="ticket-outline" size={ICON} color={Colors.textInk} />
+            <View style={styles.flex}>
+              <Text style={card.cardTitle}>C’est réservé ?</Text>
+              <Text style={card.cardSub}>Ajoute le billet : e-mail, calendrier ou à la main</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={Colors.textMuted} />
+          </TouchableOpacity>
+          <Text style={styles.hint}>Liens partenaires : Hako peut toucher une petite commission, sans frais en plus pour toi.</Text>
+        </ScrollView>
+        <StepActions
+          onBack={leave}
+          onNext={leave}
+          label={onboarding ? 'Aller au voyage' : 'Terminé'}
+          variant="accent"
+          icon={null}
+          bottomInset={insets.bottom}
+        />
+      </View>
+    );
+  }
 
   return (
     <KeyboardAvoidingView style={[styles.root, { paddingTop: insets.top }]} behavior="padding">
-      <CreateTripHeader title={justCreated ? 'Voyage créé !' : 'Départ'} />
+      <CreateTripHeader title={justCreated ? 'Voyage créé !' : joined ? 'Bienvenue à bord !' : 'Départ'} />
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]}
         keyboardShouldPersistTaps="handled"
@@ -53,7 +116,9 @@ export default function GettingThereScreen() {
           title="Comment vous y allez ?"
           subtitle={justCreated
             ? 'Dernière petite question : d’où vous partez et en quoi. Tu pourras changer plus tard.'
-            : 'D’où vous partez et en quoi. Le trajet apparaît sur la carte.'}
+            : joined
+              ? 'D’où pars-tu, et en quoi ? Le trajet apparaîtra sur la carte du voyage.'
+              : 'D’où vous partez et en quoi. Le trajet apparaît sur la carte.'}
         />
 
         {/* D'où ? */}
@@ -136,23 +201,26 @@ export default function GettingThereScreen() {
               <Choice label="Oui, j’ajoute le billet" icon="ticket" on={d.booked === true} onPress={() => d.setBooked(true)} grow />
               <Choice label="Pas encore" icon="time-outline" on={d.booked === false} onPress={() => d.setBooked(false)} grow />
             </View>
-            {d.booked && (
+            {d.booked === true && (
               <Text style={styles.hint}>Juste après, tu pourras l’ajouter depuis l’e-mail, ton calendrier ou à la main.</Text>
+            )}
+            {d.booked === false && (
+              <Text style={styles.hint}>On te montre juste après où trouver ton billet, déjà cherché à tes dates.</Text>
             )}
           </Animated.View>
         )}
 
-        {justCreated && (
-          <TouchableOpacity style={styles.later} onPress={() => router.back()} activeOpacity={0.7}>
+        {onboarding && (
+          <TouchableOpacity style={styles.later} onPress={leave} activeOpacity={0.7}>
             <Text style={styles.laterText}>Je verrai plus tard</Text>
           </TouchableOpacity>
         )}
       </ScrollView>
 
       <StepActions
-        onBack={() => router.back()}
+        onBack={leave}
         onNext={() => { void finish(); }}
-        label={ticketQuestion && d.booked ? 'Ajouter le billet' : justCreated ? 'C’est parti' : 'Enregistrer'}
+        label={ticketQuestion && d.booked ? 'Ajouter le billet' : ticketQuestion && d.booked === false ? 'Voir les billets' : onboarding ? 'C’est parti' : 'Enregistrer'}
         variant="accent"
         icon={null}
         disabled={!d.canSave}
@@ -200,6 +268,8 @@ const styles = StyleSheet.create({
   choiceText: { ...Typography.chip, color: Colors.textPrimary },
   choiceTextOn: { color: Colors.white },
   hint: { ...Typography.bodySmall, color: Colors.textMuted },
+  route: { paddingHorizontal: Spacing.md2, paddingVertical: Spacing.md, gap: Spacing.xs },
+  partnerIcon: { width: Spacing.xl, height: Spacing.xl, borderRadius: Radii.full, backgroundColor: Colors.primary, alignItems: 'center', justifyContent: 'center' },
   later: { alignSelf: 'center', paddingVertical: Spacing.sm },
   laterText: { ...Typography.bodySmall, color: Colors.textMuted, textDecorationLine: 'underline' },
 });

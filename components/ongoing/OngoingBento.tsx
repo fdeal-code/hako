@@ -15,6 +15,7 @@ import { router } from 'expo-router';
 import { Colors, Radii, Spacing, Typography } from '@/constants/theme';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { MapEmptyState } from '@/components/map/MapEmptyState';
+import { LodgingMarkers } from '@/components/map/LodgingMarkers';
 import { StopMarkers } from '@/components/map/StopMarkers';
 import { OngoingTripState } from '@/hooks/useOngoingTrip';
 import { formatEuros } from '@/utils/dashboardSummary';
@@ -228,6 +229,7 @@ export function OngoingBento({ tripId, ongoing: o, region, onMapPress, available
               {o.stops.some(st => st.lat !== null)
                 ? <StopMarkers stops={o.stops} />
                 : <Marker coordinate={{ latitude: region.latitude, longitude: region.longitude }} />}
+              <LodgingMarkers tripId={tripId} />
             </MapView>
           )}
           <View style={styles.mapLabel}>

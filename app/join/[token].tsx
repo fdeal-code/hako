@@ -31,6 +31,8 @@ export default function JoinTripScreen() {
     if (!outcome) return;
     if (outcome.kind === 'login') router.push('/(auth)/login');
     else if (outcome.kind === 'error') Alert.alert('Oups', outcome.message);
+    // Nouveau membre : « Comment tu y vas ? » puis le tableau de bord ; déjà membre : tableau de bord
+    else if (outcome.joined) router.replace({ pathname: '/trip/[id]/getting-there', params: { id: outcome.tripId, from: 'joined' } });
     else router.replace(`/trip/${outcome.tripId}/dashboard`);
   };
 

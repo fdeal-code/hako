@@ -1,21 +1,18 @@
 /**
  * BudgetScreen — suivi des dépenses d'un voyage
  * Tables: expenses, expense_splits, profiles, trip_members
+ * Toucher une dépense ouvre sa fiche (expense/[expenseId]) : voir, modifier, supprimer
+ * (plus de suppression en glissant).
  */
-import React, { useState, useCallback, useRef } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  ActivityIndicator, Alert, LayoutChangeEvent,
+  View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator,
 } from 'react-native';
-import Reanimated, {
-  useSharedValue, useAnimatedStyle, withTiming, runOnJS,
-} from 'react-native-reanimated';
-import Swipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useLocalSearchParams, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
-import { Colors, Fonts, Spacing, Radii, Shadows, Typography } from '@/constants/theme';
+import { Colors, Fonts, Spacing, Radii, Typography } from '@/constants/theme';
 import { supabase } from '@/services/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { BACK_ICON, NavButton, floatingNavBottom, floatingNavSpace } from '@/components/ui/NavButton';
@@ -60,84 +57,32 @@ function memberName(members: Member[], id: string, currentUserId: string) {
   return members.find(m => m.id === id)?.nickname ?? 'Membre';
 }
 
-/* ─── ExpenseItem (swipe to delete) ─────────────────────────────── */
-function ExpenseItem({
-  exp, members, currentUserId, onDeleted,
-}: {
-  exp: DbExpense;
-  members: Member[];
-  currentUserId: string;
-  onDeleted: (id: string) => void;
-}) {
-  const swipeRef   = useRef<SwipeableMethods>(null);
-  const rowHeight  = useSharedValue(-1);
-  const opacity    = useSharedValue(1);
-
-  const animStyle = useAnimatedStyle(() => {
-    if (rowHeight.value === -1) return { opacity: opacity.value };
-    return { height: rowHeight.value, opacity: opacity.value, overflow: 'hidden' as const };
-  });
-
-  const handleLayout = (e: LayoutChangeEvent) => {
-    if (rowHeight.value === -1) rowHeight.value = e.nativeEvent.layout.height;
-  };
-
-  const doDelete = useCallback(async () => {
-    const splits = await supabase.from('expense_splits').delete().eq('expense_id', exp.id);
-    const { error } = splits.error ? splits : await supabase.from('expenses').delete().eq('id', exp.id);
-    if (error) {
-      Alert.alert('Suppression impossible', 'Vérifie ta connexion et réessaie.');
-      return;
-    }
-    opacity.value   = withTiming(0, { duration: 180 });
-    rowHeight.value = withTiming(0, { duration: 260 }, (finished) => {
-      if (finished) runOnJS(onDeleted)(exp.id);
-    });
-  }, [exp.id, onDeleted, opacity, rowHeight]);
-
-  const confirmDelete = useCallback(() => {
-    Alert.alert(
-      'Supprimer cette dépense ?',
-      `"${exp.title}" sera définitivement supprimée.`,
-      [
-        { text: 'Annuler', style: 'cancel', onPress: () => swipeRef.current?.close() },
-        { text: 'Supprimer', style: 'destructive', onPress: doDelete },
-      ],
-    );
-  }, [exp.title, doDelete]);
-
-  const renderRightActions = () => (
-    <TouchableOpacity style={s.deleteAction} onPress={confirmDelete} activeOpacity={0.85}>
-      <Ionicons name="close-circle-outline" size={28} color={Colors.textInverted} />
-    </TouchableOpacity>
-  );
-
+/* ─── ExpenseItem : touche → fiche (voir, modifier, supprimer) ─────── */
+function ExpenseItem({ exp, members, currentUserId }: { exp: DbExpense; members: Member[]; currentUserId: string }) {
   const payer      = memberName(members, exp.paid_by, currentUserId);
   const splitCount = exp.expense_splits.length || 1;
   const perPerson  = exp.amount / splitCount;
 
   return (
-    <Reanimated.View style={animStyle} onLayout={handleLayout}>
-      <Swipeable
-        ref={swipeRef}
-        renderRightActions={renderRightActions}
-        overshootRight={false}
-        rightThreshold={40}
-      >
-        <View style={s.expenseCard}>
-          <View style={s.expTitleRow}>
-            <Ionicons name={CAT_ICON[exp.category] ?? CAT_ICON.other} size={16} color={Colors.textInk} />
-            <Text style={s.expTitle} numberOfLines={1}>{exp.title}</Text>
-          </View>
-          <View style={s.expMetaRow}>
-            <Text style={s.expMeta}>{fmtShort(exp.amount)}</Text>
-            <Text style={s.expMeta}>Payé par {payer}</Text>
-            {splitCount > 1 && <Text style={s.expMetaMuted}>{fmtShort(perPerson)}/pers.</Text>}
-            {exp.date && <Text style={s.expMetaMuted}>{exp.date.slice(8, 10)}/{exp.date.slice(5, 7)}</Text>}
-          </View>
-        </View>
-      </Swipeable>
-    </Reanimated.View>
+    <TouchableOpacity
+      style={s.expenseCard}
+      onPress={() => router.push({ pathname: '/trip/[id]/expense/[expenseId]', params: { id: exp.trip_id, expenseId: exp.id } })}
+      activeOpacity={0.85}
+      accessibilityRole="button"
+      accessibilityLabel={`Voir la dépense ${exp.title}`}
+    >
+      <View style={s.expTitleRow}>
+        <Ionicons name={CAT_ICON[exp.category] ?? CAT_ICON.other} size={16} color={Colors.textInk} />
+        <Text style={s.expTitle} numberOfLines={1}>{exp.title}</Text>
+      </View>
+      <View style={s.expMetaRow}>
+        <Text style={s.expMeta}>{fmtShort(exp.amount)}</Text>
+        <Text style={s.expMeta}>Payé par {payer}</Text>
+        {splitCount > 1 && <Text style={s.expMetaMuted}>{fmtShort(perPerson)}/pers.</Text>}
+        {exp.date && <Text style={s.expMetaMuted}>{exp.date.slice(8, 10)}/{exp.date.slice(5, 7)}</Text>}
+      </View>
+      <Ionicons name="chevron-forward" size={16} color={Colors.textMuted} style={s.expChevron} />
+    </TouchableOpacity>
   );
 }
 
@@ -169,10 +114,6 @@ export default function BudgetScreen() {
   }, [tripId]);
 
   useFocusEffect(useCallback(() => { void fetchData(); }, [fetchData])); // rechargé au retour de « Nouvelle dépense »
-
-  const handleExpenseDeleted = useCallback((id: string) => {
-    setExpenses(prev => prev.filter(e => e.id !== id));
-  }, []);
 
   const total    = expenses.reduce((s, e) => s + e.amount, 0);
   const filtered = filter === 'all' ? expenses : expenses.filter(e => e.category === filter);
@@ -262,7 +203,6 @@ export default function BudgetScreen() {
                     exp={exp}
                     members={members}
                     currentUserId={currentUserId}
-                    onDeleted={handleExpenseDeleted}
                   />
                 ))}
               </View>
@@ -295,7 +235,7 @@ const s = StyleSheet.create({
 
   totalCard: {
     height: 150, borderRadius: Radii.pill, padding: Spacing.md2,
-    backgroundColor: Colors.primary, alignItems: 'center', justifyContent: 'space-between', ...Shadows.md,
+    backgroundColor: Colors.primary, alignItems: 'center', justifyContent: 'space-between',
   },
   totalLabel:     { alignSelf: 'flex-start', ...Typography.displayLabel, color: Colors.surfaceAlt },
   totalAmount:    { fontFamily: Fonts.display, fontSize: 48, color: Colors.white },
@@ -308,7 +248,7 @@ const s = StyleSheet.create({
 
   balanceLink: {
     flexDirection: 'row', alignItems: 'center', gap: Spacing.sm2,
-    padding: Spacing.md, borderRadius: Radii.lg, backgroundColor: Colors.surface, ...Shadows.card,
+    padding: Spacing.md, borderRadius: Radii.lg, backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.line,
   },
   balanceLinkIcon: {
     width: 40, height: 40, borderRadius: Radii.full, backgroundColor: Colors.accent,
@@ -319,7 +259,7 @@ const s = StyleSheet.create({
   balanceAmount:   { ...Typography.cardTitle, color: Colors.textInk },
   balanceNegative: { color: Colors.accent },
 
-  cityCard: { padding: Spacing.md, borderRadius: Radii.lg, backgroundColor: Colors.surface, gap: Spacing.sm, ...Shadows.card },
+  cityCard: { padding: Spacing.md, borderRadius: Radii.lg, backgroundColor: Colors.surface, gap: Spacing.sm, borderWidth: 1, borderColor: Colors.line },
   memberSpendRow:    { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, paddingVertical: 5 },
   memberSpendHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 },
   memberSpendName:   { fontSize: 14, fontWeight: '600', color: Colors.textInk },
@@ -333,17 +273,14 @@ const s = StyleSheet.create({
   expenseCard: {
     minHeight: 82, justifyContent: 'center', gap: Spacing.sm2,
     paddingVertical: Spacing.md, paddingHorizontal: Spacing.xl,
-    borderRadius: Radii.lg, backgroundColor: Colors.surface, ...Shadows.card,
+    borderRadius: Radii.lg, backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.line,
   },
   expTitleRow:  { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
   expTitle:     { flex: 1, ...Typography.cardTitle, color: Colors.textInk, textTransform: 'uppercase' },
   expMetaRow:   { flexDirection: 'row', flexWrap: 'wrap', columnGap: Spacing.md, rowGap: 2 },
   expMeta:      { ...Typography.bodySmall, color: Colors.textInk },
   expMetaMuted: { ...Typography.bodySmall, color: Colors.textMuted },
-  deleteAction: {
-    backgroundColor: Colors.negative, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 20,
-    borderTopRightRadius: Radii.lg, borderBottomRightRadius: Radii.lg,
-  },
+  expChevron:   { position: 'absolute', right: Spacing.md, top: '50%', marginTop: -8 },
 
   empty:        { alignItems: 'center', paddingVertical: Spacing.xl, gap: Spacing.sm },
   emptyText:    { ...Typography.body, color: Colors.textMuted },

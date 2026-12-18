@@ -24,7 +24,7 @@ interface InvitationBannerProps {
 export function InvitationBanner({ invitation, busy, onJoin, onDecline }: InvitationBannerProps) {
   const trip = invitation.trips;
   return (
-    <View style={styles.card}>
+    <TouchableOpacity style={styles.card} onPress={onJoin} disabled={busy} activeOpacity={0.9} accessibilityLabel={`Voir le billet du voyage ${trip.name}`}>
       {trip.cover_image_url
         ? <Image source={{ uri: trip.cover_image_url }} style={styles.lead} />
         : <View style={[styles.lead, styles.leadEmpty]}><Ionicons name="airplane" size={18} color={Colors.textInverted} /></View>}
@@ -38,7 +38,7 @@ export function InvitationBanner({ invitation, busy, onJoin, onDecline }: Invita
       <TouchableOpacity style={styles.decline} onPress={onDecline} disabled={busy} accessibilityLabel="Refuser l’invitation">
         <Ionicons name="close" size={14} color={Colors.textPrimary} />
       </TouchableOpacity>
-    </View>
+    </TouchableOpacity>
   );
 }
 

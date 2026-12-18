@@ -23,6 +23,7 @@ import { Colors, Fonts, Motion, Radii, Shadows, Spacing, Typography } from '@/co
 import { Trip } from '@/constants/types';
 import { useAuth } from '@/contexts/AuthContext';
 import { useHomeExpand } from '@/contexts/HomeExpandContext';
+import { useOpenInvitation } from '@/hooks/useOpenInvitation';
 import { useInbox } from '@/hooks/useInbox';
 import { supabase } from '@/services/supabase';
 import { tripEvents } from '@/utils/events';
@@ -131,17 +132,15 @@ export default function HomeScreen() {
   }, [expandProgress]);
   useEffect(() => { triggerCollapse.current = handleCollapse; }, [handleCollapse, triggerCollapse]);
 
-  /* ── Invitation en attente ── */
+  /* ── Invitation en attente : « Rejoindre » ouvre le billet, comme le lien ── */
   const invitation = inbox.invitations[0] ?? null;
-  const respond = async (accept: boolean) => {
+  const openInvitation = useOpenInvitation(inbox.acceptTripInvitation);
+  const decline = async () => {
     if (!invitation) return;
     setJoiningId(invitation.id);
-    const error = accept
-      ? await inbox.acceptTripInvitation(invitation)
-      : await inbox.declineTripInvitation(invitation.id);
+    const error = await inbox.declineTripInvitation(invitation.id);
     setJoiningId(null);
     if (error) Alert.alert('Oups', error);
-    else if (accept) { fetchTrips(); Alert.alert('Bienvenue !', `Tu fais partie de « ${invitation.trips.name} ».`); }
   };
 
   return (
@@ -172,9 +171,9 @@ export default function HomeScreen() {
         {invitation && (
           <InvitationBanner
             invitation={invitation}
-            busy={joiningId === invitation.id}
-            onJoin={() => { void respond(true); }}
-            onDecline={() => { void respond(false); }}
+            busy={joiningId === invitation.id || openInvitation.openingId === invitation.id}
+            onJoin={() => { void openInvitation.open(invitation); }}
+            onDecline={() => { void decline(); }}
           />
         )}
 

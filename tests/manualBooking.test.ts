@@ -37,3 +37,14 @@ test('titre par défaut et texte gardé comme document', () => {
   assert.match(text, /Montant : 320 EUR/);
   assert.match(text, /Saisi à la main/);
 });
+
+test('modifier une dépense : son jour reste proposé, montant à la française', async () => {
+  const { amountInput, withExpenseDay } = await import('../utils/expenseForm.ts');
+  assert.deepEqual(withExpenseDay(['2027-05-03', '2027-05-02'], '2027-05-02'), ['2027-05-03', '2027-05-02']);
+  assert.deepEqual(withExpenseDay(['2027-05-03', '2027-05-02'], '2027-04-20'), ['2027-05-03', '2027-05-02', '2027-04-20']);
+  assert.deepEqual(withExpenseDay(['2027-05-03'], '2027-05-09'), ['2027-05-09', '2027-05-03']);
+  assert.deepEqual(withExpenseDay(['2027-05-03'], null), ['2027-05-03']);
+  assert.equal(amountInput(12.5), '12,5');
+  assert.equal(amountInput(42), '42');
+  assert.equal(amountInput(19.999), '20');
+});

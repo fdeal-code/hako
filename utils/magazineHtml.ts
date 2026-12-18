@@ -56,7 +56,7 @@ function imgUrl(url: string | null, cls: string, slot: number): string {
     ? `<div class="ph ${cls}" data-edit="photo:${slot}"><img src="${e(url)}" alt=""/></div>`
     : `<div class="ph empty ${cls}" data-edit="photo:${slot}"></div>`;
 }
-const T = (key: 'title' | 'subtitle') => ` data-edit="text:${key}"`;
+const T = (key: PageTextKey) => ` data-edit="text:${key}"`;
 
 // ─── Ce qu'on peut retoucher sur une page (éditeur de page) ─────────────────
 const SLOTS: Record<PhotoLayout, number> = { full: 1, duo: 2, trio: 3, grid6: 6, grid9: 9 };
@@ -71,9 +71,10 @@ export function photoSlots(src: MagazineSource, page: MagazinePage): { photo: Ma
   const fixed = (list: readonly MagazinePhoto[], n: number) => Array.from({ length: n }, (_, i) => one(list[i] ?? null));
   switch (page.kind) {
     case 'cover': return page.style === 'grid' ? fixed(page.photos, 4) : page.style === 'photo' ? [one(page.photo, coverFallback(src)?.url ?? null)] : [];
-    case 'toc': case 'opening': case 'stats': case 'awards': return [one(page.photo)];
+    case 'toc': case 'opening': case 'stats': case 'awards': case 'text': case 'budget': return [one(page.photo)];
     case 'lodging': return [one(page.photo, page.lodging.photo)];
-    case 'story': case 'quotes': return fixed(page.photos, 2);
+    case 'story': return fixed(page.photos, 3);
+    case 'quotes': return fixed(page.photos, 2);
     case 'photo': return fixed(page.photos, SLOTS[page.layout]);
     case 'bestof': return fixed(page.photos, 9);
     default: return [];
@@ -86,13 +87,13 @@ function coverHeadline(src: MagazineSource): string {
 }
 
 /** Les textes de HAKO pour une page (avant retouche). */
-function defaultTexts(src: MagazineSource, page: MagazinePage): { title?: string; subtitle?: string } {
+function defaultTexts(src: MagazineSource, page: MagazinePage): { title?: string; subtitle?: string; body?: string } {
   switch (page.kind) {
     case 'cover': return { title: src.trip.name, subtitle: coverHeadline(src) };
     case 'toc': return { title: 'Ce qu’on en garde.' };
-    case 'opening': return { title: page.title, subtitle: page.subtitle };
-    case 'story': return { title: page.headline };
-    case 'photo': return page.layout === 'full' ? { subtitle: (page.photos[0] ? dayLabel(src, page.photos[0]) : null) ?? '' } : {};
+    case 'opening': return { title: page.title, subtitle: page.subtitle, body: page.body };
+    case 'story': return { title: page.headline, subtitle: page.subtitle, body: page.caption };
+    case 'photo': return { subtitle: (page.photos[0] ? dayLabel(src, page.photos[0]) : null) ?? '' };
     case 'quotes': return { title: 'Phrases cultes' };
     case 'stats': return { title: 'Le voyage, version tableur.' };
     case 'awards': return { title: 'Les awards du groupe' };
@@ -106,7 +107,7 @@ function defaultTexts(src: MagazineSource, page: MagazinePage): { title?: string
 }
 
 /** Le texte affiché : celui du groupe, sinon celui de HAKO. */
-function text(src: MagazineSource, page: MagazinePage, key: 'title' | 'subtitle'): string {
+function text(src: MagazineSource, page: MagazinePage, key: 'title' | 'subtitle' | 'body'): string {
   return page.custom?.[key]?.trim() || defaultTexts(src, page)[key] || '';
 }
 
@@ -123,12 +124,14 @@ export function pageTextFields(src: MagazineSource, page: MagazinePage): PageTex
   const d = defaultTexts(src, page);
   const fields: PageTextField[] = [];
   if (d.title !== undefined) {
-    const long = page.kind === 'story';
-    fields.push({ key: 'title', label: long ? 'Accroche' : 'Titre', value: text(src, page, 'title'), multiline: long, max: page.kind === 'cover' ? 30 : long ? 140 : 60 });
+    fields.push({ key: 'title', label: 'Titre', value: text(src, page, 'title'), multiline: false, max: page.kind === 'cover' ? 30 : 60 });
   }
   if (d.subtitle !== undefined) {
     const label = page.kind === 'cover' ? 'Phrase de couverture' : page.kind === 'photo' ? 'Légende' : 'Sous-titre';
     fields.push({ key: 'subtitle', label, value: text(src, page, 'subtitle'), multiline: page.kind === 'cover', max: 90 });
+  }
+  if (d.body !== undefined) {
+    fields.push({ key: 'body', label: page.kind === 'story' ? 'Légende' : 'Texte', value: text(src, page, 'body'), multiline: true, max: 280 });
   }
   return fields;
 }
@@ -162,7 +165,13 @@ function routeSvg(src: MagazineSource, w: number, h: number): string {
   const sx = (lng: number) => left + ((lng - minLng) / Math.max(1e-6, maxLng - minLng)) * (w - left - right);
   const sy = (lat: number) => top + ((maxLat - lat) / Math.max(1e-6, maxLat - minLat)) * (h - top - bottom);
   const xy = pts.map(p => [sx(p.lng), sy(p.lat)] as const);
-  const path = xy.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+  // Courbe douce d'une ville à l'autre (comme la maquette « Carte »)
+  const path = xy.map(([x, y], i) => {
+    if (i === 0) return `M${x.toFixed(1)},${y.toFixed(1)}`;
+    const [px, py] = xy[i - 1]!;
+    const [mx, my] = [(px + x) / 2 + (y - py) * 0.18, (py + y) / 2 - (x - px) * 0.18];
+    return `Q${mx.toFixed(1)},${my.toFixed(1)} ${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(' ');
   const dots = xy.map(([x, y], i) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${i === xy.length - 1 ? 6 : 5}" fill="${i === xy.length - 1 ? C.braise : C.encre}"/>`
     + `<text x="${(x + 9).toFixed(1)}" y="${(y + 4).toFixed(1)}" class="city">${e(pts[i]!.name)}</text>`).join('');
   return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><path d="${path}" fill="none" stroke="${C.braise}" stroke-width="2" stroke-dasharray="5 6"/>${dots}</svg>`;
@@ -191,17 +200,21 @@ function renderPage(src: MagazineSource, meta: MagazineMeta, page: MagazinePage,
         <div class="toc">${img(page.photo, 'toc-ph', 0)}<div class="toc-list">${entries}</div></div><div class="grow"></div>
         <div class="sign">${initials}<span>${e(listNames(src.members))}</span></div></section>`;
     }
-    case 'opening':
+    case 'opening': {
+      const body = text(src, page, 'body');
       return `<section class="page">${img(page.photo, 'op-ph', 0)}<div class="op">
         <div class="eyebrow">${e(page.eyebrow)}</div>
         <div class="op-row"><div class="op-n">${pad(page.chapter)}</div><div><div class="op-t"${T('title')}>${e(text(src, page, 'title'))}</div><div class="op-s"${T('subtitle')}>${e(text(src, page, 'subtitle'))}</div></div></div>
-        <div class="grow"></div>${folio(src, n)}</div></section>`;
+        <div class="op-b"${T('body')}>${e(body)}</div>
+        <div class="grow"></div>${folio(src, n, `Chapitre ${page.chapter}`)}</div></section>`;
+    }
     case 'story': {
-      const prog = page.programme.map(l => `<div class="pg"><span>${e(l.time)}</span><b>${e(l.title)}</b></div>`).join('');
-      const left = prog ? `<div class="box-t">Le programme</div><div class="prog">${prog}</div>` : '';
-      return `<section class="page pad">${folio(src, n, page.rubric)}<div class="h2"${T('title')}>${e(text(src, page, 'title'))}</div>
-        <div class="st-row"><div class="st-l">${left}</div><div class="st-r">${page.quote ? quoteCard(page.quote).replace('class="quote"', 'class="quote sable"') : ''}</div></div>
-        <div class="grow"></div><div class="duo">${img(page.photos[0], 'r6', 0)}${img(page.photos[1], 'r6', 1)}</div></section>`;
+      // Figma « Étape » : rubrique, titre, trajet, une grande photo + deux, une légende
+      const caption = text(src, page, 'body');
+      return `<section class="page pad tight">${folio(src, n, page.rubric)}<div class="eyebrow">${e(page.eyebrow)}</div>
+        <div class="h1 st-t"${T('title')}>${e(text(src, page, 'title'))}</div><div class="sub"${T('subtitle')}>${e(text(src, page, 'subtitle'))}</div>
+        ${img(page.photos[0], 'r6 fill', 0)}<div class="duo st-duo">${img(page.photos[1], 'r6', 1)}${img(page.photos[2], 'r6', 2)}</div>
+        <div class="cap"${T('body')}>${e(caption)}</div></section>`;
     }
     case 'photo': {
       if (page.layout === 'full') {
@@ -209,7 +222,9 @@ function renderPage(src: MagazineSource, meta: MagazineMeta, page: MagazinePage,
         return `<section class="page">${img(page.photos[0], 'bg', 0)}<div class="ph-cap"${T('subtitle')}>${e(label)}</div></section>`;
       }
       const cls = page.layout === 'grid9' ? 'g9' : page.layout === 'grid6' ? 'g6' : page.layout === 'trio' ? 'g3' : 'g2';
-      return `<section class="page pad">${folio(src, n)}<div class="grid ${cls}">${page.photos.map((p, i) => img(p, 'r6', i)).join('')}</div></section>`;
+      const label = text(src, page, 'subtitle');
+      return `<section class="page pad">${folio(src, n, 'Photos')}<div class="grid ${cls}">${page.photos.map((p, i) => img(p, 'r6', i)).join('')}</div>
+        <div class="ph-cap2"${T('subtitle')}>${e(label)}</div></section>`;
     }
     case 'quotes': {
       const cards = page.quotes.slice(0, 3).map(quoteCard).join('');
@@ -225,10 +240,8 @@ function renderPage(src: MagazineSource, meta: MagazineMeta, page: MagazinePage,
         [String(src.stats.places), 'lieux visités'],
         [fmt(src.stats.photos), 'photos partagées'],
       ].map(([v, l]) => `<div class="fig"><b>${e(v ?? '')}</b><span>${e(l ?? '')}</span></div>`).join('');
-      const route = routeSvg(src, 495, 190);
       return `<section class="page pad">${folio(src, n, 'En chiffres')}<div class="h1"${T('title')}>${e(text(src, page, 'title'))}</div>
-        <div class="figs">${figures}</div>${route ? `<div class="route"><div class="box-t">Le trajet</div>${route}</div>` : ''}
-        <div class="grow"></div>${img(page.photo, 'r12 st-ph', 0)}</section>`;
+        <div class="figs">${figures}</div>${img(page.photo, 'r12 fill', 0)}</section>`;
     }
     case 'awards': {
       const list = src.awards.slice(0, 5).map((a, i) => `<div class="aw"><div class="medal">${pad(i + 1)}</div><div><i>${e(a.title)}</i><b>${e(a.winner)}</b><span>${e(a.detail)}</span></div></div>`).join('');
@@ -241,34 +254,38 @@ function renderPage(src: MagazineSource, meta: MagazineMeta, page: MagazinePage,
         <div class="bo r2">${[4, 5].map(i => img(p[i], 'r6', i)).join('')}</div><div class="bo r3">${[6, 7, 8].map(i => img(p[i], 'r6', i)).join('')}</div></section>`;
     }
     case 'text': {
-      const paragraphs = page.body.trim()
-        ? page.body.split(/\n{2,}/).map(par => `<p>${e(par).replace(/\n/g, '<br/>')}</p>`).join('')
-        : `<div class="lines">${'<div></div>'.repeat(16)}</div>`;
-      return `<section class="page pad">${folio(src, n, 'Texte libre')}<div class="eyebrow">Récit</div><div class="h1"${T('title')}>${e(page.title)}</div><div class="prose" data-edit="text:body">${paragraphs}</div></section>`;
+      const paragraphs = page.body.split(/\n{2,}/).map(par => `<p>${e(par).replace(/\n/g, '<br/>')}</p>`).join('');
+      const lined = !page.body.trim();
+      return `<section class="page pad">${folio(src, n, 'Carnet')}<div class="eyebrow">Le carnet</div><div class="h1"${T('title')}>${e(page.title)}</div>
+        <div class="prose${lined ? ' short' : ''}" data-edit="text:body">${lined ? `<div class="lines">${'<div></div>'.repeat(6)}</div>` : paragraphs}</div>${img(page.photo, 'r6 fill', 0)}</section>`;
     }
     case 'lodging': {
       const l = page.lodging;
       const facts = [[String(l.nights), l.nights > 1 ? 'nuits' : 'nuit'], [String(src.members.length), 'voyageurs'], [l.stopName ?? src.trip.destination, 'notre point de chute']]
         .map(([v, k]) => `<div class="fig"><b>${e(v ?? '')}</b><span>${e(k ?? '')}</span></div>`).join('');
-      return `<section class="page">${imgUrl(page.photo?.url ?? l.photo, 'op-ph', 0)}
-        <div class="op"><div class="eyebrow">Notre QG</div><div class="op-t"${T('title')}>${e(text(src, page, 'title'))}</div><div class="figs qg">${facts}</div><div class="grow"></div>${folio(src, n)}</div></section>`;
+      return `<section class="page pad qg-page">${folio(src, n, 'Notre QG')}<div class="eyebrow">Notre QG</div>${imgUrl(page.photo?.url ?? l.photo, 'r6 fill', 0)}
+        <div class="h1 qg-t"${T('title')}>${e(text(src, page, 'title'))}</div><div class="figs qg">${facts}</div></section>`;
     }
     case 'crew': {
       const awardOf = (name: string) => src.awards.find(a => a.winner === name)?.title ?? null;
-      const people = src.members.map(m => `<div class="mate"><div class="mate-av">${e(m.charAt(0).toUpperCase())}</div><b>${e(m)}</b>${awardOf(m) ? `<span>${e(awardOf(m) ?? '')}</span>` : ''}</div>`).join('');
-      return `<section class="page pad">${folio(src, n, 'Le groupe')}<div class="h1"${T('title')}>${e(text(src, page, 'title'))}</div><div class="crew">${people}</div></section>`;
+      const face = (m: string, i: number) => {
+        const url = src.avatars?.[i] ?? null;
+        return url ? `<div class="mate-av"><img src="${e(url)}" alt=""/></div>` : `<div class="mate-av">${e(m.charAt(0).toUpperCase())}</div>`;
+      };
+      const people = src.members.map((m, i) => `<div class="mate">${face(m, i)}<b>${e(m)}</b>${awardOf(m) ? `<span>${e(awardOf(m) ?? '')}</span>` : ''}</div>`).join('');
+      return `<section class="page pad">${folio(src, n, 'La bande')}<div class="eyebrow">La bande</div><div class="h1 sm"${T('title')}>${e(text(src, page, 'title'))}</div><div class="crew">${people}</div></section>`;
     }
     case 'map': {
-      const stops = src.stops.map((s, i) => `<div class="pg"><span>${pad(i + 1)}</span><b>${e(s.name)}</b><i>${e(range(s.startDate, s.endDate))}</i></div>`).join('');
+      const chips = src.stops.map(s => `<span class="chip">${e(s.name)}</span>`).join('');
       return `<section class="page pad">${folio(src, n, 'Le trajet')}<div class="h1"${T('title')}>${e(text(src, page, 'title'))}</div>
-        <div class="route big">${routeSvg(src, 495, 380)}</div><div class="prog">${stops}</div>${meta.km !== null ? `<div class="km">${e(fmt(meta.km))} km à vol d’oiseau</div>` : ''}</section>`;
+        <div class="route big fill">${routeSvg(src, 495, 560)}</div><div class="chips">${chips}${meta.km !== null ? `<span class="chip">≈ ${e(fmt(meta.km))} km</span>` : ''}</div></section>`;
     }
     case 'budget': {
       const max = Math.max(1, ...src.budget.map(b => b.amount));
-      const bars = src.budget.slice(0, 6).map(b => `<div class="bar"><span>${e(b.category)}</span><div class="track"><div style="width:${Math.round((b.amount / max) * 100)}%"></div></div><b>${e(fmt(b.amount))} €</b></div>`).join('');
-      return `<section class="page pad">${folio(src, n, 'Le budget')}<div class="h1"${T('title')}>${e(text(src, page, 'title'))}</div>
-        <div class="figs"><div class="fig"><b>${e(fmt(src.stats.total))} €</b><span>au total</span></div><div class="fig"><b>${e(fmt(src.stats.perPerson))} €</b><span>par personne</span></div></div>
-        <div class="bars">${bars}</div></section>`;
+      const bars = src.budget.slice(0, 5).map(b => `<div class="bar"><div class="bar-l"><span>${e(b.category)}</span><b>${e(fmt(b.amount))} €</b></div><div class="track"><div style="width:${Math.round((b.amount / max) * 100)}%"></div></div></div>`).join('');
+      return `<section class="page pad bud">${folio(src, n, 'Le budget')}<div class="h1 sm"${T('title')}>${e(text(src, page, 'title'))}</div>
+        <div class="total"><b>${e(fmt(src.stats.total))} €</b><span>soit ${e(fmt(src.stats.perPerson))} € chacun</span></div>
+        <div class="bars">${bars}</div>${img(page.photo, 'r12 fill', 0)}</section>`;
     }
     case 'notes':
       return `<section class="page pad">${folio(src, n)}<div class="eyebrow">Texte libre</div><div class="h1">Nos notes</div><div class="lines">${'<div></div>'.repeat(18)}</div></section>`;
@@ -315,9 +332,9 @@ body{background:${C.sableClair};font-family:'Bricolage Grotesque',system-ui,sans
 .toc-t b{display:block;font-weight:600;font-size:13px}.toc-t i{display:block;font-style:normal;font-size:10px;color:${C.brun};margin-top:2px}
 .sign{display:flex;align-items:center}.av{width:34px;height:34px;border-radius:17px;background:${C.sable};border:2px solid ${C.creme};margin-right:-8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;color:${C.brun}}
 .sign span:last-child{margin-left:18px;font-weight:500;font-size:11px;color:${C.brun}}
-.op-ph{height:440px}.op{flex:1;display:flex;flex-direction:column;gap:6px;padding:40px}
-.op-row{display:flex;gap:18px;align-items:flex-end}.op-n{font-weight:800;font-size:150px;line-height:.8;letter-spacing:-10.5px;color:${C.braise}}
-.op-t{font-weight:800;font-size:46px;line-height:.95;letter-spacing:-.92px}.op-s{font-weight:500;font-size:12px;color:${C.brun};margin-top:6px;padding-bottom:6px}
+.op-ph{height:380px}.op{flex:1;display:flex;flex-direction:column;gap:6px;padding:40px}
+.op-row{display:flex;gap:18px;align-items:flex-end}.op-n{font-weight:800;font-size:130px;line-height:.8;letter-spacing:-9px;color:${C.braise}}
+.op-t{font-weight:800;font-size:40px;line-height:.95;letter-spacing:-.8px}.op-s{font-weight:500;font-size:12px;color:${C.brun};margin-top:6px;padding-bottom:6px}
 .st-row{display:flex;gap:26px}.st-l{flex:1}.st-r{width:190px}
 .box-t{font-weight:600;font-size:9px;letter-spacing:1px;text-transform:uppercase;color:${C.brun};margin-bottom:8px}
 .pg{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid ${C.sable};font-size:12px}.pg span{width:34px;color:${C.braise};font-weight:600}.pg b{font-weight:500}
@@ -339,17 +356,25 @@ body{background:${C.sableClair};font-family:'Bricolage Grotesque',system-ui,sans
 .lines div{height:32px;border-bottom:1px solid ${C.sable}}
 .cover.typo{background:${C.encre}}.cv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:4px}
 .g9{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}
-.prose p{font-size:13px;line-height:1.6;margin-bottom:12px;color:${C.encre}}
+.prose p{font-size:13px;line-height:1.65;margin-bottom:10px;color:${C.encre}}.prose{max-height:300px;overflow:hidden}.prose.short{height:120px}
+.fill{flex:1;min-height:0}.tight{gap:14px}.st-t{font-size:44px;letter-spacing:-.88px}.sub{font-weight:500;font-size:12px;color:${C.brun}}
+.st-duo{height:190px;flex:none}.cap{font-size:12px;line-height:1.55;color:${C.encre};min-height:18px}
+.op-b{font-size:12px;line-height:1.55;margin-top:10px;max-width:470px}
+.ph-cap2{font-weight:600;font-size:9px;letter-spacing:1.2px;text-transform:uppercase;color:${C.brun};min-height:11px}
+.qg-page{gap:16px}.qg-t{font-size:34px;letter-spacing:-.68px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{border:1px solid ${C.encre};border-radius:99px;padding:6px 12px;font-weight:600;font-size:10px}
+.bud{gap:18px}.total{display:flex;align-items:baseline;gap:14px}.total b{font-weight:800;font-size:88px;line-height:.9;letter-spacing:-3.5px}.total span{font-weight:500;font-size:14px;color:${C.brun}}
 .figs.qg{margin-top:28px}.figs.qg .fig b{font-size:34px}
 .crew{display:grid;grid-template-columns:repeat(3,1fr);gap:28px 16px;margin-top:16px}.mate{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
-.mate-av{width:96px;height:96px;border-radius:48px;background:${C.sable};display:flex;align-items:center;justify-content:center;font-weight:800;font-size:34px;color:${C.brun}}
+.mate-av{width:96px;height:96px;border-radius:48px;background:${C.sable};display:flex;align-items:center;justify-content:center;font-weight:800;font-size:34px;color:${C.brun};overflow:hidden}.mate-av img{width:100%;height:100%;object-fit:cover}
 .mate b{font-weight:700;font-size:15px}.mate span{font-size:10px;color:${C.braise};text-transform:uppercase;letter-spacing:.6px}
-.route.big{padding:20px 10px}.pg i{margin-left:auto;font-style:normal;color:${C.brun}}.km{font-weight:600;font-size:11px;color:${C.brun};letter-spacing:.6px;text-transform:uppercase}
-.bars{display:flex;flex-direction:column;gap:14px;margin-top:8px}.bar{display:flex;align-items:center;gap:12px;font-size:12px}.bar span{width:110px}.bar b{width:70px;text-align:right}
-.track{flex:1;height:10px;border-radius:5px;background:${C.sable};overflow:hidden}.track div{height:100%;background:${C.braise};border-radius:5px}
+.route.big{padding:20px 10px;display:flex;align-items:center;justify-content:center}.route.big svg{max-height:100%}.pg i{margin-left:auto;font-style:normal;color:${C.brun}}.km{font-weight:600;font-size:11px;color:${C.brun};letter-spacing:.6px;text-transform:uppercase}
+.bars{display:flex;flex-direction:column;gap:14px}.bar{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:12px}.bar-l{display:flex;justify-content:space-between}.bar-l b{font-weight:600;color:${C.brun}}
+.track{flex:none;height:10px;border-radius:5px;background:${C.sable};overflow:hidden}.track div{height:100%;background:${C.braise};border-radius:5px}
 .encre{background:${C.encre};color:${C.creme}}.center{align-items:center;padding:48px;gap:18px}
 .bk-title{font-weight:800;font-size:110px;line-height:.85;letter-spacing:-5.5px}.bk-logo{width:72px;height:72px}
 .coll{display:flex;gap:14px;padding-top:36px}.coll span{width:68px;height:68px;border-radius:34px;border:1.5px dashed ${C.gres};color:${C.gres};font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}
+.ph.empty.fill{visibility:hidden}.editing .ph.empty.fill{visibility:visible}
 .editing [data-edit]{outline:3px dashed rgba(228,87,46,.35);outline-offset:3px;cursor:pointer}
 .editing .ph[data-edit]{outline-offset:-6px}.editing [data-edit].sel{outline:5px dashed ${C.braise}}
 .editing .braise [data-edit]{outline-color:rgba(251,248,242,.45)}.editing .braise [data-edit].sel{outline-color:${C.creme}}

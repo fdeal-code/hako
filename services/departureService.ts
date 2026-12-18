@@ -1,10 +1,11 @@
 // HAKO — Service Point de départ (table trip_departures)
 // Pattern service : ServiceResult<T> (voir tripService.ts).
 
-import { geocodeDestination } from '@/services/placesService';
+import { geocodeDestination, iataCityCode } from '@/services/placesService';
 import { supabase } from '@/services/supabase';
 import { serviceError, ServiceResult } from '@/services/tripService';
-import { DepartureInput, DepartureMode, TripDeparture } from '@/types/departure';
+import { DepartureInput, DepartureMode, DepartureScope, TransportOffer, TripDeparture } from '@/types/departure';
+import { TransportKind, transportLinks } from '@/utils/affiliateLinks';
 
 interface DepartureRowDb {
   id: string; trip_id: string; user_id: string | null; place_name: string;
@@ -58,4 +59,31 @@ export async function saveDeparture(userId: string, input: DepartureInput): Prom
     if (error) return serviceError(error.message);
   }
   return { data: toDeparture(saved.data as DepartureRowDb), error: null };
+}
+
+/**
+ * Billets à proposer quand rien n'est réservé : la recherche partenaire
+ * (départ → 1re ville à la date d'arrivée, retour le dernier jour), pour
+ * soi ou pour tout le groupe.
+ */
+export async function getTransportOffer(
+  tripId: string, from: string, kind: TransportKind, scope: DepartureScope,
+): Promise<ServiceResult<TransportOffer>> {
+  const [trip, stops, members] = await Promise.all([
+    supabase.from('trips').select('destination, start_date, end_date').eq('id', tripId).single(),
+    supabase.from('trip_stops').select('place_name, position').eq('trip_id', tripId).order('position', { ascending: true }).limit(1),
+    supabase.from('trip_members').select('user_id', { count: 'exact', head: true }).eq('trip_id', tripId),
+  ]);
+  if (trip.error) return serviceError(trip.error.message);
+  const t = trip.data as { destination: string | null; start_date: string; end_date: string };
+  const to = (stops.data?.[0] as { place_name: string } | undefined)?.place_name ?? t.destination ?? '';
+  const passengers = scope === 'group' ? Math.max(1, members.count ?? 1) : 1;
+  const [fromCode, toCode] = kind === 'flight' ? await Promise.all([iataCityCode(from), iataCityCode(to)]) : [null, null];
+  return {
+    data: {
+      from, to, departDate: t.start_date, returnDate: t.end_date, passengers,
+      links: transportLinks(kind, { fromCode, toCode, departDate: t.start_date, returnDate: t.end_date, passengers }),
+    },
+    error: null,
+  };
 }

@@ -14,7 +14,7 @@ import { track } from '@/services/telemetryService';
 import { activitySite, ActivityDates, withActivityDates } from '@/utils/activityLinks';
 import { lodgingSite, Stay, withStayDates } from '@/utils/lodgingLinks';
 
-export type PartnerPlacement = 'help_page' | 'dashboard_tile' | 'planning_day' | 'wish_tickets' | 'wish_lodging' | 'lodging_board' | 'preparation' | 'esim_reminder' | 'activity_board' | 'wish_activity';
+export type PartnerPlacement = 'help_page' | 'dashboard_tile' | 'planning_day' | 'wish_tickets' | 'wish_lodging' | 'lodging_board' | 'preparation' | 'esim_reminder' | 'activity_board' | 'wish_activity' | 'getting_there';
 
 const FN_PARTNER_LINK = 'partner-link';
 const CONVERT_TIMEOUT_MS = 3500;

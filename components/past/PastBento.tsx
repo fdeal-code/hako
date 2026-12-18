@@ -17,6 +17,7 @@ import { router } from 'expo-router';
 import { Colors, Radii, Spacing, Typography } from '@/constants/theme';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { MapEmptyState } from '@/components/map/MapEmptyState';
+import { LodgingMarkers } from '@/components/map/LodgingMarkers';
 import { StopMarkers } from '@/components/map/StopMarkers';
 import { useAnecdotes } from '@/hooks/useAnecdotes';
 import { PastTripState } from '@/hooks/usePastTrip';
@@ -123,6 +124,7 @@ export function PastBento({ tripId, past: p, stops, region, mapCardRef, onMapPre
                 {hasLocatedStops
                   ? <StopMarkers stops={stops} />
                   : <Marker coordinate={{ latitude: region.latitude, longitude: region.longitude }} />}
+                <LodgingMarkers tripId={tripId} />
               </MapView>
             )}
             <View style={styles.mapLabel}>

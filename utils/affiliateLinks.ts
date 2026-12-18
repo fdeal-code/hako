@@ -10,6 +10,7 @@ import type { Ionicons } from '@expo/vector-icons';
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
 export type PartnerKind = 'lodging' | 'activities';
+export type TransportKind = 'flight' | 'train' | 'bus';
 
 export interface PartnerSearch {
   city: string;
@@ -23,7 +24,7 @@ export interface PartnerSearch {
 export interface PartnerLink {
   id: string;
   name: string;
-  kind: PartnerKind;
+  kind: PartnerKind | 'transport';
   icon: IoniconName;
   tagline: string;
   url: string;
@@ -131,6 +132,55 @@ export function ticketLinks(activity: string, city: string | null, day: string |
       tagline: 'Excursions et expériences',
       url: withParams('https://www.viator.com/searchResults/all', { text: query }),
     },
+  ];
+}
+
+// ─── Transport (« Comment vous y allez ? », pas encore réservé) ────────────────
+
+export interface TransportSearch {
+  /** Codes ville IATA (LYS, ROM…), null si inconnus */
+  fromCode: string | null;
+  toCode: string | null;
+  departDate: string;        // "YYYY-MM-DD"
+  returnDate: string | null; // "YYYY-MM-DD", null = aller simple
+  passengers: number;
+}
+
+const MAX_PASSENGERS = 9;
+const IATA = /^[A-Z]{3}$/;
+const ddmm = (iso: string) => `${iso.slice(8, 10)}${iso.slice(5, 7)}`;
+
+/**
+ * Recherche de vols Aviasales déjà remplie :
+ * aviasales.com/search/LYS0105ROM07052 = Lyon → Rome le 01/05, retour le 07/05, 2 voyageurs.
+ */
+export function aviasalesUrl(s: TransportSearch): string | null {
+  if (!s.fromCode || !s.toCode || !IATA.test(s.fromCode) || !IATA.test(s.toCode) || s.fromCode === s.toCode) return null;
+  const passengers = Math.min(MAX_PASSENGERS, Math.max(MIN_TRAVELERS, Math.round(s.passengers)));
+  const back = s.returnDate ? ddmm(s.returnDate) : '';
+  return `https://www.aviasales.com/search/${s.fromCode}${ddmm(s.departDate)}${s.toCode}${back}${passengers}`;
+}
+
+/** Omio (train, bus, avion) : son lien profond demande des identifiants de gares, on ouvre la recherche. */
+export function omioUrl(): string {
+  return 'https://www.omio.fr/';
+}
+
+/** Partenaires proposés pour y aller (jamais triés par commission). */
+export function transportLinks(kind: TransportKind, s: TransportSearch): PartnerLink[] {
+  const omio: PartnerLink = {
+    id: 'omio', name: 'Omio', kind: 'transport', icon: kind === 'bus' ? 'bus-outline' : 'train-outline',
+    tagline: kind === 'flight' ? 'Compare avion, train et bus' : 'Trains et bus en Europe, au même endroit',
+    url: omioUrl(),
+  };
+  const flights = aviasalesUrl(s);
+  if (kind !== 'flight') return [omio];
+  return [
+    ...(flights ? [{
+      id: 'aviasales', name: 'Aviasales', kind: 'transport' as const, icon: 'airplane-outline' as IoniconName,
+      tagline: 'Les vols à tes dates, déjà cherchés', url: flights,
+    }] : []),
+    omio,
   ];
 }
 

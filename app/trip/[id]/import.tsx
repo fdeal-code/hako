@@ -30,8 +30,14 @@ const BIG_ICON = 72;
 const READING_STEPS = ['On repère les dates', 'On cherche la référence', 'On range par type'];
 
 export default function ImportBookingScreen() {
-  const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
+  const { id, from, next } = useLocalSearchParams<{ id: string; from?: string; next?: string }>();
   const tripId = id ?? '';
+  // Arrivée dans le voyage (création / invitation) : on finit sur son tableau de bord
+  const toDashboard = next === 'dashboard';
+  const leave = () => {
+    if (toDashboard) router.replace({ pathname: '/trip/[id]/dashboard', params: { id: tripId } });
+    else router.back();
+  };
   const insets = useSafeAreaInsets();
   const x = useBookingImport(tripId, { fromCalendar: from === 'calendar' });
 
@@ -75,6 +81,9 @@ export default function ImportBookingScreen() {
             {r.expenses > 0 && <SummaryRow icon="wallet" text={`${plural(r.expenses, 'dépense')} partagée${r.expenses > 1 ? 's' : ''}`} />}
           </View>
           <View style={styles.doneActions}>
+            {toDashboard && (
+              <OptionRow icon="home-outline" title="Aller au voyage" subtitle="Le tableau de bord du voyage" onPress={leave} />
+            )}
             {r.planning > 0 && (
               <OptionRow icon="calendar-outline" title="Voir le planning" subtitle="Les créneaux sont au bon jour"
                 onPress={() => router.replace({ pathname: '/trip/[id]/planning', params: { id: tripId } })} />
@@ -84,7 +93,7 @@ export default function ImportBookingScreen() {
             <OptionRow icon="add-circle-outline" title="Importer une autre réservation" subtitle="E-mail, PDF ou capture" onPress={x.restart} />
           </View>
         </ScrollView>
-        <BackBar onBack={() => router.back()} bottomInset={insets.bottom} />
+        <BackBar onBack={leave} bottomInset={insets.bottom} />
       </View>
     );
   }
@@ -212,7 +221,7 @@ export default function ImportBookingScreen() {
       </ScrollView>
 
       <StepActions
-        onBack={() => router.back()}
+        onBack={leave}
         onNext={() => { void x.analyze(); }}
         label="Lire la réservation"
         icon="sparkles"

@@ -19,7 +19,7 @@ type EventName =
   | 'app_open' | 'screen_view' | 'signup_completed' | 'login'
   | 'trip_created' | 'trip_joined'
   | 'invite_link_shared' | 'invite_email_sent'
-  | 'wish_added' | 'wish_voted' | 'planning_added' | 'expense_added' | 'document_added'
+  | 'wish_added' | 'wish_voted' | 'planning_added' | 'expense_added' | 'expense_edited' | 'document_added'
   | 'prep_task_added' | 'booking_import_parsed' | 'booking_import_saved' | 'booking_import_failed'
   | 'share_received' | 'match_created' | 'partner_opened'
   | 'anecdote_added' | 'anecdote_voted'

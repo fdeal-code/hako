@@ -1,4 +1,5 @@
-// HAKO — Hook « Ajouter une dépense » (app/trip/[id]/expense/new.tsx)
+// HAKO — Hook « Ajouter / modifier une dépense » (app/trip/[id]/expense/new.tsx)
+// Avec expenseId : formulaire prérempli, l'enregistrement modifie la dépense.
 // 3 étapes : c'est quoi (montant, titre, catégorie, jour) → qui a payé →
 // pour qui (partage égal au centime). La dépense est rattachée à la ville
 // du jour choisi (voyages multi-étapes).
@@ -8,15 +9,16 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTripOverview } from '@/hooks/useTripOverview';
 import { useTripStops } from '@/hooks/useTripStops';
-import { addExpense, getBudget } from '@/services/budgetService';
+import { addExpense, getBudget, getExpense, updateExpense } from '@/services/budgetService';
 import { BudgetMember } from '@/types/budget';
-import { expenseDayOptions, parseAmount, splitEqually } from '@/utils/expenseForm';
+import { amountInput, expenseDayOptions, parseAmount, splitEqually, withExpenseDay } from '@/utils/expenseForm';
 import { localDayIso, stopForDay } from '@/utils/tripStops';
 
 export const EXPENSE_STEPS = 3;
 export type ExpenseStep = 1 | 2 | 3;
 
-export function useAddExpense(tripId: string) {
+export function useAddExpense(tripId: string, expenseId: string | null = null) {
+  const editing = !!expenseId;
   const { session } = useAuth();
   const me = session?.user?.id ?? '';
   const { overview } = useTripOverview(tripId);
@@ -32,6 +34,7 @@ export function useAddExpense(tripId: string) {
   const [payerId, setPayerId] = useState(me);
   const [splitIds, setSplitIds] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+  const [editDay, setEditDay] = useState<string | null>(null);
 
   useEffect(() => {
     if (!tripId) return;
@@ -40,14 +43,29 @@ export function useAddExpense(tripId: string) {
       // Moi en premier, puis les autres par ordre alphabétique
       const sorted = [...data.members].sort((a, b) => (a.id === me ? -1 : b.id === me ? 1 : a.nickname.localeCompare(b.nickname)));
       setMembers(sorted);
-      setSplitIds(sorted.map(m => m.id));
+      if (!expenseId) setSplitIds(sorted.map(m => m.id));
     });
-  }, [tripId, me]);
+  }, [tripId, me, expenseId]);
+
+  // Modification : on reprend la dépense telle qu'elle est
+  useEffect(() => {
+    if (!expenseId) return;
+    void getExpense(expenseId).then(({ data, error }) => {
+      if (error !== null) { setLoadError(error); return; }
+      setAmountText(amountInput(data.amount));
+      setTitle(data.title);
+      setCategory(data.category);
+      setDay(data.date);
+      setEditDay(data.date);
+      setPayerId(data.paidBy);
+      setSplitIds(data.splits.map(sp => sp.userId));
+    });
+  }, [expenseId]);
 
   const today = localDayIso(new Date());
   const days = useMemo(
-    () => expenseDayOptions(overview?.start_date ?? null, overview?.end_date ?? null, today),
-    [overview?.start_date, overview?.end_date, today],
+    () => withExpenseDay(expenseDayOptions(overview?.start_date ?? null, overview?.end_date ?? null, today), editDay),
+    [overview?.start_date, overview?.end_date, today, editDay],
   );
   const chosenDay = day && days.includes(day) ? day : days[0] ?? today;
 
@@ -64,22 +82,31 @@ export function useAddExpense(tripId: string) {
   }, []);
   const splitAll = useCallback(() => setSplitIds((members ?? []).map(m => m.id)), [members]);
 
-  /** Étape suivante ou enregistrement. Renvoie 'saved', une erreur, ou null. */
-  const next = useCallback(async (): Promise<'saved' | string | null> => {
-    if (!canContinue) return null;
-    if (step < EXPENSE_STEPS) { setStep((step + 1) as ExpenseStep); return null; }
-    if (!amount) return null;
+  /** Tout est rempli (modification : une seule page). */
+  const canSave = amount !== null && title.trim().length > 0 && !!(payerId || me) && splitIds.length > 0;
+
+  /** Enregistre (ajout ou modification). Renvoie 'saved', une erreur, ou null. */
+  const save = useCallback(async (): Promise<'saved' | string | null> => {
+    if (!amount || !canSave) return null;
     setSaving(true);
     // Garde l'ordre des membres (les centimes en trop vont aux premiers)
     const ordered = (members ?? []).map(m => m.id).filter(id => splitIds.includes(id));
-    const { error } = await addExpense({
+    const input = {
       tripId, paidBy: payerId || me, title, amount, category, date: chosenDay,
       stopId: stopForDay(stops, chosenDay)?.id ?? null,
       splits: splitEqually(amount, ordered),
-    });
+    };
+    const { error } = expenseId ? await updateExpense(expenseId, input) : await addExpense(input);
     setSaving(false);
     return error ?? 'saved';
-  }, [canContinue, step, amount, members, splitIds, tripId, payerId, me, title, category, chosenDay, stops]);
+  }, [canSave, amount, members, splitIds, tripId, payerId, me, title, category, chosenDay, stops, expenseId]);
+
+  /** Étape suivante ou enregistrement (ajout en 3 étapes). */
+  const next = useCallback(async (): Promise<'saved' | string | null> => {
+    if (!canContinue) return null;
+    if (step < EXPENSE_STEPS) { setStep((step + 1) as ExpenseStep); return null; }
+    return save();
+  }, [canContinue, step, save]);
 
   const back = useCallback((): boolean => {
     if (step === 1) return false;
@@ -88,7 +115,7 @@ export function useAddExpense(tripId: string) {
   }, [step]);
 
   return {
-    me, members, loadError, step, next, back, canContinue, saving,
+    me, editing, members, loadError, step, next, back, canContinue, saving, save, canSave,
     amountText, setAmountText, amount, title, setTitle, category, setCategory,
     days, day: chosenDay, today, setDay, payerId: payerId || me, setPayerId,
     splitIds, toggleSplit, splitAll, perPerson,

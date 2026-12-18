@@ -5,6 +5,8 @@
 import { ComponentProps } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 
+import type { PartnerLink } from '@/utils/affiliateLinks';
+
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
 export type DepartureMode = 'flight' | 'train' | 'car' | 'bus' | 'undecided';
@@ -38,3 +40,13 @@ export const DEPARTURE_MODES: readonly { mode: DepartureMode; label: string; ico
   { mode: 'bus', label: 'Bus', icon: 'bus' },
   { mode: 'undecided', label: 'Pas encore décidé', icon: 'help-circle-outline' },
 ];
+
+/** Billets à proposer (pas encore réservé). */
+export interface TransportOffer {
+  from: string;
+  to: string;
+  departDate: string;
+  returnDate: string | null;
+  passengers: number;
+  links: PartnerLink[];
+}

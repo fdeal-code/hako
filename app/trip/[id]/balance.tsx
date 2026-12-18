@@ -7,7 +7,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Colors, Radii, Shadows, Spacing, Typography } from '@/constants/theme';
+import { Colors, Radii, Spacing, Typography } from '@/constants/theme';
 import { BackBar, CreateTripHeader, stepActionsSpace } from '@/components/createTrip/CreateTripChrome';
 import { Avatar } from '@/components/ui/Avatar';
 import { useBudgetSummary } from '@/hooks/useBudgetSummary';
@@ -172,7 +172,7 @@ const styles = StyleSheet.create({
   loader: { marginTop: Spacing.xxl },
   flex: { flex: 1 },
   content: { paddingHorizontal: Spacing.md2, paddingTop: Spacing.lg, gap: Spacing.lg },
-  hero: { padding: Spacing.md2, borderRadius: Radii.pill, backgroundColor: Colors.primary, gap: Spacing.xs, ...Shadows.md },
+  hero: { padding: Spacing.md2, borderRadius: Radii.pill, backgroundColor: Colors.primary, gap: Spacing.xs },
   heroLabel: { ...Typography.displayLabel, color: Colors.textOnDark },
   heroAmount: { ...Typography.displayTitle, fontSize: 40, color: Colors.white },
   heroSub: { ...Typography.body, color: Colors.textOnDark },
@@ -180,7 +180,7 @@ const styles = StyleSheet.create({
   heroMine: { ...Typography.rowTitle, color: Colors.white },
   section: { gap: Spacing.sm2 },
   sectionTitle: { ...Typography.displayLabel, color: Colors.textPrimary },
-  card: { padding: Spacing.md, borderRadius: Radii.lg, backgroundColor: Colors.surface, ...Shadows.card },
+  card: { padding: Spacing.md, borderRadius: Radii.lg, backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.line },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, paddingVertical: Spacing.sm2 },
   rowBorder: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.line },
   rowText: { flex: 1, ...Typography.body, color: Colors.textInk },

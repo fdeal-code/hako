@@ -15,6 +15,7 @@ type IoniconName = ComponentProps<typeof Ionicons>['name'];
 export const CARD_WIDTH_RATIO = 0.82;
 const PLACE_PIN = 30;
 const LODGING_PIN = 38;
+const LODGING_PIN_SMALL = 24;
 const LEG_PIN = 30;
 const THUMB = 56;
 const WEEKDAYS = ['Dim.', 'Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.'];
@@ -63,10 +64,10 @@ export function PlacePin({ place, selected }: { place: MapPlace; selected: boole
 }
 
 /** Logement réservé : une maison, plus grande, en braise. */
-export function LodgingPin({ selected }: { selected: boolean }) {
+export function LodgingPin({ selected, small = false }: { selected: boolean; small?: boolean }) {
   return (
-    <View style={[styles.lodgingPin, selected && styles.pinSelected]}>
-      <Ionicons name="home" size={18} color={Colors.white} />
+    <View style={[styles.lodgingPin, small && styles.lodgingPinSmall, selected && styles.pinSelected]}>
+      <Ionicons name="home" size={small ? 12 : 18} color={Colors.white} />
     </View>
   );
 }
@@ -161,6 +162,7 @@ const styles = StyleSheet.create({
   },
   pinSelected: { transform: [{ scale: 1.25 }] },
   departurePin: { backgroundColor: Colors.primary },
+  lodgingPinSmall: { width: LODGING_PIN_SMALL, height: LODGING_PIN_SMALL, borderWidth: 2 },
   lodgingPin: {
     width: LODGING_PIN, height: LODGING_PIN, borderRadius: Radii.full, borderWidth: 2.5, borderColor: Colors.white,
     backgroundColor: Colors.accent, alignItems: 'center', justifyContent: 'center',

@@ -21,3 +21,16 @@ export function categoryMeta(category: string): ExpenseCategoryMeta {
 }
 
 export interface BudgetMember { id: string; nickname: string; avatarUrl: string | null }
+
+/** Une dépense, pour sa fiche et sa modification. */
+export interface ExpenseDetail {
+  id: string;
+  tripId: string;
+  title: string;
+  amount: number;
+  category: string;
+  date: string | null;
+  paidBy: string;
+  stopId: string | null;
+  splits: { userId: string; amount: number }[];
+}

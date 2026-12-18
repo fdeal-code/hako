@@ -248,6 +248,8 @@ export const Shadows = {
   sm:   SHADOW,
   md:   SHADOW,
   lg:   SHADOW,
+  /** Pas d'ombre portée (Budget, carte) : la carte se détache par un filet */
+  none: { shadowOpacity: 0, elevation: 0 },
 };
 
 // ─────────────────────────────────────────────

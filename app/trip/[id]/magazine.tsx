@@ -6,6 +6,8 @@
 // « Télécharger le PDF » (gratuit) fabrique le numéro en A4 et ouvre le
 // partage. La commande (impression Prodigi + paiement) ouvre à l'étape
 // suivante : en attendant, « Commander » enregistre l'envie.
+// Deux façons de le faire : « HAKO le crée tout seul » (le numéro proposé) ou
+// « Partir de zéro, avec de l'aide » (éditeur, `start=blank`).
 
 import { useEffect } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -51,6 +53,16 @@ export default function MagazineScreen() {
     if (error) Alert.alert('Oups', error);
   };
 
+  const startBlank = () => router.push({ pathname: '/trip/[id]/magazine-edit', params: { id: tripId, start: 'blank' } });
+  const backToHako = () => Alert.alert('Revenir au magazine proposé par HAKO ?', 'Les modifications du groupe seront remplacées.', [
+    { text: 'Annuler', style: 'cancel' },
+    { text: 'Revenir', style: 'destructive', onPress: () => { void m.resetSpecs().then(err => { if (err) Alert.alert('Oups', err); }); } },
+  ]);
+  const ways = [
+    { key: 'hako', on: !m.isCustom, icon: 'sparkles-outline' as const, title: 'HAKO le crée tout seul', detail: 'Photos, récits, phrases cultes et trophées : tout est déjà mis en page.', onPress: m.isCustom ? backToHako : undefined },
+    { key: 'blank', on: m.isCustom, icon: 'create-outline' as const, title: 'Partir de zéro, avec de l’aide', detail: m.isCustom ? 'Votre version, montée par le groupe. Touchez pour la modifier.' : 'Une couverture, puis HAKO te conseille chaque page.', onPress: m.isCustom ? () => router.push({ pathname: '/trip/[id]/magazine-edit', params: { id: tripId } }) : startBlank },
+  ];
+
   const breakdown = `${m.copies} × ${formatEuros(m.unit)}${m.price.discount > 0 ? ' − 10 %' : ''} · livraison incluse`;
 
   return (
@@ -62,6 +74,31 @@ export default function MagazineScreen() {
             {m.pages.length > 0 ? `${m.pages.length} pages` : 'Des pages'} mises en page avec vos photos, vos phrases cultes et vos trophées. Tout est modifiable.
           </Text>
         </View>
+
+        {/* Comment le faire : HAKO tout seul, ou à la main avec de l'aide */}
+        {!m.loading && (
+          <View style={styles.block}>
+            <SectionLabel>VOTRE MAGAZINE</SectionLabel>
+            {ways.map(w => (
+              <AnimatedPressable
+                key={w.key}
+                style={[styles.format, w.on && styles.formatOn]}
+                onPress={w.onPress}
+                disabled={!w.onPress}
+                scaleTo={Motion.pressScale}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: w.on }}
+              >
+                <View style={[styles.radio, w.on && styles.radioOn]}>{w.on && <View style={styles.radioDot} />}</View>
+                <View style={styles.flex}>
+                  <Text style={styles.formatTitle}>{w.title}</Text>
+                  <Text style={styles.formatSub}>{w.detail}</Text>
+                </View>
+                <Ionicons name={w.icon} size={22} color={w.on ? Colors.accent : Colors.textMuted} />
+              </AnimatedPressable>
+            ))}
+          </View>
+        )}
 
         {/* Aperçu des premières pages */}
         {m.loading ? (

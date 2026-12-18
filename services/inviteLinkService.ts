@@ -62,3 +62,14 @@ export async function joinTripWithToken(token: string): Promise<ServiceResult<st
   track('trip_joined', { via: 'link' }, data as string);
   return { data: data as string, error: null };
 }
+
+/**
+ * Lien du billet d'une invitation reçue dans l'app (accueil, notifications) :
+ * on ouvre alors la même carte d'embarquement qu'avec le lien WhatsApp.
+ */
+export async function inviteTokenForInvitation(invitationId: string): Promise<ServiceResult<string>> {
+  const { data, error } = await supabase.rpc('invite_token_for_invitation', { p_invitation_id: invitationId });
+  if (error) return serviceError(error.message);
+  if (typeof data !== 'string' || !data) return serviceError(INVALID_TOKEN);
+  return { data, error: null };
+}

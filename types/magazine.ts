@@ -24,6 +24,7 @@ export interface MagazineSource {
   issue: number;                       // N°01
   trip: { name: string; destination: string; startDate: string; endDate: string; coverUrl: string | null };
   members: string[];                   // prénoms
+  avatars?: (string | null)[];         // photos de profil, dans l'ordre de members (trombinoscope)
   stops: { name: string; startDate: string; endDate: string; lat: number | null; lng: number | null }[];
   planning: { day: string; time: string | null; title: string }[];
   photos: MagazinePhoto[];
@@ -45,7 +46,7 @@ export type PhotoLayout = 'full' | 'duo' | 'trio' | 'grid6' | 'grid9';
  * (id, dans l'ordre des emplacements de la page) et textes réécrits.
  * Vide : HAKO choisit les photos et les textes.
  */
-export interface PageEdit { photos?: string[]; title?: string; subtitle?: string }
+export interface PageEdit { photos?: string[]; title?: string; subtitle?: string; body?: string }
 export type PageTextKey = 'title' | 'subtitle' | 'body';
 
 type PageSpecBase =
@@ -72,14 +73,15 @@ export interface ProgrammeLine { time: string; title: string }
 type MagazinePageBase =
   | { id: string; kind: 'cover'; style: CoverStyle; photo: MagazinePhoto | null; photos: MagazinePhoto[] }
   | { id: string; kind: 'toc'; photo: MagazinePhoto | null }
-  | { id: string; kind: 'opening'; chapter: number; eyebrow: string; title: string; subtitle: string; photo: MagazinePhoto | null }
-  | { id: string; kind: 'story'; chapter: number; rubric: string; headline: string; programme: ProgrammeLine[]; quote: MagazineQuote | null; photos: MagazinePhoto[] }
+  | { id: string; kind: 'opening'; chapter: number; eyebrow: string; title: string; subtitle: string; body: string; photo: MagazinePhoto | null }
+  /** Le récit d'un chapitre (Figma « Étape ») : titre, trajet, 3 photos, une légende (phrase culte ou programme) */
+  | { id: string; kind: 'story'; chapter: number; rubric: string; eyebrow: string; headline: string; subtitle: string; caption: string; programme: ProgrammeLine[]; quote: MagazineQuote | null; photos: MagazinePhoto[] }
   | { id: string; kind: 'photo'; layout: PhotoLayout; photos: MagazinePhoto[]; caption: string | null }
-  | { id: string; kind: 'text'; title: string; body: string }
+  | { id: string; kind: 'text'; title: string; body: string; photo: MagazinePhoto | null }
   | { id: string; kind: 'lodging'; lodging: MagazineSource['lodgings'][number]; photo: MagazinePhoto | null }
   | { id: string; kind: 'crew' }
   | { id: string; kind: 'map' }
-  | { id: string; kind: 'budget' }
+  | { id: string; kind: 'budget'; photo: MagazinePhoto | null }
   | { id: string; kind: 'quotes'; quotes: MagazineQuote[]; photos: MagazinePhoto[] }
   | { id: string; kind: 'stats'; photo: MagazinePhoto | null }
   | { id: string; kind: 'awards'; photo: MagazinePhoto | null }
@@ -88,7 +90,7 @@ type MagazinePageBase =
   | { id: string; kind: 'back' };
 
 /** Une page remplie ; `custom` : ses textes réécrits par le groupe. */
-export type MagazinePage = MagazinePageBase & { custom?: { title?: string; subtitle?: string } };
+export type MagazinePage = MagazinePageBase & { custom?: { title?: string; subtitle?: string; body?: string } };
 
 /** Une page du numéro avec sa place dans le plan (null : page ajoutée pour l'impression ou quatrième) */
 export interface PlacedPage { page: MagazinePage; spec: number | null }

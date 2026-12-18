@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors, Radii, Shadows, Spacing, Typography } from '@/constants/theme';
 import { BackBar, stepActionsSpace } from '@/components/createTrip/CreateTripChrome';
 import { SwipeToDelete } from '@/components/notifications/SwipeToDelete';
+import { useOpenInvitation } from '@/hooks/useOpenInvitation';
 import { useInbox } from '@/hooks/useInbox';
 import { FriendRequest, PendingInvitation } from '@/types/inbox';
 import { AppNotification, TripActivityNotification, isTripActivity } from '@/types/notifications';
@@ -116,6 +117,9 @@ export default function NotificationsScreen() {
     else if (success) Alert.alert(success);
   };
 
+  /** Invitation : ouvre le billet (carte d'embarquement), comme le lien. */
+  const invitations = useOpenInvitation(inbox.acceptTripInvitation);
+
   const markAllRead = () => {
     inbox.notifications.filter(n => !n.read).forEach(n => { void inbox.markRead(n.id); });
   };
@@ -126,11 +130,12 @@ export default function NotificationsScreen() {
       lead={<Lead uri={inv.trips.cover_image_url} icon="airplane" accent />}
       title={`Invitation · ${inv.trips.name}`}
       meta={`${inv.trips.destination} · ${shortDay(inv.trips.start_date)} → ${shortDay(inv.trips.end_date)}`}
+      onPress={() => { void invitations.open(inv); }}
     >
       <Pill
-        label={busyId === inv.id ? '…' : 'Rejoindre'}
+        label={busyId === inv.id || invitations.openingId === inv.id ? '…' : 'Voir le billet'}
         kind="accent"
-        onPress={() => { void run(inv.id, () => inbox.acceptTripInvitation(inv), `Bienvenue dans « ${inv.trips.name} » !`); }}
+        onPress={() => { void invitations.open(inv); }}
       />
       <Pill label="Refuser" kind="ghost" onPress={() => { void run(inv.id, () => inbox.declineTripInvitation(inv.id)); }} />
     </TodoCard>

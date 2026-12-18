@@ -45,3 +45,17 @@ test('carte : aller et retour depuis le point de départ', async () => {
   // Sans point de départ : rien n'est inventé
   assert.equal(buildLegs(stops, [], null).length, 1);
 });
+
+test('billets proposés : recherche Aviasales déjà remplie, Omio en plus', async () => {
+  const { aviasalesUrl, transportLinks } = await import('../utils/affiliateLinks.ts');
+  const s = { fromCode: 'LYS', toCode: 'ROM', departDate: '2027-05-01', returnDate: '2027-05-07', passengers: 2 };
+  assert.equal(aviasalesUrl(s), 'https://www.aviasales.com/search/LYS0105ROM07052');
+  assert.equal(aviasalesUrl({ ...s, returnDate: null, passengers: 0 }), 'https://www.aviasales.com/search/LYS0105ROM1');
+  assert.equal(aviasalesUrl({ ...s, passengers: 40 })?.endsWith('9'), true);
+  assert.equal(aviasalesUrl({ ...s, fromCode: null }), null);
+  assert.equal(aviasalesUrl({ ...s, toCode: 'LYS' }), null);   // même ville
+  assert.equal(aviasalesUrl({ ...s, toCode: 'rom' }), null);   // code invalide
+  assert.deepEqual(transportLinks('flight', s).map(l => l.id), ['aviasales', 'omio']);
+  assert.deepEqual(transportLinks('flight', { ...s, toCode: null }).map(l => l.id), ['omio']);
+  assert.deepEqual(transportLinks('train', s).map(l => l.id), ['omio']);
+});

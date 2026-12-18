@@ -60,7 +60,7 @@ export default function CreateTripScreen() {
   const handleCreate = async (skipStyle: boolean) => {
     const { tripId, error } = await form.create(skipStyle);
     if (error) { Alert.alert('Oups', error); return; }
-    if (tripId) router.replace({ pathname: '/trip/[id]/getting-there', params: { id: tripId, fresh: '1' } });
+    if (tripId) router.replace({ pathname: '/trip/[id]/getting-there', params: { id: tripId, from: 'created' } });
     else router.back();
   };
 

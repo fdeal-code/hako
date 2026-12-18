@@ -16,6 +16,7 @@ import { HelpTile } from '@/components/dashboard/HelpTile';
 import { PREP_STRIP_HEIGHT, PrepStrip } from '@/components/preparation/PrepParts';
 import { CALENDAR_STRIP_HEIGHT, CalendarFlightStrip } from '@/components/import/CalendarFlightStrip';
 import { MapEmptyState } from '@/components/map/MapEmptyState';
+import { LodgingMarkers } from '@/components/map/LodgingMarkers';
 import { StopMarkers } from '@/components/map/StopMarkers';
 import { useCalendarFlightHint } from '@/hooks/useCalendarFlightHint';
 import { useFutureDashboard } from '@/hooks/useFutureDashboard';
@@ -135,6 +136,7 @@ export function FutureBento({
                 {hasLocatedStops
                   ? <StopMarkers stops={stops} />
                   : <Marker coordinate={{ latitude: region.latitude, longitude: region.longitude }} />}
+                <LodgingMarkers tripId={tripId} />
               </MapView>
             )}
             <View style={styles.mapLabel}>

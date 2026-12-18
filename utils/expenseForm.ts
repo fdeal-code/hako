@@ -43,3 +43,14 @@ export function expenseDayOptions(startDate: string | null, endDate: string | nu
   }
   return days;
 }
+
+/** Jours proposés + le jour d'une dépense modifiée s'il n'y est pas (ordre décroissant gardé). */
+export function withExpenseDay(days: readonly string[], day: string | null): string[] {
+  if (!day || days.includes(day)) return [...days];
+  return [...days, day].sort((a, b) => b.localeCompare(a));
+}
+
+/** 12.5 → « 12,5 » pour le champ montant. */
+export function amountInput(amount: number): string {
+  return String(Math.round(amount * 100) / 100).replace('.', ',');
+}

@@ -1,4 +1,6 @@
-// HAKO — Ajouter une dépense (page plein écran, remplace AddExpenseModal)
+// HAKO — Ajouter / modifier une dépense (page plein écran, remplace AddExpenseModal)
+// ?expenseId=… : modification d'une dépense existante (depuis sa fiche), sur une seule
+// page : montant, titre, catégorie, jour, qui a payé, pour qui → « Enregistrer ».
 // 3 étapes façon création de voyage : c'est quoi (montant en grand, titre,
 // catégorie, jour) → qui a payé → pour qui (part de chacun en direct).
 
@@ -9,7 +11,7 @@ import Animated, { FadeIn, FadeInRight } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Colors, Radii, Shadows, Spacing, Typography } from '@/constants/theme';
+import { Colors, Shadows, Radii, Spacing, Typography } from '@/constants/theme';
 import { KEYBOARD_DONE_ID } from '@/components/ui/KeyboardDone';
 import { CreateTripHeader, ProgressSegments, SectionLabel, StepActions, StepTitle, createCardStyles, stepActionsSpace } from '@/components/createTrip/CreateTripChrome';
 import { DayChip } from '@/components/planning/PlanningParts';
@@ -27,10 +29,10 @@ function euros(n: number): string {
 }
 
 export default function NewExpenseScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, expenseId } = useLocalSearchParams<{ id: string; expenseId?: string }>();
   const tripId = id ?? '';
   const insets = useSafeAreaInsets();
-  const x = useAddExpense(tripId);
+  const x = useAddExpense(tripId, expenseId ?? null);
   const [error, setError] = useState<string | null>(null);
 
   const next = async () => {
@@ -44,6 +46,129 @@ export default function NewExpenseScreen() {
   const name = (m: BudgetMember) => (m.id === x.me ? 'Toi' : m.nickname);
   const payer = x.members?.find(m => m.id === x.payerId);
   const allSelected = !!x.members && x.splitIds.length === x.members.length;
+
+  // ─── Modification : tout sur une page ──────────────────────────────────────
+  if (x.editing) {
+    const saveEdit = async () => {
+      setError(null);
+      const result = await x.save();
+      if (result === 'saved') router.back();
+      else if (result) setError(result);
+    };
+    return (
+      <KeyboardAvoidingView style={[styles.root, { paddingTop: insets.top }]} behavior="padding">
+        <CreateTripHeader title="Modifier la dépense" />
+        <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <View style={styles.amountRow}>
+            <TextInput inputAccessoryViewID={KEYBOARD_DONE_ID}
+              style={styles.amountInput}
+              value={x.amountText}
+              onChangeText={x.setAmountText}
+              placeholder="0"
+              placeholderTextColor={Colors.textTertiary}
+              keyboardType="decimal-pad"
+              maxLength={9}
+              accessibilityLabel="Montant"
+            />
+            <Text style={styles.amountUnit}>€</Text>
+          </View>
+
+          <View style={[createCardStyles.whiteCard, styles.flat, styles.field]}>
+            <Ionicons name="create-outline" size={20} color={Colors.textMuted} />
+            <TextInput
+              style={styles.input}
+              value={x.title}
+              onChangeText={x.setTitle}
+              placeholder="Resto, taxi aéroport, courses…"
+              placeholderTextColor={Colors.textSecondary}
+              maxLength={60}
+              returnKeyType="done"
+            />
+          </View>
+
+          <View style={styles.block}>
+            <SectionLabel>Catégorie</SectionLabel>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.chips}>
+              {Object.entries(EXPENSE_CATEGORIES).map(([key, meta]) => {
+                const active = x.category === key;
+                return (
+                  <TouchableOpacity key={key} style={[styles.chip, active && styles.chipActive]} onPress={() => x.setCategory(key)} activeOpacity={0.85} accessibilityState={{ selected: active }}>
+                    <Ionicons name={meta.icon} size={16} color={active ? Colors.white : Colors.textPrimary} />
+                    <Text style={[styles.catLabel, active && styles.catLabelActive]}>{meta.label}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          </View>
+
+          {x.days.length > 1 && (
+            <View style={styles.block}>
+              <SectionLabel>Quel jour ?</SectionLabel>
+              <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.days}>
+                {x.days.map(d => (
+                  <DayChip key={d} day={d} active={d === x.day} isToday={d === x.today} dotColors={NO_DOTS} onPress={() => x.setDay(d)} />
+                ))}
+              </ScrollView>
+            </View>
+          )}
+
+          <View style={styles.block}>
+            <SectionLabel>Payé par</SectionLabel>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.people}>
+              {(x.members ?? []).map(m => {
+                const active = m.id === x.payerId;
+                return (
+                  <TouchableOpacity key={m.id} style={styles.person} onPress={() => x.setPayerId(m.id)} activeOpacity={0.85} accessibilityState={{ selected: active }}>
+                    <View style={[styles.personRing, active && styles.personRingOn]}>
+                      <MemberAvatar member={{ avatar_url: m.avatarUrl, nickname: m.nickname }} size={AVATAR} />
+                    </View>
+                    <Text style={[styles.personName, active && styles.personNameOn]} numberOfLines={1}>{name(m)}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          </View>
+
+          <View style={styles.block}>
+            <View style={styles.splitHead}>
+              <SectionLabel>Pour qui ?</SectionLabel>
+              {x.splitIds.length > 0 && x.amount ? (
+                <Text style={styles.share}>{euros(x.perPerson)} / pers.</Text>
+              ) : null}
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.people}>
+              {(x.members ?? []).map(m => {
+                const active = x.splitIds.includes(m.id);
+                return (
+                  <TouchableOpacity key={m.id} style={styles.person} onPress={() => x.toggleSplit(m.id)} activeOpacity={0.85} accessibilityState={{ checked: active }}>
+                    <View style={[styles.personRing, active && styles.personRingOn, !active && styles.personOff]}>
+                      <MemberAvatar member={{ avatar_url: m.avatarUrl, nickname: m.nickname }} size={AVATAR} />
+                      {active && <View style={styles.personCheck}><Ionicons name="checkmark" size={12} color={Colors.white} /></View>}
+                    </View>
+                    <Text style={[styles.personName, !active && styles.rowOff]} numberOfLines={1}>{name(m)}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          </View>
+
+          {x.loadError ? <Text style={styles.error}>{x.loadError}</Text> : null}
+          {error ? <Text style={styles.error}>{error}</Text> : null}
+        </ScrollView>
+
+        <StepActions
+          onBack={() => router.back()}
+          onNext={() => { void saveEdit(); }}
+          label="Enregistrer"
+          icon="checkmark"
+          variant="accent"
+          disabled={!x.canSave || x.members === null}
+          loading={x.saving}
+          bottomInset={insets.bottom}
+        />
+      </KeyboardAvoidingView>
+    );
+  }
 
   return (
     <KeyboardAvoidingView style={[styles.root, { paddingTop: insets.top }]} behavior="padding">
@@ -71,7 +196,7 @@ export default function NewExpenseScreen() {
                 <Text style={styles.amountUnit}>€</Text>
               </View>
 
-              <View style={[createCardStyles.whiteCard, styles.field]}>
+              <View style={[createCardStyles.whiteCard, styles.flat, styles.field]}>
                 <Ionicons name="create-outline" size={20} color={Colors.textMuted} />
                 <TextInput
                   style={styles.input}
@@ -121,7 +246,7 @@ export default function NewExpenseScreen() {
           {x.step === 2 && (
             <>
               <StepTitle title="Qui a payé ?" subtitle={x.amount ? `${euros(x.amount)} · ${x.title.trim()}` : undefined} />
-              <View style={[createCardStyles.whiteCard, styles.list]}>
+              <View style={[createCardStyles.whiteCard, styles.flat, styles.list]}>
                 {(x.members ?? []).map((m, i) => {
                   const active = m.id === x.payerId;
                   return (
@@ -145,7 +270,7 @@ export default function NewExpenseScreen() {
                 <Ionicons name={allSelected ? 'checkmark-circle' : 'people-outline'} size={18} color={allSelected ? Colors.accent : Colors.textPrimary} />
                 <Text style={styles.allText}>{allSelected ? 'Tout le monde' : 'Sélectionner tout le monde'}</Text>
               </TouchableOpacity>
-              <View style={[createCardStyles.whiteCard, styles.list]}>
+              <View style={[createCardStyles.whiteCard, styles.flat, styles.list]}>
                 {(x.members ?? []).map((m, i) => {
                   const active = x.splitIds.includes(m.id);
                   return (
@@ -191,6 +316,7 @@ export default function NewExpenseScreen() {
 }
 
 const styles = StyleSheet.create({
+  flat: { ...Shadows.none, borderWidth: 1, borderColor: Colors.line },
   root: { flex: 1, backgroundColor: Colors.background },
   content: { paddingHorizontal: Spacing.md2, paddingTop: Spacing.xl, paddingBottom: Spacing.xl },
   block: { marginTop: Spacing.lg },
@@ -207,7 +333,7 @@ const styles = StyleSheet.create({
     flexBasis: '31%', flexGrow: 1, alignItems: 'center', gap: Spacing.xs, paddingVertical: Spacing.sm2,
     borderRadius: Radii.sm, backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.borderDark,
   },
-  catActive: { backgroundColor: Colors.primary, borderColor: Colors.primary, ...Shadows.md },
+  catActive: { backgroundColor: Colors.primary, borderColor: Colors.primary },
   catLabel: { ...Typography.chip, color: Colors.textPrimary },
   catLabelActive: { color: Colors.white },
   days: { gap: Spacing.sm, paddingRight: Spacing.md2 },
@@ -229,10 +355,30 @@ const styles = StyleSheet.create({
 
   summary: {
     flexDirection: 'row', alignItems: 'baseline', gap: Spacing.sm, marginTop: Spacing.md,
-    padding: Spacing.md, borderRadius: Radii.lg, backgroundColor: Colors.primary, ...Shadows.md,
+    padding: Spacing.md, borderRadius: Radii.lg, backgroundColor: Colors.primary,
   },
   summaryAmount: { ...Typography.displayValue, color: Colors.white },
   summaryText: { ...Typography.body, color: Colors.textOnDark },
 
   error: { ...Typography.body, color: Colors.negative, marginTop: Spacing.md },
+
+  // Modification sur une page
+  chips: { gap: Spacing.sm, paddingRight: Spacing.md2 },
+  chip: {
+    flexDirection: 'row', alignItems: 'center', gap: Spacing.xs + 2, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm2 - 2,
+    borderRadius: Radii.full, borderWidth: 1, borderColor: Colors.borderDark, backgroundColor: Colors.surface,
+  },
+  chipActive: { backgroundColor: Colors.primary, borderColor: Colors.primary },
+  people: { gap: Spacing.md, paddingRight: Spacing.md2 },
+  person: { alignItems: 'center', gap: Spacing.xs, width: AVATAR + Spacing.md },
+  personRing: { padding: 2, borderRadius: Radii.full, borderWidth: 2, borderColor: Colors.background },
+  personRingOn: { borderColor: Colors.accent },
+  personOff: { opacity: 0.4 },
+  personCheck: {
+    position: 'absolute', right: -2, bottom: -2, width: CHECK - 8, height: CHECK - 8, borderRadius: Radii.full,
+    backgroundColor: Colors.accent, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: Colors.background,
+  },
+  personName: { ...Typography.chip, color: Colors.textInk },
+  personNameOn: { color: Colors.accent },
+  splitHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
 });
