@@ -49,6 +49,8 @@ export const Colors = {
   overlay:     'rgba(0,0,0,0.2)',
   scrimClear:  'rgba(0,0,0,0)',    // dégradé photo/vidéo : haut transparent…
   scrimStrong: 'rgba(0,0,0,0.7)',  // …bas sombre pour lire la légende
+  inkScrimTop:    'rgba(26,24,21,0.55)', // photo de la carte d'embarquement : haut encre (lire « CARTE D'EMBARQUEMENT »)…
+  inkScrimBottom: 'rgba(26,24,21,0.05)', // …presque transparent en bas
   glassLight:  'rgba(255,255,255,0.9)', // bouton lecture sur vidéo
   dangerSoft:  'rgba(228,87,46,0.25)',  // braise 25 % : bouton « supprimer » sur photo
 
@@ -169,6 +171,10 @@ export const Typography = {
   displayLabel: { fontFamily: Fonts.displayBold, fontSize: 14 },  // label de tuile, écrit en capitales : « VOS ENVIES »
   displayAmount: { fontFamily: Fonts.displayBold, fontSize: 56 }, // montant saisi (« 42 € »)
   displayHero:  { fontFamily: Fonts.displayBold, fontSize: 26 },  // destination sur une photo
+  displayCode:  { fontFamily: Fonts.displayExtraBold, fontSize: 40 }, // code d'étape du billet : « ROM »
+  overline:     { fontSize: 11, fontWeight: '700' as const, letterSpacing: 1.6 }, // « CARTE D'EMBARQUEMENT »
+  ticketLabel:  { fontSize: 10, fontWeight: '700' as const, letterSpacing: 1 },   // « DÉPART », « HAKO-K7XQ · GROUPE ITALIE »
+  ticketValue:  { fontSize: 15, fontWeight: '700' as const },                     // « 02 JUIN »
   emoji:        { fontSize: 72 },                                // grand emoji (cartes de swipe, fête)
   // SF Pro — maquettes V2
   headerSmall: { fontSize: 20, fontWeight: '600' as const },     // « Nouveau voyage »

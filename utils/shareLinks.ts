@@ -45,8 +45,8 @@ export function buildTripInviteLink(token: string): string {
 /** Message d'invitation partagé (WhatsApp via la feuille de partage native). */
 export function buildTripInviteMessage(token: string, tripName: string): string {
   return [
-    `Rejoins « ${tripName} » sur Hako ✈️`,
-    'Envies, votes, planning, budget : tout est dans la boîte.',
+    `Ta carte d’embarquement pour « ${tripName} » ✈️`,
+    'Envies, votes, planning, budget : tout est dans la boîte. Ouvre le lien pour embarquer :',
     buildTripInviteLink(token),
   ].join('\n');
 }

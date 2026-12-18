@@ -37,7 +37,18 @@ export async function getOrCreateInviteToken(
 export async function getInvitePreview(token: string): Promise<ServiceResult<InvitePreview | null>> {
   const { data, error } = await supabase.rpc('get_invite_preview', { p_token: token });
   if (error) return serviceError(error.message);
-  return { data: (data as InvitePreview | null) ?? null, error: null };
+  const raw = data as Partial<InvitePreview> | null;
+  if (!raw?.trip_id) return { data: null, error: null };
+  // Champs ajoutés par la migration 20261218100000 : valeurs par défaut si elle n'est pas encore appliquée
+  return {
+    data: {
+      ...(raw as InvitePreview),
+      inviter_avatar_url: raw.inviter_avatar_url ?? null,
+      members: raw.members ?? (raw.member_names ?? []).map(name => ({ name, avatar_url: null })),
+      stops: raw.stops ?? [],
+    },
+    error: null,
+  };
 }
 
 /** Rejoint le voyage (connecté). Retourne l'id du voyage. */
