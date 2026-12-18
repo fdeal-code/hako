@@ -4,6 +4,9 @@
 // ajoute un modèle de la bibliothèque (grisé s'il manque des données), on
 // écrit un texte libre. « Valider » enregistre pour tout le groupe ; le
 // numéro reste un multiple de 4 (pages photo ajoutées à la fin).
+// Toucher une page ouvre l'éditeur de page (components/magazine/PageEditor) :
+// ses photos, ses textes, son modèle. Le paramètre `page` l'ouvre directement
+// (vignettes de l'écran Magazine) ; « Terminé » enregistre pour le groupe.
 
 import { useState } from 'react';
 import {
@@ -16,6 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors, Motion, Radii, Shadows, Spacing, Typography } from '@/constants/theme';
 import { stepActionsSpace } from '@/components/createTrip/CreateTripChrome';
 import { MagazinePageView } from '@/components/magazine/MagazinePageView';
+import { PageEditor } from '@/components/magazine/PageEditor';
 import { PageRow } from '@/components/magazine/PageRow';
 import { TemplateTile } from '@/components/magazine/TemplateTile';
 import { AnimatedPressable } from '@/components/ui/AnimatedPressable';
@@ -30,8 +34,10 @@ const FAMILIES: TemplateInfo['family'][] = ['Photo', 'Récit', 'Groupe', 'Donné
 const ROUND = 64;
 
 export default function MagazineEditScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, page } = useLocalSearchParams<{ id: string; page?: string }>();
   const tripId = id ?? '';
+  const direct = page !== undefined && Number.isFinite(Number(page)); // ouvert sur une page précise
+  const [pageIndex, setPageIndex] = useState<number | null>(direct ? Number(page) : null);
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const ed = useMagazineEditor(tripId);
@@ -54,6 +60,14 @@ export default function MagazineEditScreen() {
     else router.back();
   };
 
+  /* ── Éditeur de page ── */
+  const closePage = () => { if (direct) leave(); else setPageIndex(null); };
+  const donePage = async () => {
+    const error = ed.dirty ? await ed.save() : null;
+    if (error) { Alert.alert('Oups', error); return; }
+    if (direct) router.back(); else setPageIndex(null);
+  };
+
   const chooseStyle = (index: number, spec: PageSpec) => {
     const options = specStyles(spec);
     Alert.alert('Changer le style', undefined, [
@@ -68,6 +82,14 @@ export default function MagazineEditScreen() {
   ]);
 
   const total = ed.placed.length;
+
+  if (pageIndex !== null && !ed.loading && total > 0) {
+    return (
+      <View style={styles.root}>
+        <PageEditor ed={ed} index={Math.min(pageIndex, total - 1)} onIndex={setPageIndex} onBack={closePage} onDone={() => { void donePage(); }} />
+      </View>
+    );
+  }
   const padded = ed.placed.filter(pl => pl.spec === null && pl.page.kind !== 'back').length;
 
   return (
@@ -116,6 +138,7 @@ export default function MagazineEditScreen() {
                   title={pl.page.kind === 'back' ? 'Quatrième de couverture' : pl.page.kind === 'notes' ? 'Nos notes' : 'Photos'}
                   detail={pl.page.kind === 'back' ? 'Toujours en dernière page' : 'Ajoutée pour l’impression'}
                   locked
+                  onPress={pl.page.kind === 'photo' ? () => setPageIndex(i) : undefined}
                 />
               );
             }
@@ -136,6 +159,7 @@ export default function MagazineEditScreen() {
                   onUp={isCover ? undefined : () => ed.move(specIndex, -1)}
                   onDown={isCover ? undefined : () => ed.move(specIndex, 1)}
                   onRemove={isCover ? undefined : () => ed.remove(specIndex)}
+                  onPress={() => setPageIndex(i)}
                 />
                 {spec.t === 'text' && editingText === specIndex && (
                   <View style={styles.textEdit}>

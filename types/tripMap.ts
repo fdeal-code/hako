@@ -11,7 +11,9 @@ export interface MapTicket {
   details: TicketDetails | null;
 }
 
-export type LegMode = 'flight' | 'train' | 'car';
+export type LegMode = 'flight' | 'train' | 'car' | 'bus';
+
+export interface MapPoint { latitude: number; longitude: number }
 
 /**
  * Trajet affiché sous la carte : entre deux étapes, ou l'arrivée / le
@@ -28,6 +30,9 @@ export interface MapLeg {
   distanceKm: number | null;        // à vol d'oiseau, entre étapes
   fromStopId: string | null;
   toStopId: string | null;
+  /** Extrémités sur la carte (étape, ou point de départ), si connues */
+  fromPoint: MapPoint | null;
+  toPoint: MapPoint | null;
 }
 
 /** Lieu du groupe affiché dans une ville (envie validée, réservée ou à voter). */
@@ -42,6 +47,10 @@ export interface MapPlace {
   stopId: string | null;
   imageUrl: string | null;
   booked: boolean;
+  /** Logement réservé (envie réservée ou document « Logement ») : maison sur la carte */
+  lodging: boolean;
+  /** Logement venu d'un document (import, saisie) : ouvre ce document */
+  documentId: string | null;
   /** Créneau au planning (premier), sinon null */
   plannedDay: string | null;
   plannedTime: string | null;

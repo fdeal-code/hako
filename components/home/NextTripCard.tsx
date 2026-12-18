@@ -1,6 +1,6 @@
 // HAKO — Accueil : grande carte d'un voyage (maquette « Accueil · Actif »)
-// Sert au voyage en vedette et à la liste « Tout voir » (à venir, en cours,
-// terminé).
+// Sert au voyage en vedette, à la liste « Tout voir » de l'accueil et à la
+// page « Tes voyages » du profil (à venir, en cours, terminé).
 // Photo, compte à rebours J-x, avatars, nom en Bricolage, itinéraire, et
 // LA prochaine action (« 3 envies attendent ton vote → »).
 
@@ -16,8 +16,11 @@ import { useTripCardMeta } from '@/hooks/useTripCardMeta';
 import { localDayIso, nightsBetween } from '@/utils/tripStops';
 import { CardLayout } from '@/components/home/ExpandedDashboard';
 
+/** Ce que la carte affiche (un Trip de l'accueil, ou un voyage du profil) */
+export type CardTrip = Pick<Trip, 'id' | 'name' | 'destination' | 'cover_url' | 'start_date' | 'end_date'>;
+
 interface NextTripCardProps {
-  trip: Trip;
+  trip: CardTrip;
   onExpand: (layout: CardLayout) => void;
 }
 

@@ -1,12 +1,12 @@
 // HAKO — Briques de la carte plein écran (maquette « Carte » 723:2932)
 // Repères (lieu, trajet), cartes du bas (trajet → billet, lieu → Y aller),
-// pastilles de ville.
+// pastilles de ville. À plat : aucune ombre portée sur la carte.
 
 import { ComponentProps } from 'react';
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
-import { Colors, Radii, Shadows, Spacing, Typography } from '@/constants/theme';
+import { Colors, Radii, Spacing, Typography } from '@/constants/theme';
 import { LegMode, MapLeg, MapPlace } from '@/types/tripMap';
 import { driveMinutes, formatDuration } from '@/utils/tripMap';
 
@@ -14,6 +14,7 @@ type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
 export const CARD_WIDTH_RATIO = 0.82;
 const PLACE_PIN = 30;
+const LODGING_PIN = 38;
 const LEG_PIN = 30;
 const THUMB = 56;
 const WEEKDAYS = ['Dim.', 'Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.'];
@@ -36,8 +37,8 @@ export function placeMeta(category: string | null) {
   return { ...PLACE_META[key], color: Colors.placeColors[key] };
 }
 
-const MODE_ICON: Record<LegMode, IoniconName> = { flight: 'airplane', train: 'train', car: 'car' };
-const MODE_LABEL: Record<LegMode, string> = { flight: 'Vol', train: 'Train', car: 'Voiture' };
+const MODE_ICON: Record<LegMode, IoniconName> = { flight: 'airplane', train: 'train', car: 'car', bus: 'bus' };
+const MODE_LABEL: Record<LegMode, string> = { flight: 'Vol', train: 'Train', car: 'Voiture', bus: 'Bus' };
 
 function dayLabel(iso: string | null): string {
   if (!iso) return '';
@@ -57,6 +58,24 @@ export function PlacePin({ place, selected }: { place: MapPlace; selected: boole
       selected && styles.pinSelected,
     ]}>
       <Ionicons name={meta.icon} size={15} color={pending ? meta.color : Colors.white} />
+    </View>
+  );
+}
+
+/** Logement réservé : une maison, plus grande, en braise. */
+export function LodgingPin({ selected }: { selected: boolean }) {
+  return (
+    <View style={[styles.lodgingPin, selected && styles.pinSelected]}>
+      <Ionicons name="home" size={18} color={Colors.white} />
+    </View>
+  );
+}
+
+/** Point de départ du voyage (« Comment vous y allez ? »). */
+export function DeparturePin() {
+  return (
+    <View style={[styles.lodgingPin, styles.departurePin]}>
+      <Ionicons name="flag" size={16} color={Colors.white} />
     </View>
   );
 }
@@ -138,18 +157,23 @@ export function PlaceCard({ place, width, selected, onPress, onGo }: {
 const styles = StyleSheet.create({
   placePin: {
     width: PLACE_PIN, height: PLACE_PIN, borderRadius: Radii.full, borderWidth: 2,
-    alignItems: 'center', justifyContent: 'center', ...Shadows.md,
+    alignItems: 'center', justifyContent: 'center',
   },
   pinSelected: { transform: [{ scale: 1.25 }] },
+  departurePin: { backgroundColor: Colors.primary },
+  lodgingPin: {
+    width: LODGING_PIN, height: LODGING_PIN, borderRadius: Radii.full, borderWidth: 2.5, borderColor: Colors.white,
+    backgroundColor: Colors.accent, alignItems: 'center', justifyContent: 'center',
+  },
   legPin: {
     width: LEG_PIN, height: LEG_PIN, borderRadius: Radii.full, borderWidth: 1.5, borderColor: Colors.primary,
-    backgroundColor: Colors.surface, alignItems: 'center', justifyContent: 'center', ...Shadows.sm,
+    backgroundColor: Colors.surface, alignItems: 'center', justifyContent: 'center',
   },
   legPinTodo: { borderColor: Colors.accent, borderStyle: 'dashed' },
   chip: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
     paddingHorizontal: Spacing.md2, paddingVertical: Spacing.sm2 - 2,
-    borderRadius: Radii.full, borderWidth: 1, borderColor: Colors.primary, backgroundColor: Colors.background, ...Shadows.sm,
+    borderRadius: Radii.full, borderWidth: 1, borderColor: Colors.primary, backgroundColor: Colors.background,
   },
   chipActive: { backgroundColor: Colors.primary },
   chipText: { ...Typography.filter, color: Colors.textPrimary },
@@ -157,7 +181,7 @@ const styles = StyleSheet.create({
   todayDot: { width: 7, height: 7, borderRadius: Radii.full, backgroundColor: Colors.accent },
   todayDotActive: { backgroundColor: Colors.accent },
   card: {
-    padding: Spacing.md, borderRadius: Radii.lg, backgroundColor: Colors.surface, gap: Spacing.sm, ...Shadows.card,
+    padding: Spacing.md, borderRadius: Radii.lg, borderWidth: 1, borderColor: Colors.primary, backgroundColor: Colors.surface, gap: Spacing.sm,
   },
   cardDark: { backgroundColor: Colors.primary },
   cardSelected: { borderWidth: 2, borderColor: Colors.accent },

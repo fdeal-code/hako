@@ -51,6 +51,8 @@ export const Colors = {
   scrimStrong: 'rgba(0,0,0,0.7)',  // …bas sombre pour lire la légende
   inkScrimTop:    'rgba(26,24,21,0.55)', // photo de la carte d'embarquement : haut encre (lire « CARTE D'EMBARQUEMENT »)…
   inkScrimBottom: 'rgba(26,24,21,0.05)', // …presque transparent en bas
+  inkFadeClear:   'rgba(26,24,21,0)',    // carte photo (voyages du profil) : haut transparent…
+  inkFade:        'rgba(26,24,21,0.85)', // …bas encre pour lire le nom
   glassLight:  'rgba(255,255,255,0.9)', // bouton lecture sur vidéo
   dangerSoft:  'rgba(228,87,46,0.25)',  // braise 25 % : bouton « supprimer » sur photo
 
@@ -175,6 +177,13 @@ export const Typography = {
   overline:     { fontSize: 11, fontWeight: '700' as const, letterSpacing: 1.6 }, // « CARTE D'EMBARQUEMENT »
   ticketLabel:  { fontSize: 10, fontWeight: '700' as const, letterSpacing: 1 },   // « DÉPART », « HAKO-K7XQ · GROUPE ITALIE »
   ticketValue:  { fontSize: 15, fontWeight: '700' as const },                     // « 02 JUIN »
+  passportName: { fontFamily: Fonts.displayExtraBold, fontSize: 28 },  // nom sur le passeport du profil : « Alex Martin »
+  passportStat: { fontFamily: Fonts.displayExtraBold, fontSize: 24 },  // chiffres du passeport : « 2 140 »
+  tileTitle:    { fontFamily: Fonts.displayExtraBold, fontSize: 18 },  // nom sur une petite carte photo : « Norvège »
+  tileName:     { fontFamily: Fonts.displayBold, fontSize: 20 },       // nom sur une carte voyage de l'accueil : « Barcelone »
+  stampCode:    { fontFamily: Fonts.displayExtraBold, fontSize: 14 },  // tampon de pays : « ITA »
+  stampYear:    { fontSize: 8, fontWeight: '700' as const, letterSpacing: 0.5 }, // année du tampon : « 2025 »
+  caption:      { fontSize: 11, fontWeight: '500' as const },          // prénom sous un avatar, date sur une carte photo
   emoji:        { fontSize: 72 },                                // grand emoji (cartes de swipe, fête)
   // SF Pro — maquettes V2
   headerSmall: { fontSize: 20, fontWeight: '600' as const },     // « Nouveau voyage »

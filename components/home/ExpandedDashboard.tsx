@@ -357,6 +357,7 @@ export function ExpandedDashboard({ trip, cardLayout, progress }: Props) {
                 availableHeight={sheetHeight > 0 ? sheetHeight - styles.scroll.paddingTop - navReserve - NOW_CARD_HEIGHT - styles.scroll.gap : undefined}
                 tripId={trip.id}
                 startDate={trip.start_date}
+                endDate={trip.end_date}
                 destination={trip.destination}
                 stops={stops}
                 region={ongoingRegion ?? stopsRegion ?? region}
@@ -398,6 +399,7 @@ export function ExpandedDashboard({ trip, cardLayout, progress }: Props) {
                 availableHeight={sheetHeight > 0 ? sheetHeight - styles.scroll.paddingTop - navReserve : undefined}
                 tripId={trip.id}
                 startDate={trip.start_date}
+                endDate={trip.end_date}
                 destination={trip.destination}
                 stops={stops}
                 region={stopsRegion ?? region}

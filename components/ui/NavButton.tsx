@@ -62,6 +62,8 @@ export interface NavButtonProps {
   style?: StyleProp<ViewStyle>;
   iconSize?: number;
   variant?: NavButtonVariant;
+  /** Sans ombre portée (carte plein écran) */
+  flat?: boolean;
 }
 
 /* ─── Composant ───────────────────────────────────────────────── */
@@ -72,6 +74,7 @@ export function NavButton({
   style,
   iconSize = 24,
   variant = 'light',
+  flat = false,
 }: NavButtonProps) {
   const isPill = !!label;
   const spec = VARIANTS[variant];
@@ -90,6 +93,7 @@ export function NavButton({
           styles.base,
           isPill ? styles.pill : styles.circle,
           { backgroundColor: spec.background, borderColor: spec.border },
+          flat && styles.flat,
         ]}
       >
         <Ionicons name={icon} size={iconSize} color={spec.content} />
@@ -113,6 +117,10 @@ const styles = StyleSheet.create({
   },
   circle: {
     width: SIZE,
+  },
+  flat: {
+    shadowOpacity: 0,
+    elevation: 0,
   },
   pill: {
     paddingHorizontal: Spacing.lg,

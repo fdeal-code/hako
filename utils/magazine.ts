@@ -9,7 +9,7 @@
 // Aucun import local : testable avec node --test (tests/magazine.test.ts).
 
 import type {
-  CoverStyle, MagazinePage, MagazinePhoto, MagazineQuote, MagazineSource, PageSpec, PhotoLayout, PlacedPage, ProgrammeLine, TemplateId,
+  CoverStyle, MagazinePage, MagazinePhoto, MagazineQuote, MagazineSource, PageSpec, PageTextKey, PhotoLayout, PlacedPage, ProgrammeLine, TemplateId,
 } from '../types/magazine';
 
 export const MAGAZINE_MIN_PAGES = 8;
@@ -92,6 +92,8 @@ class PhotoPool {
   private used = new Set<string>();
   private all: MagazinePhoto[];
   constructor(all: MagazinePhoto[]) { this.all = all; }
+  /** Photos choisies à la main : les autres pages ne les reprennent pas. */
+  reserve(ids: readonly string[]) { ids.forEach(id => this.used.add(id)); }
   take(n: number, filter: (p: MagazinePhoto) => boolean = () => true): MagazinePhoto[] {
     const out = this.all.filter(p => !this.used.has(p.id) && filter(p)).slice(0, n);
     out.forEach(p => this.used.add(p.id));
@@ -151,7 +153,7 @@ function quoteOf(src: MagazineSource, days: readonly string[], used: Set<Magazin
   return quote;
 }
 
-const PHOTO_COUNT: Record<PhotoLayout, number> = { full: 1, duo: 2, trio: 3, grid6: 6, grid9: 9 };
+export const PHOTO_COUNT: Record<PhotoLayout, number> = { full: 1, duo: 2, trio: 3, grid6: 6, grid9: 9 };
 
 /** Le plan proposé par HAKO (avant retouches du groupe). */
 export function defaultSpecs(src: MagazineSource): PageSpec[] {
@@ -173,26 +175,42 @@ export function defaultSpecs(src: MagazineSource): PageSpec[] {
  */
 export function materialize(src: MagazineSource, specs: readonly PageSpec[]): PlacedPage[] {
   const pool = new PhotoPool(ranked(src.photos));
+  const byId = new Map(src.photos.map(p => [p.id, p] as const));
+  pool.reserve(specs.flatMap(sp => sp.edit?.photos ?? []));
+  /** Les photos d'une page : celles choisies par le groupe, sinon celles de HAKO. */
+  const photosOf = (sp: PageSpec | undefined, n: number, filter?: (p: MagazinePhoto) => boolean): MagazinePhoto[] => {
+    const ids = sp?.edit?.photos;
+    if (!ids || ids.length === 0) return pool.take(n, filter);
+    const picked: MagazinePhoto[] = [];
+    for (let i = 0; i < n; i++) {
+      const own = ids[i] ? byId.get(ids[i]!) : undefined;
+      const p = own ?? pool.take(1, filter)[0];
+      if (p) picked.push(p);
+    }
+    return picked;
+  };
+  const customOf = (sp: PageSpec): MagazinePage['custom'] =>
+    sp.edit && (sp.edit.title || sp.edit.subtitle) ? { title: sp.edit.title, subtitle: sp.edit.subtitle } : undefined;
   const usedQuotes = new Set<MagazineQuote>();
   const out: PlacedPage[] = [];
   let seq = 0;
   const id = (kind: string) => `${kind}-${++seq}`;
   const cover = specs.find((sp): sp is Extract<PageSpec, { t: 'cover' }> => sp.t === 'cover') ?? { t: 'cover', style: 'photo' };
-  const coverPhotos = pool.take(cover.style === 'grid' ? 4 : cover.style === 'photo' ? 1 : 0);
-  out.push({ spec: specs.indexOf(cover), page: { id: id('cover'), kind: 'cover', style: cover.style, photo: coverPhotos[0] ?? null, photos: coverPhotos } });
+  const coverPhotos = photosOf(cover, cover.style === 'grid' ? 4 : cover.style === 'photo' ? 1 : 0);
+  out.push({ spec: specs.indexOf(cover), page: { id: id('cover'), kind: 'cover', style: cover.style, photo: coverPhotos[0] ?? null, photos: coverPhotos, custom: customOf(cover) } });
 
   specs.forEach((sp, index) => {
-    const push = (page: MagazinePage) => out.push({ page, spec: index });
+    const push = (page: MagazinePage) => out.push({ page: { ...page, custom: customOf(sp) }, spec: index });
     switch (sp.t) {
       case 'cover': return;
-      case 'toc': push({ id: id('toc'), kind: 'toc', photo: pool.take(1)[0] ?? null }); return;
+      case 'toc': push({ id: id('toc'), kind: 'toc', photo: photosOf(sp, 1)[0] ?? null }); return;
       case 'chapter': {
         const ch = chapterOf(src, sp.key);
         if (!ch) return;
         const n = out.filter(o => o.page.kind === 'opening').length + 1;
         push({
           id: id('opening'), kind: 'opening', chapter: n, eyebrow: `Chapitre ${n} · ${longDay(ch.firstDay)}`,
-          title: ch.title, subtitle: ch.subtitle, photo: pool.take(1, p => !!p.dayDate && ch.days.includes(p.dayDate))[0] ?? null,
+          title: ch.title, subtitle: ch.subtitle, photo: photosOf(sp, 1, p => !!p.dayDate && ch.days.includes(p.dayDate))[0] ?? null,
         });
         return;
       }
@@ -206,28 +224,28 @@ export function materialize(src: MagazineSource, specs: readonly PageSpec[]): Pl
         push({
           id: id('story'), kind: 'story', chapter: Math.max(1, n), rubric: `${ch.title.replace(/\.$/, '')} · Le récit`,
           headline: quote ? quote.text : programme.length > 0 ? 'Le programme, et tout ce qui n’était pas prévu.' : 'Ce qu’on en retient.',
-          programme, quote, photos: pool.take(2, p => !!p.dayDate && ch.days.includes(p.dayDate)),
+          programme, quote, photos: photosOf(sp, 2, p => !!p.dayDate && ch.days.includes(p.dayDate)),
         });
         return;
       }
       case 'text': push({ id: id('text'), kind: 'text', title: sp.title, body: sp.body }); return;
       case 'photo': {
-        const photos = pool.take(PHOTO_COUNT[sp.layout]);
+        const photos = photosOf(sp, PHOTO_COUNT[sp.layout]);
         if (photos.length > 0) push({ id: id('photo'), kind: 'photo', layout: sp.layout, photos, caption: null });
         return;
       }
       case 'lodging': {
         const lodging = src.lodgings[sp.index];
-        if (lodging) push({ id: id('lodging'), kind: 'lodging', lodging });
+        if (lodging) push({ id: id('lodging'), kind: 'lodging', lodging, photo: sp.edit?.photos?.length ? photosOf(sp, 1)[0] ?? null : null });
         return;
       }
       case 'crew': if (src.members.length > 0) push({ id: id('crew'), kind: 'crew' }); return;
-      case 'quotes': if (src.quotes.length > 0) push({ id: id('quotes'), kind: 'quotes', quotes: src.quotes.slice(0, MAX_QUOTES), photos: pool.take(2) }); return;
-      case 'awards': if (src.awards.length > 0) push({ id: id('awards'), kind: 'awards', photo: pool.take(1)[0] ?? null }); return;
-      case 'stats': push({ id: id('stats'), kind: 'stats', photo: pool.take(1)[0] ?? null }); return;
+      case 'quotes': if (src.quotes.length > 0) push({ id: id('quotes'), kind: 'quotes', quotes: src.quotes.slice(0, MAX_QUOTES), photos: photosOf(sp, 2) }); return;
+      case 'awards': if (src.awards.length > 0) push({ id: id('awards'), kind: 'awards', photo: photosOf(sp, 1)[0] ?? null }); return;
+      case 'stats': push({ id: id('stats'), kind: 'stats', photo: photosOf(sp, 1)[0] ?? null }); return;
       case 'map': if (tripKm(src.stops) !== null) push({ id: id('map'), kind: 'map' }); return;
       case 'budget': if (src.stats.total > 0) push({ id: id('budget'), kind: 'budget' }); return;
-      case 'bestof': if (src.photos.length >= BESTOF_MIN) push({ id: id('bestof'), kind: 'bestof', photos: ranked(src.photos).slice(0, BESTOF_SIZE) }); return;
+      case 'bestof': if (src.photos.length >= BESTOF_MIN) push({ id: id('bestof'), kind: 'bestof', photos: bestOf(src.photos, byId, sp.edit?.photos) }); return;
     }
   });
 
@@ -242,6 +260,43 @@ export function materialize(src: MagazineSource, specs: readonly PageSpec[]): Pl
   }
   out.push({ spec: null, page: { id: id('back'), kind: 'back' } });
   return out;
+}
+
+/** Le best-of : les photos choisies à leur place, les plus belles autour. */
+function bestOf(photos: readonly MagazinePhoto[], byId: ReadonlyMap<string, MagazinePhoto>, ids: readonly string[] | undefined): MagazinePhoto[] {
+  if (!ids || ids.length === 0) return ranked(photos).slice(0, BESTOF_SIZE);
+  const chosen = new Set(ids);
+  const rest = ranked(photos).filter(p => !chosen.has(p.id));
+  const out: MagazinePhoto[] = [];
+  for (let i = 0; i < BESTOF_SIZE; i++) {
+    const p = (ids[i] ? byId.get(ids[i]!) : undefined) ?? rest.shift();
+    if (p) out.push(p);
+  }
+  return out;
+}
+
+// ─── Retouches d'une page (éditeur de page) ──────────────────────────────────
+
+/** Met une photo à un emplacement ; `current` : les photos affichées, gardées aux autres places. */
+export function withPhoto(sp: PageSpec, current: readonly (string | null)[], slot: number, photoId: string): PageSpec {
+  const photos = current.map(id => id ?? '');
+  while (photos.length <= slot) photos.push('');
+  photos[slot] = photoId;
+  return { ...sp, edit: { ...sp.edit, photos } };
+}
+
+/** Réécrit un texte de la page (vide : on revient au texte de HAKO). */
+export function withText(sp: PageSpec, key: PageTextKey, value: string): PageSpec {
+  if (sp.t === 'text') return key === 'body' ? { ...sp, body: value } : key === 'title' ? { ...sp, title: value } : sp;
+  if (key === 'body') return sp;
+  const edit = { ...sp.edit, [key]: value.trim() ? value : undefined };
+  return { ...sp, edit };
+}
+
+/** Une page photo ajoutée pour l'impression, gardée pour être retouchée. */
+export function adoptedSpec(page: MagazinePage): PageSpec | null {
+  if (page.kind !== 'photo') return null;
+  return { t: 'photo', layout: page.layout, edit: { photos: page.photos.map(p => p.id) } };
 }
 
 /** Assemble le numéro proposé par HAKO : la liste des pages, dans l'ordre. */
@@ -334,8 +389,9 @@ export function specLabel(src: MagazineSource, sp: PageSpec): { title: string; d
 
 /** Styles proposés pour une page (couverture, mise en page photo). */
 export function specStyles(sp: PageSpec): { label: string; spec: PageSpec }[] {
-  if (sp.t === 'cover') return (['photo', 'grid', 'typo'] as const).map(style => ({ label: { photo: 'Photo', grid: 'Grille', typo: 'Typo' }[style], spec: { t: 'cover', style } }));
-  if (sp.t === 'photo') return (['full', 'duo', 'trio', 'grid6', 'grid9'] as const).map(layout => ({ label: { full: 'Pleine page', duo: 'Duo', trio: 'Trio', grid6: 'Grille 6', grid9: 'Grille 9' }[layout], spec: { t: 'photo', layout } }));
+  const edit = sp.edit; // les photos et textes choisis suivent le changement de style
+  if (sp.t === 'cover') return (['photo', 'grid', 'typo'] as const).map(style => ({ label: { photo: 'Photo', grid: 'Grille', typo: 'Typo' }[style], spec: { t: 'cover', style, edit } }));
+  if (sp.t === 'photo') return (['full', 'duo', 'trio', 'grid6', 'grid9'] as const).map(layout => ({ label: { full: 'Pleine page', duo: 'Duo', trio: 'Trio', grid6: 'Grille 6', grid9: 'Grille 9' }[layout], spec: { t: 'photo', layout, edit } }));
   return [];
 }
 
@@ -352,10 +408,11 @@ export function tableOfContents(pages: readonly MagazinePage[]): { page: number;
   const out: { page: number; title: string; sub: string }[] = [];
   pages.forEach((p, i) => {
     const page = i + 1;
-    if (p.kind === 'opening') out.push({ page, title: `${p.title.replace(/\.$/, '')}`, sub: p.subtitle });
-    else if (p.kind === 'quotes') out.push({ page, title: 'Phrases cultes', sub: 'Ce qu’on a dit (et regretté)' });
-    else if (p.kind === 'stats') out.push({ page, title: 'En chiffres', sub: 'Le voyage, version tableur' });
-    else if (p.kind === 'awards') out.push({ page, title: 'Les awards', sub: 'Les trophées du groupe' });
+    const own = p.custom?.title?.trim() || null; // titre réécrit par le groupe
+    if (p.kind === 'opening') out.push({ page, title: `${(own ?? p.title).replace(/\.$/, '')}`, sub: p.custom?.subtitle?.trim() || p.subtitle });
+    else if (p.kind === 'quotes') out.push({ page, title: own ?? 'Phrases cultes', sub: 'Ce qu’on a dit (et regretté)' });
+    else if (p.kind === 'stats') out.push({ page, title: 'En chiffres', sub: own ?? 'Le voyage, version tableur' });
+    else if (p.kind === 'awards') out.push({ page, title: own ?? 'Les awards', sub: 'Les trophées du groupe' });
     else if (p.kind === 'bestof') out.push({ page, title: 'Le best-of', sub: `Vos ${p.photos.length} meilleures photos` });
   });
   return out;

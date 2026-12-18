@@ -3,12 +3,15 @@
 // supprimer, ajouter un modèle de la bibliothèque, écrire un texte libre.
 // « Valider » l'enregistre pour tout le groupe. La couverture reste en
 // première page, la quatrième de couverture est ajoutée à la fin.
+// Éditeur de page : choisir la photo d'un emplacement, réécrire un texte,
+// garder une page photo ajoutée par HAKO pour la retoucher.
 
 import { useCallback, useMemo, useState } from 'react';
 
 import { useMagazine } from '@/hooks/useMagazine';
-import { PageSpec, TemplateId } from '@/types/magazine';
-import { materialize, specsForTemplate, templateLibrary } from '@/utils/magazine';
+import { PageSpec, PageTextKey, TemplateId } from '@/types/magazine';
+import { adoptedSpec, materialize, specsForTemplate, templateLibrary, withPhoto, withText } from '@/utils/magazine';
+import { photoSlots } from '@/utils/magazineHtml';
 
 export function useMagazineEditor(tripId: string) {
   const m = useMagazine(tripId);
@@ -40,6 +43,38 @@ export function useMagazineEditor(tripId: string) {
     if (extra.length > 0) edit(list => [...list, ...extra]);
   }, [m.source, specs, edit]);
 
+  /** Met une photo de l'album à un emplacement de la page n° `pageIndex` (les autres photos restent). */
+  const setPhoto = useCallback((pageIndex: number, slot: number, photoId: string) => {
+    const pl = placed[pageIndex];
+    if (!pl || pl.spec === null || !m.source) return;
+    const current = photoSlots(m.source, pl.page).map(sl => sl.photo?.id ?? null);
+    const specIndex = pl.spec;
+    edit(list => list.map((s, i) => (i === specIndex ? withPhoto(s, current, slot, photoId) : s)));
+  }, [placed, m.source, edit]);
+
+  /** Réécrit un texte de la page n° `pageIndex`. */
+  const setText = useCallback((pageIndex: number, key: PageTextKey, value: string) => {
+    const specIndex = placed[pageIndex]?.spec;
+    if (specIndex === null || specIndex === undefined) return;
+    edit(list => list.map((s, i) => (i === specIndex ? withText(s, key, value) : s)));
+  }, [placed, edit]);
+
+  /** Page photo ajoutée pour l'impression : on la garde dans le plan pour pouvoir la retoucher. */
+  const adopt = useCallback((pageIndex: number): boolean => {
+    const pl = placed[pageIndex];
+    const spec = pl && pl.spec === null ? adoptedSpec(pl.page) : null;
+    if (!spec) return false;
+    edit(list => [...list, spec]);
+    return true;
+  }, [placed, edit]);
+
+  const { previewOf } = m;
+  /** Une page seule, touchable (éditeur de page) */
+  const pageHtml = useCallback(
+    (pageIndex: number, selected: string | null) => previewOf(specs, { only: [pageIndex], edit: { selected } }),
+    [previewOf, specs],
+  );
+
   const save = useCallback(async (): Promise<string | null> => {
     if (!draft) return null;
     setSaving(true);
@@ -57,6 +92,8 @@ export function useMagazineEditor(tripId: string) {
   return {
     loading: m.loading, source: m.source, specs, placed, library,
     dirty: draft !== null, isCustom: m.isCustom, saving,
-    move, remove, replace, add, save, reset, previewHtml: () => m.previewOf(specs),
+    move, remove, replace, add, save, reset, setPhoto, setText, adopt, photos: m.source?.photos ?? [],
+    previewHtml: () => m.previewOf(specs),
+    pageHtml,
   };
 }

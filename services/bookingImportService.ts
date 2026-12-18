@@ -10,6 +10,7 @@ import { FunctionsHttpError } from '@supabase/supabase-js';
 import { File, Paths } from 'expo-file-system';
 
 import { addExpense } from '@/services/budgetService';
+import { geocodeDestination } from '@/services/placesService';
 import { uploadPrivateFile } from '@/services/storageService';
 import { supabase } from '@/services/supabase';
 import { serviceError, ServiceResult } from '@/services/tripService';
@@ -20,6 +21,7 @@ import {
 } from '@/utils/bookingImport';
 import { splitEqually } from '@/utils/expenseForm';
 import { localDayIso, stopForDay } from '@/utils/tripStops';
+import { lodgingQuery } from '@/utils/tripMap';
 import { track } from '@/services/telemetryService';
 
 const FN_PARSE_BOOKING = 'parse-booking';
@@ -117,7 +119,14 @@ export async function importBookings(input: ImportInput): Promise<ServiceResult<
 
   for (const b of chosen) {
     const day = bookingDay(b);
-    const details = ticketDetailsFor(b);
+    const details: Record<string, string | number> = ticketDetailsFor(b);
+    // Logement : sa position, pour la maison sur la carte
+    if (b.kind === 'hotel') {
+      const stop = day ? stopForDay(input.stops, day) : null;
+      const query = lodgingQuery(b.title, b.address ?? null, b.city ?? stop?.place_name ?? null);
+      const found = query ? await geocodeDestination(query, stop?.country_code) : null;
+      if (found) { details.lat = found.lat; details.lng = found.lng; }
+    }
     const notes = [b.provider, b.address, b.notes].filter(Boolean).join(' · ') || null;
 
     // 1. Le document (la confirmation, rangée dans la bonne catégorie)

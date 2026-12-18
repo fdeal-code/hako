@@ -1,6 +1,7 @@
 // HAKO — Création de voyage (maquettes Figma « Parcours V2 »)
 // 1 Destinations · 2 Dates · 3 Une nuit, un lieu (si plusieurs villes) ·
 // 4 Qui embarque · 5 Nom & couverture · 6 Votre style ?
+// Puis « Comment vous y allez ? » (app/trip/[id]/getting-there.tsx).
 // L'état et la logique vivent dans hooks/useCreateTripForm ; cet écran
 // assemble les étapes (components/createTrip/steps) et gère la navigation.
 
@@ -57,9 +58,10 @@ export default function CreateTripScreen() {
   };
 
   const handleCreate = async (skipStyle: boolean) => {
-    const error = await form.create(skipStyle);
+    const { tripId, error } = await form.create(skipStyle);
     if (error) { Alert.alert('Oups', error); return; }
-    router.back();
+    if (tripId) router.replace({ pathname: '/trip/[id]/getting-there', params: { id: tripId, fresh: '1' } });
+    else router.back();
   };
 
   const handleNext = () => {

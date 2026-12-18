@@ -3,6 +3,9 @@
 // capture d'écran : Hako lit la réservation (fonction parse-booking), tu
 // vérifies, puis tout est rangé — le document, les créneaux du planning et
 // la dépense (payée par toi, partagée entre tous).
+// Ou « Mes vols du calendrier » : les vols ajoutés au calendrier depuis
+// l'e-mail (« Ajouter à Calendrier ») ; ?from=calendar les lit tout de suite.
+// Ou « Saisir à la main » : une fiche vide (type, jour, heure, trajet).
 
 import { ComponentProps } from 'react';
 import {
@@ -27,10 +30,10 @@ const BIG_ICON = 72;
 const READING_STEPS = ['On repère les dates', 'On cherche la référence', 'On range par type'];
 
 export default function ImportBookingScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
   const tripId = id ?? '';
   const insets = useSafeAreaInsets();
-  const x = useBookingImport(tripId);
+  const x = useBookingImport(tripId, { fromCalendar: from === 'calendar' });
 
   const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`;
 
@@ -89,19 +92,27 @@ export default function ImportBookingScreen() {
   // ─── Vérification ─────────────────────────────────────────────────────────
   if (x.step === 'review') {
     const n = x.drafts.length;
+    const manual = x.origin === 'manual';
     return (
       <View style={[styles.root, { paddingTop: insets.top }]}>
         <CreateTripHeader title="Import" />
         <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <StepTitle
-            title={n > 1 ? `${n} réservations trouvées` : 'Réservation trouvée'}
-            subtitle={`Vérifie, puis on range tout. La dépense est payée par toi et partagée entre les ${x.memberCount} voyageurs.`}
+            title={manual ? 'Ajouter à la main' : n > 1 ? `${n} réservations trouvées` : 'Réservation trouvée'}
+            subtitle={manual
+              ? 'Choisis le type, puis le jour et l’heure. On range tout : document et planning (et la dépense si tu mets un montant).'
+              : x.origin === 'calendar'
+                ? 'Trouvé dans ton calendrier. Vérifie les horaires, puis on range tout : billet et planning.'
+                : `Vérifie, puis on range tout. La dépense est payée par toi et partagée entre les ${x.memberCount} voyageurs.`}
           />
           <View style={styles.cards}>
             {x.drafts.map((d, i) => (
-              <BookingCard key={d.key} draft={d} index={i} warnings={x.warningsOf(d)} onChange={patch => x.update(d.key, patch)} />
+              <BookingCard key={d.key} draft={d} index={i} manual={manual} warnings={x.warningsOf(d)} onChange={patch => x.update(d.key, patch)} />
             ))}
           </View>
+          {manual && (
+            <OptionRow icon="add-circle-outline" title="Ajouter une autre réservation" subtitle="Le vol retour, l’hôtel…" onPress={x.addManual} />
+          )}
           {x.error ? <Text style={styles.error}>{x.error}</Text> : null}
         </ScrollView>
         <StepActions
@@ -142,6 +153,22 @@ export default function ImportBookingScreen() {
           </Animated.View>
         ) : (
           <>
+            <View style={styles.options}>
+              <SectionLabel>Sans copier l’e-mail</SectionLabel>
+              <OptionRow
+                icon="calendar-outline"
+                title="Mes vols du calendrier"
+                subtitle="Sous l’e-mail de réservation, touche « Ajouter à Calendrier », puis reviens ici"
+                onPress={() => { void x.fromCalendar(); }}
+              />
+              <OptionRow
+                icon="create-outline"
+                title="Saisir à la main"
+                subtitle="Pas d’e-mail ? Remplis le jour, l’heure et le trajet"
+                onPress={x.manual}
+              />
+            </View>
+
             <View>
               <View style={styles.pasteHead}>
                 <View style={styles.flex}><SectionLabel>Le texte de l’e-mail</SectionLabel></View>
@@ -180,7 +207,7 @@ export default function ImportBookingScreen() {
         ) : null}
 
         <Text style={styles.privacy}>
-          La confirmation est lue par l’IA de Hako uniquement pour en extraire la réservation. Rien n’est ajouté sans ta validation.
+          La confirmation est lue par l’IA de Hako uniquement pour en extraire la réservation. Ton calendrier est lu sur ton téléphone, seulement autour des dates du voyage. Rien n’est ajouté sans ta validation.
         </Text>
       </ScrollView>
 

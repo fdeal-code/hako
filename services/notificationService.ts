@@ -32,6 +32,20 @@ export async function markNotificationRead(
   return { data: true, error: null };
 }
 
+/** Supprime une notification (RLS : seulement les siennes). */
+export async function deleteNotification(notificationId: string): Promise<ServiceResult<true>> {
+  const { error } = await supabase.from('notifications').delete().eq('id', notificationId);
+  if (error) return serviceError(error.message);
+  return { data: true, error: null };
+}
+
+/** Supprime toutes mes notifications. */
+export async function deleteAllNotifications(userId: string): Promise<ServiceResult<true>> {
+  const { error } = await supabase.from('notifications').delete().eq('user_id', userId);
+  if (error) return serviceError(error.message);
+  return { data: true, error: null };
+}
+
 /**
  * Notifie chaque participant invité à un match (type 'match_invite').
  * Best effort : appelé par tripMatchService.createMatch, un échec ne doit

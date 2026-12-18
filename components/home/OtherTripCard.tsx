@@ -12,7 +12,7 @@ import { localDayIso, nightsBetween } from '@/utils/tripStops';
 import { CardLayout } from '@/components/home/ExpandedDashboard';
 import { AnimatedPressable } from '@/components/ui/AnimatedPressable';
 
-const CARD_HEIGHT = 168;
+const CARD_HEIGHT = 132; // Figma « Accueil · Actif » (721:3032)
 const SCRIM = [Colors.scrimClear, Colors.scrimStrong] as const;
 const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 
@@ -46,7 +46,7 @@ export function OtherTripCard({ trip, width, onExpand }: { trip: Trip; width: nu
           </View>
         </View>
         <View>
-          <Text style={styles.name} numberOfLines={2}>{trip.name}</Text>
+          <Text style={styles.name} numberOfLines={1}>{trip.name}</Text>
           <Text style={styles.sub} numberOfLines={1}>{monthYear(trip.start_date)} · {trip.destination}</Text>
         </View>
       </AnimatedPressable>
@@ -65,6 +65,6 @@ const styles = StyleSheet.create({
   tagPast: { backgroundColor: Colors.glassLight },
   tagText: { ...Typography.bodySmall, fontWeight: '600', color: Colors.white },
   tagTextPast: { color: Colors.textPrimary },
-  name: { ...Typography.displayValue, color: Colors.white },
-  sub: { ...Typography.bodySmall, color: Colors.white },
+  name: { ...Typography.tileName, color: Colors.white },
+  sub: { ...Typography.caption, color: Colors.white },
 });

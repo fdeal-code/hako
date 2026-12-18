@@ -1,33 +1,18 @@
 // HAKO — Ligne de l'éditeur des pages (maquette « Magazine · Éditeur des pages »)
 // Numéro, vignette, nom et style de la page (« Style Photo · changer »),
 // puis monter / descendre / supprimer. Les pages ajoutées pour l'impression
-// et la quatrième de couverture sont grisées, sans actions.
+// et la quatrième de couverture sont grisées, sans actions. Toucher la ligne
+// ouvre l'éditeur de la page (photos, textes).
 
-import { ComponentProps } from 'react';
-import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { Colors, Radii, Shadows, Spacing, Typography } from '@/constants/theme';
 import { MagazinePage } from '@/types/magazine';
-
-type IoniconName = ComponentProps<typeof Ionicons>['name'];
+import { PageThumb } from './PageThumb';
 
 const THUMB_W = 56;
-const THUMB_H = 79; // A4
 const ACTION = 32;
-
-const KIND_ICON: Partial<Record<MagazinePage['kind'], IoniconName>> = {
-  cover: 'book-outline', toc: 'list-outline', opening: 'flag-outline', story: 'reader-outline', text: 'create-outline',
-  quotes: 'chatbubble-ellipses-outline', awards: 'trophy-outline', crew: 'people-outline', stats: 'stats-chart-outline',
-  map: 'map-outline', budget: 'wallet-outline', lodging: 'bed-outline', notes: 'document-text-outline', back: 'bookmark-outline',
-};
-
-function firstPhoto(page: MagazinePage): string | null {
-  if ('photo' in page && page.photo) return page.photo.url;
-  if ('photos' in page && page.photos[0]) return page.photos[0].url;
-  if (page.kind === 'lodging') return page.lodging.photo;
-  return null;
-}
 
 interface PageRowProps {
   number: number;
@@ -42,22 +27,22 @@ interface PageRowProps {
   onUp?: () => void;
   onDown?: () => void;
   onRemove?: () => void;
+  /** Toucher la ligne ouvre l'éditeur de la page */
+  onPress?: () => void;
 }
 
 export function PageRow(p: PageRowProps) {
-  const photo = firstPhoto(p.page);
-  const dark = p.page.kind === 'back' || (p.page.kind === 'cover' && p.page.style === 'typo');
-  const accent = p.page.kind === 'quotes';
   return (
-    <View style={[styles.row, p.locked && styles.locked]}>
+    <TouchableOpacity
+      style={[styles.row, p.locked && !p.onPress && styles.locked]}
+      onPress={p.onPress}
+      disabled={!p.onPress}
+      activeOpacity={0.8}
+      accessibilityRole={p.onPress ? 'button' : undefined}
+      accessibilityHint={p.onPress ? 'Modifier la page' : undefined}
+    >
       <Text style={styles.num}>{String(p.number).padStart(2, '0')}</Text>
-      {photo ? (
-        <Image source={{ uri: photo }} style={styles.thumb} />
-      ) : (
-        <View style={[styles.thumb, styles.thumbEmpty, dark && styles.thumbDark, accent && styles.thumbAccent]}>
-          <Ionicons name={KIND_ICON[p.page.kind] ?? 'image-outline'} size={20} color={dark || accent ? Colors.textInverted : Colors.textMuted} />
-        </View>
-      )}
+      <PageThumb page={p.page} width={THUMB_W} />
       <View style={styles.flex}>
         <Text style={styles.title} numberOfLines={1}>{p.title}</Text>
         <Text style={styles.detail} numberOfLines={1}>
@@ -84,7 +69,8 @@ export function PageRow(p: PageRowProps) {
           )}
         </View>
       )}
-    </View>
+      {p.onPress && <Ionicons name="chevron-forward" size={18} color={Colors.textTertiary} />}
+    </TouchableOpacity>
   );
 }
 
@@ -96,10 +82,6 @@ const styles = StyleSheet.create({
   },
   locked: { opacity: 0.55 },
   num: { ...Typography.chip, color: Colors.textTertiary, width: Spacing.lg },
-  thumb: { width: THUMB_W, height: THUMB_H, borderRadius: Radii.sm / 4, backgroundColor: Colors.line },
-  thumbEmpty: { alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.background, borderWidth: 1, borderColor: Colors.line },
-  thumbDark: { backgroundColor: Colors.primary, borderColor: Colors.primary },
-  thumbAccent: { backgroundColor: Colors.accent, borderColor: Colors.accent },
   title: { ...Typography.cardTitle, color: Colors.textPrimary },
   detail: { ...Typography.body, color: Colors.textMuted },
   link: { color: Colors.accent },

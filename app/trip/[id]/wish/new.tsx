@@ -247,6 +247,7 @@ export default function NewWishScreen() {
           onBack={() => w.goTo('choose')}
           onNext={() => { void onSave(); }}
           label={ctaLabel}
+          icon={null}
           disabled={!w.canSave}
           loading={w.saving}
           bottomInset={insets.bottom}

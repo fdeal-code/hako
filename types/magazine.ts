@@ -40,7 +40,15 @@ export interface MagazineSource {
 export type CoverStyle = 'photo' | 'grid' | 'typo';
 export type PhotoLayout = 'full' | 'duo' | 'trio' | 'grid6' | 'grid9';
 
-export type PageSpec =
+/**
+ * Retouches d'une page par le groupe (éditeur de page) : photos choisies
+ * (id, dans l'ordre des emplacements de la page) et textes réécrits.
+ * Vide : HAKO choisit les photos et les textes.
+ */
+export interface PageEdit { photos?: string[]; title?: string; subtitle?: string }
+export type PageTextKey = 'title' | 'subtitle' | 'body';
+
+type PageSpecBase =
   | { t: 'cover'; style: CoverStyle }
   | { t: 'toc' }
   | { t: 'chapter'; key: string }            // « stop:Florence » ou « day:2027-06-04 »
@@ -51,6 +59,8 @@ export type PageSpec =
   | { t: 'crew' } | { t: 'quotes' } | { t: 'awards' }
   | { t: 'stats' } | { t: 'map' } | { t: 'budget' } | { t: 'bestof' };
 
+export type PageSpec = PageSpecBase & { edit?: PageEdit };
+
 export type TemplateId =
   | 'photo-full' | 'photo-duo' | 'photo-trio' | 'photo-grid6' | 'photo-grid9'
   | 'day' | 'stop' | 'lodging' | 'text'
@@ -59,14 +69,14 @@ export type TemplateId =
 
 export interface ProgrammeLine { time: string; title: string }
 
-export type MagazinePage =
+type MagazinePageBase =
   | { id: string; kind: 'cover'; style: CoverStyle; photo: MagazinePhoto | null; photos: MagazinePhoto[] }
   | { id: string; kind: 'toc'; photo: MagazinePhoto | null }
   | { id: string; kind: 'opening'; chapter: number; eyebrow: string; title: string; subtitle: string; photo: MagazinePhoto | null }
   | { id: string; kind: 'story'; chapter: number; rubric: string; headline: string; programme: ProgrammeLine[]; quote: MagazineQuote | null; photos: MagazinePhoto[] }
   | { id: string; kind: 'photo'; layout: PhotoLayout; photos: MagazinePhoto[]; caption: string | null }
   | { id: string; kind: 'text'; title: string; body: string }
-  | { id: string; kind: 'lodging'; lodging: MagazineSource['lodgings'][number] }
+  | { id: string; kind: 'lodging'; lodging: MagazineSource['lodgings'][number]; photo: MagazinePhoto | null }
   | { id: string; kind: 'crew' }
   | { id: string; kind: 'map' }
   | { id: string; kind: 'budget' }
@@ -76,6 +86,9 @@ export type MagazinePage =
   | { id: string; kind: 'bestof'; photos: MagazinePhoto[] }
   | { id: string; kind: 'notes' }
   | { id: string; kind: 'back' };
+
+/** Une page remplie ; `custom` : ses textes réécrits par le groupe. */
+export type MagazinePage = MagazinePageBase & { custom?: { title?: string; subtitle?: string } };
 
 /** Une page du numéro avec sa place dans le plan (null : page ajoutée pour l'impression ou quatrième) */
 export interface PlacedPage { page: MagazinePage; spec: number | null }

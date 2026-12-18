@@ -3,7 +3,7 @@
 // d'étape (Bricolage Grotesque), barre d'actions ⟵ / « Continuer → ».
 
 import { ComponentProps } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Keyboard, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -80,7 +80,8 @@ interface StepActionsProps {
   variant?: 'dark' | 'accent';
   bottomInset: number;
   /** Icône après le libellé (flèche par défaut, « add » pour un ajout) */
-  icon?: ComponentProps<typeof Ionicons>['name'];
+  /** Icône après le libellé ; null : libellé seul */
+  icon?: ComponentProps<typeof Ionicons>['name'] | null;
 }
 
 /** Barre posée en bas de la page, et au-dessus du clavier quand il est ouvert. */
@@ -88,6 +89,11 @@ function barPosition(keyboard: number, bottomInset: number) {
   return keyboard > 0
     ? { bottom: keyboard, paddingBottom: Spacing.sm }
     : { bottom: 0, paddingBottom: Math.max(bottomInset, Spacing.md) };
+}
+
+/** Ferme le clavier avant de changer de page ou d'étape (sinon il reste ouvert par-dessus la suivante). */
+function withKeyboardDismiss(action: () => void) {
+  return () => { Keyboard.dismiss(); action(); };
 }
 
 export function StepActions({
@@ -98,7 +104,7 @@ export function StepActions({
     <View style={[styles.actions, barPosition(keyboard, bottomInset)]}>
       <AnimatedPressable
         style={styles.backBtn}
-        onPress={onBack}
+        onPress={withKeyboardDismiss(onBack)}
         scaleTo={Motion.pressScaleSmall}
         accessibilityRole="button"
         accessibilityLabel="Retour"
@@ -107,7 +113,7 @@ export function StepActions({
       </AnimatedPressable>
       <AnimatedPressable
         style={[styles.cta, variant === 'accent' && styles.ctaAccent, (disabled || loading) && styles.ctaDisabled]}
-        onPress={onNext}
+        onPress={withKeyboardDismiss(onNext)}
         disabled={disabled || loading}
         haptic="light"
         accessibilityRole="button"
@@ -118,7 +124,7 @@ export function StepActions({
         ) : (
           <>
             <Text style={styles.ctaText}>{label}</Text>
-            <Ionicons name={icon} size={22} color={Colors.textInverted} />
+            {icon && <Ionicons name={icon} size={22} color={Colors.textInverted} />}
           </>
         )}
       </AnimatedPressable>
@@ -143,7 +149,7 @@ export function BackBar({ onBack, bottomInset }: { onBack: () => void; bottomIns
     <View style={[styles.actions, barPosition(keyboard, bottomInset)]}>
       <AnimatedPressable
         style={styles.backBtn}
-        onPress={onBack}
+        onPress={withKeyboardDismiss(onBack)}
         scaleTo={Motion.pressScaleSmall}
         accessibilityRole="button"
         accessibilityLabel="Retour"

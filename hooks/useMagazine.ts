@@ -80,12 +80,12 @@ export function useMagazine(tripId: string) {
   const meta = useMemo(() => ({ toc: tableOfContents(pages), km: source ? tripKm(source.stops) : null }), [pages, source]);
   /** Aperçu d'une ou plusieurs pages (WebView) */
   const previewHtml = (only?: number[]) => (source ? renderMagazineHtml(source, pages, meta, ASSETS, { only, preview: true }) : '');
-  /** Aperçu d'un autre plan (brouillon de l'éditeur) */
-  const previewOf = (draft: readonly PageSpec[]) => {
+  /** Aperçu d'un autre plan (brouillon de l'éditeur) ; `only` + `edit` : une page touchable de l'éditeur de page */
+  const previewOf = useCallback((draft: readonly PageSpec[], opts: { only?: number[]; edit?: { selected: string | null } } = {}) => {
     if (!source) return '';
     const draftPages = materialize(source, draft).map(pl => pl.page);
-    return renderMagazineHtml(source, draftPages, { toc: tableOfContents(draftPages), km: tripKm(source.stops) }, ASSETS, { preview: true });
-  };
+    return renderMagazineHtml(source, draftPages, { toc: tableOfContents(draftPages), km: tripKm(source.stops) }, ASSETS, { preview: true, ...opts });
+  }, [source]);
   /** Fabrique le PDF A4 (polices intégrées) puis ouvre le partage. Renvoie une erreur, ou null. */
   const exportPdf = useCallback(async (): Promise<string | null> => {
     if (!source) return 'Le magazine n’est pas encore prêt.';

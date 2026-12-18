@@ -21,7 +21,11 @@ export interface TicketDetails {
   gate?: string;
   boarding?: string;
   reference?: string;
+  address?: string;     // logement
 }
+
+/** Infos d'un document « Logement » : + sa position (retrouvée une fois, puis gardée). */
+export type LodgingDetails = TicketDetails & { lat?: number; lng?: number };
 
 export interface TripDocumentRow {
   id: string;

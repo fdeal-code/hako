@@ -1,5 +1,5 @@
 // HAKO — Tuiles du dashboard « avant le départ » (maquette « V2 · Dashboard »)
-// [PRÉPARATIFS avant le départ] · DOCUMENTS (nombre) + PLANNING · Carte (moitié) +
+// [VOL DANS TON CALENDRIER] · [PRÉPARATIFS avant le départ] · DOCUMENTS (nombre) + PLANNING · Carte (moitié) +
 // VOS ENVIES · ON T'AIDE + BUDGET.
 // Source unique : utilisé par app/trip/[id]/dashboard.tsx ET par
 // components/home/ExpandedDashboard.tsx (ouverture depuis l'accueil).
@@ -14,8 +14,10 @@ import { Colors, Radii, Spacing, Typography } from '@/constants/theme';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { HelpTile } from '@/components/dashboard/HelpTile';
 import { PREP_STRIP_HEIGHT, PrepStrip } from '@/components/preparation/PrepParts';
+import { CALENDAR_STRIP_HEIGHT, CalendarFlightStrip } from '@/components/import/CalendarFlightStrip';
 import { MapEmptyState } from '@/components/map/MapEmptyState';
 import { StopMarkers } from '@/components/map/StopMarkers';
+import { useCalendarFlightHint } from '@/hooks/useCalendarFlightHint';
 import { useFutureDashboard } from '@/hooks/useFutureDashboard';
 import { useLodgingGaps } from '@/hooks/useLodgingGaps';
 import { TripStop } from '@/types/tripStops';
@@ -25,6 +27,8 @@ import { balanceLabel, formatEuros, plural } from '@/utils/dashboardSummary';
 interface FutureBentoProps {
   tripId: string;
   startDate: string | null;
+  /** Fin du voyage : vols du calendrier à proposer pendant ces dates */
+  endDate?: string | null;
   destination: string;
   stops: readonly TripStop[];
   /** Région de la carte (étapes géolocalisées, sinon destination), null = état vide. */
@@ -50,12 +54,14 @@ function shortDayMonth(day: string): string {
 }
 
 export function FutureBento({
-  tripId, startDate, destination, stops, region, mapCardRef, onMapPress, availableHeight, today,
+  tripId, startDate, endDate = null, destination, stops, region, mapCardRef, onMapPress, availableHeight, today,
 }: FutureBentoProps) {
   // Avant le départ, la bande « Préparatifs » prend une ligne au-dessus des tuiles
   const showPrep = !today;
+  const calendar = useCalendarFlightHint(tripId, startDate, endDate);
+  const showCalendar = calendar.flights.length > 0;
   const tilesHeight = availableHeight === undefined ? undefined
-    : availableHeight - (showPrep ? PREP_STRIP_HEIGHT + ROW_GAP : 0);
+    : availableHeight - (showPrep ? PREP_STRIP_HEIGHT + ROW_GAP : 0) - (showCalendar ? CALENDAR_STRIP_HEIGHT + ROW_GAP : 0);
   const tileHeight = tilesHeight === undefined
     ? TILE_HEIGHT
     : Math.max(TILE_MIN_HEIGHT, Math.min(TILE_HEIGHT, Math.floor((tilesHeight - ROW_GAP * (ROWS - 1)) / ROWS)));
@@ -65,6 +71,7 @@ export function FutureBento({
 
   return (
     <View style={styles.wrap}>
+      {showCalendar && <CalendarFlightStrip tripId={tripId} flights={calendar.flights} onDismiss={calendar.dismiss} />}
       {showPrep && <PrepStrip tripId={tripId} startDate={startDate} />}
 
       {/* Documents + Planning */}

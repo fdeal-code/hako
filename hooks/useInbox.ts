@@ -26,6 +26,8 @@ interface UseInboxResult {
   badgeCount: number;
   refresh: () => void;
   markRead: (notificationId: string) => Promise<void>;
+  removeNotification: (notificationId: string) => Promise<string | null>;
+  removeAllNotifications: () => Promise<string | null>;
   acceptTripInvitation: (invitation: PendingInvitation) => Promise<string | null>;
   declineTripInvitation: (invitationId: string) => Promise<string | null>;
   acceptFriend: (requestId: string) => Promise<string | null>;
@@ -36,7 +38,7 @@ export function useInbox(): UseInboxResult {
   const { session } = useAuth();
   const userId = session?.user?.id ?? null;
   const email = session?.user?.email ?? null;
-  const { notifications, unreadCount, markRead } = useNotifications();
+  const { notifications, unreadCount, markRead, remove: removeNotification, removeAll: removeAllNotifications } = useNotifications();
   const [invitations, setInvitations] = useState<PendingInvitation[]>([]);
   const [friendRequests, setFriendRequests] = useState<FriendRequest[]>([]);
 
@@ -79,6 +81,8 @@ export function useInbox(): UseInboxResult {
     badgeCount: invitations.length + friendRequests.length + unreadCount,
     refresh,
     markRead,
+    removeNotification,
+    removeAllNotifications,
     acceptTripInvitation,
     declineTripInvitation,
     acceptFriend,

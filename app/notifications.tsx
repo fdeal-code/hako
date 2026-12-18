@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Radii, Shadows, Spacing, Typography } from '@/constants/theme';
 import { BackBar, stepActionsSpace } from '@/components/createTrip/CreateTripChrome';
+import { SwipeToDelete } from '@/components/notifications/SwipeToDelete';
 import { useInbox } from '@/hooks/useInbox';
 import { FriendRequest, PendingInvitation } from '@/types/inbox';
 import { AppNotification, TripActivityNotification, isTripActivity } from '@/types/notifications';
@@ -141,11 +142,25 @@ export default function NotificationsScreen() {
       lead={<Lead uri={req.requester?.avatar_url} icon="person" />}
       title={`${req.requester?.nickname ?? 'Quelqu’un'} veut t’ajouter en ami`}
       meta={req.requester?.email ?? 'Demande d’ami'}
+      onPress={() => router.push({ pathname: '/user/[id]', params: { id: req.requester_id } })}
     >
       <Pill label="Accepter" kind="dark" onPress={() => { void run(req.id, () => inbox.acceptFriend(req.id)); }} />
       <Pill label="Refuser" kind="ghost" onPress={() => { void run(req.id, () => inbox.declineFriend(req.id)); }} />
     </TodoCard>
   );
+
+  const remove = (id: string) => {
+    void inbox.removeNotification(id).then(err => { if (err) Alert.alert('Oups', 'Impossible de supprimer, réessaie.'); });
+  };
+  const confirmDeleteAll = () => {
+    Alert.alert('Tout supprimer ?', 'Toutes tes notifications seront effacées. Les invitations et demandes d’ami restent.', [
+      { text: 'Annuler', style: 'cancel' },
+      {
+        text: 'Tout supprimer', style: 'destructive',
+        onPress: () => { void inbox.removeAllNotifications().then(err => { if (err) Alert.alert('Oups', 'Impossible de supprimer, réessaie.'); }); },
+      },
+    ]);
+  };
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
@@ -153,6 +168,11 @@ export default function NotificationsScreen() {
 
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Notifications</Text>
+        {inbox.notifications.length > 0 && (
+          <TouchableOpacity onPress={confirmDeleteAll} hitSlop={Spacing.sm} accessibilityRole="button">
+            <Text style={styles.sectionLink}>Tout supprimer</Text>
+          </TouchableOpacity>
+        )}
       </View>
 
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: stepActionsSpace(insets.bottom) }]} showsVerticalScrollIndicator={false}>
@@ -169,8 +189,8 @@ export default function NotificationsScreen() {
             {todoNotifs.map(n => {
               const d = describe(n);
               return (
+                <SwipeToDelete key={n.id} onDelete={() => remove(n.id)}>
                 <TodoCard
-                  key={n.id}
                   lead={<Lead icon={d.icon} accent={n.type !== 'match_invite'} />}
                   title={d.title}
                   meta={timeAgo(n.created_at)}
@@ -185,6 +205,7 @@ export default function NotificationsScreen() {
                     />
                   )}
                 </TodoCard>
+                </SwipeToDelete>
               );
             })}
           </View>
@@ -196,8 +217,8 @@ export default function NotificationsScreen() {
             {activity.map(n => {
               const d = describe(n);
               return (
+                <SwipeToDelete key={n.id} onDelete={() => remove(n.id)}>
                 <TouchableOpacity
-                  key={n.id}
                   style={styles.activityRow}
                   onPress={() => { void inbox.markRead(n.id); openNotification(n); }}
                   activeOpacity={0.8}
@@ -211,6 +232,7 @@ export default function NotificationsScreen() {
                   </View>
                   {!n.read && isTripActivity(n) && <View style={styles.dot} />}
                 </TouchableOpacity>
+                </SwipeToDelete>
               );
             })}
           </View>

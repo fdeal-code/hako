@@ -62,6 +62,12 @@
           ]
         }
       ],
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "Hako retrouve les vols de ton calendrier pendant tes voyages pour les ranger dans le planning et les documents."
+        }
+      ],
       "expo-sharing",
       "expo-asset"
     ],

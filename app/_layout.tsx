@@ -110,6 +110,7 @@ function AuthGate() {
       <Stack.Screen name="trip/[id]/envies-filters"   options={{ headerShown: false }} />
       <Stack.Screen name="trip/[id]/preparation"      options={{ headerShown: false }} />
       <Stack.Screen name="trip/[id]/import"           options={{ headerShown: false }} />
+      <Stack.Screen name="trip/[id]/getting-there"    options={{ headerShown: false }} />
       <Stack.Screen name="trip/[id]/lodging-new"      options={{ headerShown: false }} />
       <Stack.Screen name="trip/[id]/lodgings"         options={{ headerShown: false }} />
       <Stack.Screen name="trip/[id]/activities"       options={{ headerShown: false }} />
@@ -131,6 +132,10 @@ function AuthGate() {
       <Stack.Screen name="settings/notifications"    options={{ headerShown: false }} />
       <Stack.Screen name="account/edit"              options={{ headerShown: false }} />
       <Stack.Screen name="account/add-friend"        options={{ headerShown: false }} />
+      <Stack.Screen name="account/friends"           options={{ headerShown: false }} />
+      <Stack.Screen name="account/settings"          options={{ headerShown: false }} />
+      <Stack.Screen name="account/trips"             options={{ headerShown: false }} />
+      <Stack.Screen name="user/[id]"                 options={{ headerShown: false }} />
       <Stack.Screen name="notifications"             options={{ headerShown: false }} />
       <Stack.Screen name="reset-password"            options={{ headerShown: false }} />
       <Stack.Screen name="share"                     options={{ headerShown: false, presentation: 'fullScreenModal' }} />

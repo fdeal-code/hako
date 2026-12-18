@@ -3,6 +3,7 @@
 
 import { supabase } from '@/services/supabase';
 import { serviceError, ServiceResult } from '@/services/tripService';
+import { FriendStatus } from '@/types/profile';
 
 export interface Friend {
   id: string;
@@ -74,4 +75,19 @@ export async function removeFriend(userId: string, friendId: string): Promise<Se
     .or(`and(requester_id.eq.${userId},addressee_id.eq.${friendId}),and(requester_id.eq.${friendId},addressee_id.eq.${userId})`);
   if (error) return serviceError(error.message);
   return { data: true, error: null };
+}
+
+/** Où en est l'amitié entre moi et un autre voyageur (et la demande en cours). */
+export async function getFriendStatus(userId: string, otherId: string): Promise<ServiceResult<{ status: FriendStatus; requestId: string | null }>> {
+  const { data, error } = await supabase
+    .from('friendships')
+    .select('id, requester_id, status')
+    .or(`and(requester_id.eq.${userId},addressee_id.eq.${otherId}),and(requester_id.eq.${otherId},addressee_id.eq.${userId})`);
+  if (error) return serviceError(error.message);
+  const rows = (data ?? []) as { id: string; requester_id: string; status: string }[];
+  const accepted = rows.find(r => r.status === STATUS_ACCEPTED);
+  if (accepted) return { data: { status: 'friends', requestId: accepted.id }, error: null };
+  const pending = rows[0];
+  if (!pending) return { data: { status: 'none', requestId: null }, error: null };
+  return { data: { status: pending.requester_id === userId ? 'sent' : 'received', requestId: pending.id }, error: null };
 }

@@ -2,24 +2,25 @@
 // En-tête (type, titre modifiable, case « ajouter »), dates, trajet,
 // référence, prix ; alertes ; choix planning / dépense ; « Modifier » ouvre
 // les champs (dates, heures, lieux, référence, montant).
+// Saisie à la main (manual) : choix du type en haut, champs ouverts d'office ;
+// dates « 31/12 » et heures « 6h » acceptées.
 
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, LinearTransition } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 
 import { Colors, Motion, Radii, Shadows, Spacing, Typography } from '@/constants/theme';
 import { KEYBOARD_DONE_ID } from '@/components/ui/KeyboardDone';
 import { AnimatedPressable } from '@/components/ui/AnimatedPressable';
-import { BOOKING_KIND_META, BookingDraft } from '@/types/bookingImport';
-import { BookingWarning, isTransport } from '@/utils/bookingImport';
+import { BOOKING_KIND_META, BookingDraft, BookingKind } from '@/types/bookingImport';
+import { BookingWarning, dayInputValue, defaultTitle, isTransport, parseDayInput, parseTimeInput } from '@/utils/bookingImport';
 import { parseAmount } from '@/utils/expenseForm';
 
 const ICON = 40;
 const CHECK = 26;
 const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+const MANUAL_KINDS: readonly BookingKind[] = ['flight', 'train', 'bus', 'ferry', 'hotel', 'car', 'activity', 'restaurant', 'other'];
 
 const WARNING_LABEL: Record<BookingWarning | 'duplicate', string> = {
   duplicate: 'Déjà importée ?',
@@ -40,10 +41,12 @@ interface BookingCardProps {
   warnings: readonly (BookingWarning | 'duplicate')[];
   index: number;
   onChange: (patch: Partial<BookingDraft>) => void;
+  /** Saisie à la main : choix du type, champs ouverts */
+  manual?: boolean;
 }
 
-export function BookingCard({ draft: d, warnings, index, onChange }: BookingCardProps) {
-  const [editing, setEditing] = useState(false);
+export function BookingCard({ draft: d, warnings, index, onChange, manual = false }: BookingCardProps) {
+  const [editing, setEditing] = useState(manual);
   const meta = BOOKING_KIND_META[d.kind];
   const start = shortDate(d.start_date, d.start_time);
   const end = shortDate(d.end_date, d.end_time);
@@ -69,6 +72,8 @@ export function BookingCard({ draft: d, warnings, index, onChange }: BookingCard
             style={styles.title}
             value={d.title}
             onChangeText={title => onChange({ title })}
+            placeholder={defaultTitle(d)}
+            placeholderTextColor={Colors.textSecondary}
             multiline
             accessibilityLabel="Titre de la réservation"
           />
@@ -85,6 +90,26 @@ export function BookingCard({ draft: d, warnings, index, onChange }: BookingCard
           {d.include && <Ionicons name="checkmark" size={16} color={Colors.white} />}
         </AnimatedPressable>
       </View>
+
+      {/* Type (saisie à la main) */}
+      {manual && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.kinds}>
+          {MANUAL_KINDS.map(k => (
+            <AnimatedPressable
+              key={k}
+              onPress={() => onChange({ kind: k })}
+              style={[styles.kindChip, d.kind === k && styles.kindChipOn]}
+              scaleTo={Motion.pressScaleSmall}
+              haptic="selection"
+              accessibilityRole="radio"
+              accessibilityState={{ selected: d.kind === k }}
+            >
+              <Ionicons name={BOOKING_KIND_META[k].icon} size={14} color={d.kind === k ? Colors.white : Colors.textPrimary} />
+              <Text style={[styles.toggleText, d.kind === k && styles.toggleTextOn]}>{BOOKING_KIND_META[k].label}</Text>
+            </AnimatedPressable>
+          ))}
+        </ScrollView>
+      )}
 
       {/* Infos lues */}
       <View style={styles.facts}>
@@ -180,23 +205,30 @@ function EditFields({ draft: d, onChange }: { draft: BookingDraft; onChange: (pa
       />
     </View>
   );
-  const dateOrNull = (v: string) => (DATE_RE.test(v.trim()) ? v.trim() : null);
-  const timeOrNull = (v: string) => (TIME_RE.test(v.trim()) ? v.trim() : null);
+  const refYear = Number((d.start_date ?? d.end_date ?? '').slice(0, 4)) || new Date().getFullYear();
+  const dateOrNull = (v: string) => parseDayInput(v, refYear);
+  const timeOrNull = (v: string) => parseTimeInput(v);
+  const [startLabel, endLabel] = isTransport(d.kind) ? ['Départ le', 'Arrivée le'] : d.kind === 'hotel' ? ['Arrivée le', 'Départ le'] : ['Le', 'Jusqu’au'];
 
   return (
     <Animated.View entering={FadeIn.duration(Motion.enter)} style={styles.edit}>
       <View style={styles.row}>
-        {field('Début', d.start_date, v => onChange({ start_date: dateOrNull(v) }), 'AAAA-MM-JJ')}
-        {field('Heure', d.start_time, v => onChange({ start_time: timeOrNull(v) }), 'HH:MM')}
+        {field(startLabel, dayInputValue(d.start_date), v => onChange({ start_date: dateOrNull(v) }), 'JJ/MM')}
+        {field('Heure', d.start_time, v => onChange({ start_time: timeOrNull(v) }), '6h30')}
       </View>
       <View style={styles.row}>
-        {field('Fin', d.end_date, v => onChange({ end_date: dateOrNull(v) }), 'AAAA-MM-JJ')}
-        {field('Heure', d.end_time, v => onChange({ end_time: timeOrNull(v) }), 'HH:MM')}
+        {field(endLabel, dayInputValue(d.end_date), v => onChange({ end_date: dateOrNull(v) }), 'JJ/MM')}
+        {field('Heure', d.end_time, v => onChange({ end_time: timeOrNull(v) }), '9h10')}
       </View>
       {isTransport(d.kind) && (
         <View style={styles.row}>
-          {field('Départ', d.from_place, v => onChange({ from_place: v.trim() || null }), 'Paris CDG')}
-          {field('Arrivée', d.to_place, v => onChange({ to_place: v.trim() || null }), 'Tokyo HND')}
+          {field('De', d.from_place, v => onChange({ from_place: v.trim() || null }), 'Paris CDG')}
+          {field('Vers', d.to_place, v => onChange({ to_place: v.trim() || null }), 'Tokyo HND')}
+        </View>
+      )}
+      {!isTransport(d.kind) && (
+        <View style={styles.row}>
+          {field('Adresse ou ville', d.address ?? d.city, v => onChange({ address: v.trim() || null }), d.kind === 'hotel' ? 'Rua das Flores 12, Porto' : 'Porto')}
         </View>
       )}
       <View style={styles.row}>
@@ -234,6 +266,12 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   checkOn: { backgroundColor: Colors.accent, borderColor: Colors.accent },
+  kinds: { gap: Spacing.xs + 2 },
+  kindChip: {
+    flexDirection: 'row', alignItems: 'center', gap: Spacing.xs, paddingHorizontal: Spacing.sm2, paddingVertical: Spacing.xs + 2,
+    borderRadius: Radii.full, borderWidth: 1, borderColor: Colors.borderDark,
+  },
+  kindChipOn: { backgroundColor: Colors.primary, borderColor: Colors.primary },
 
   facts: { gap: Spacing.xs + 2 },
   fact: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },

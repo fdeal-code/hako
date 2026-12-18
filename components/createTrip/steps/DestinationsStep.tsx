@@ -1,6 +1,6 @@
 // HAKO — Création · étape 1 « Où part-on ? » (maquette « V2 · 1 Destinations »)
 
-import { ActivityIndicator, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Keyboard, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { Colors, Spacing } from '@/constants/theme';
@@ -57,7 +57,7 @@ export function DestinationsStep({ form }: { form: CreateTripForm }) {
             <TouchableOpacity
               key={city.place_id}
               style={[card.whiteCard, styles.row]}
-              onPress={() => form.addStopFromSuggestion(city)}
+              onPress={() => { Keyboard.dismiss(); form.addStopFromSuggestion(city); }}
               activeOpacity={0.85}
             >
               <Ionicons name="location" size={ICON_SIZE} color={Colors.textInk} />
@@ -80,7 +80,7 @@ export function DestinationsStep({ form }: { form: CreateTripForm }) {
               <TouchableOpacity
                 key={dest.name}
                 style={[card.whiteCard, styles.row]}
-                onPress={() => form.addStopFromPopular(dest.name, dest.country)}
+                onPress={() => { Keyboard.dismiss(); form.addStopFromPopular(dest.name, dest.country); }}
                 activeOpacity={0.85}
               >
                 <Ionicons name="location-outline" size={ICON_SIZE} color={Colors.textInk} />

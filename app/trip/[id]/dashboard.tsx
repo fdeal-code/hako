@@ -282,6 +282,7 @@ export default function DashboardScreen() {
                 availableHeight={sheetHeight > 0 ? sheetHeight - styles.scroll.paddingTop - navReserve : undefined}
                 tripId={id ?? ''}
                 startDate={trip?.start_date ?? ''}
+                endDate={trip?.end_date ?? null}
                 destination={trip?.destination ?? ''}
                 stops={stops}
                 region={futureMapRegion}
@@ -324,6 +325,7 @@ export default function DashboardScreen() {
                 availableHeight={sheetHeight > 0 ? sheetHeight - styles.scroll.paddingTop - navReserve - NOW_CARD_HEIGHT - styles.scroll.gap : undefined}
                 tripId={id ?? ''}
                 startDate={trip?.start_date ?? ''}
+                endDate={trip?.end_date ?? null}
                 destination={trip?.destination ?? ''}
                 stops={stops}
                 region={ongoingRegion ?? futureMapRegion}

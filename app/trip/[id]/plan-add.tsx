@@ -241,7 +241,7 @@ export default function PlanAddScreen() {
           onBack={() => (wishId || manual === '1' ? router.back() : p.backToChoose())}
           onNext={() => { void onSave(); }}
           label="Ajouter au planning"
-          icon="add"
+          icon={null}
           variant="accent"
           disabled={!p.canSave}
           loading={p.saving}

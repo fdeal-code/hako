@@ -2,7 +2,7 @@
 // remplace « Album imprimé »). Les vraies pages pré-assemblées par HAKO
 // (photos, phrases cultes, trophées), le format, les exemplaires par membre
 // (−10 % dès 4) et le total. « Modifier les pages » ouvre l'éditeur ; toucher
-// une vignette feuillette tout le numéro.
+// une vignette ouvre l'éditeur de cette page (photos, textes, modèle).
 // « Télécharger le PDF » (gratuit) fabrique le numéro en A4 et ouvre le
 // partage. La commande (impression Prodigi + paiement) ouvre à l'étape
 // suivante : en attendant, « Commander » enregistre l'envie.
@@ -72,9 +72,9 @@ export default function MagazineScreen() {
               <TouchableOpacity
                 key={pg.id}
                 activeOpacity={0.9}
-                onPress={() => router.push({ pathname: '/trip/[id]/magazine-pages', params: { id: tripId } })}
+                onPress={() => router.push({ pathname: '/trip/[id]/magazine-edit', params: { id: tripId, page: String(i) } })}
                 style={styles.thumb}
-                accessibilityLabel={`Page ${i + 1}`}
+                accessibilityLabel={`Modifier la page ${i + 1}`}
               >
                 <MagazinePageView html={m.previewHtml([i])} width={THUMB_W} />
               </TouchableOpacity>

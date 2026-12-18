@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { realtimeChannel, supabase } from '@/services/supabase';
-import { getMyNotifications, markNotificationRead } from '@/services/notificationService';
+import { deleteAllNotifications, deleteNotification, getMyNotifications, markNotificationRead } from '@/services/notificationService';
 import { useAuth } from '@/contexts/AuthContext';
 import { AppNotification } from '@/types/notifications';
 
@@ -16,6 +16,9 @@ interface UseNotificationsResult {
   error: string | null;
   refresh: () => Promise<void>;
   markRead: (notificationId: string) => Promise<void>;
+  /** Supprime (disparaît tout de suite ; revient si l'envoi échoue) */
+  remove: (notificationId: string) => Promise<string | null>;
+  removeAll: () => Promise<string | null>;
 }
 
 export function useNotifications(): UseNotificationsResult {
@@ -56,6 +59,21 @@ export function useNotifications(): UseNotificationsResult {
     void refresh();
   }, [refresh]);
 
+  const remove = useCallback(async (notificationId: string) => {
+    setNotifications(prev => prev.filter(n => n.id !== notificationId));
+    const { error: err } = await deleteNotification(notificationId);
+    if (err !== null) void refresh();
+    return err;
+  }, [refresh]);
+
+  const removeAll = useCallback(async () => {
+    if (!userId) return null;
+    setNotifications([]);
+    const { error: err } = await deleteAllNotifications(userId);
+    if (err !== null) void refresh();
+    return err;
+  }, [userId, refresh]);
+
   return {
     notifications,
     unreadCount: notifications.filter(n => !n.read).length,
@@ -63,5 +81,7 @@ export function useNotifications(): UseNotificationsResult {
     error,
     refresh,
     markRead,
+    remove,
+    removeAll,
   };
 }

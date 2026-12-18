@@ -59,3 +59,25 @@ export interface ImportResult {
   planning: number;
   expenses: number;
 }
+
+/**
+ * Événement du calendrier du téléphone (import des vols). Jour et heure sont
+ * ceux de l'horloge, dans le fuseau de l'événement (« 31 déc. à 06:00 »).
+ */
+export interface CalendarEventLite {
+  id: string;
+  title: string;
+  location: string | null;
+  notes: string | null;
+  startDay: string;
+  startTime: string | null;
+  endDay: string;
+  endTime: string | null;
+  allDay: boolean;
+}
+
+/** Vol repéré dans le calendrier, prêt à être vérifié puis ajouté. */
+export interface CalendarFlight {
+  eventId: string;
+  booking: ParsedBooking;
+}

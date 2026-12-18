@@ -159,11 +159,13 @@ export function ShiftStepper({ onShift, disabled }: { onShift: (days: number) =>
 }
 
 // ─── Membre ──────────────────────────────────────────────────────────────────
-export function MemberRow({ member, isMe, canRemove, onRemove }: {
+export function MemberRow({ member, isMe, canRemove, onRemove, onPress }: {
   member: TripSettingsMember; isMe: boolean; canRemove: boolean; onRemove: () => void;
+  /** Ouvrir son profil (pas pour soi) */
+  onPress?: () => void;
 }) {
   return (
-    <View style={styles.row}>
+    <TouchableOpacity style={styles.row} onPress={onPress} disabled={!onPress} activeOpacity={0.85} accessibilityRole={onPress ? 'button' : undefined}>
       <Avatar name={member.nickname} uri={member.avatarUrl ?? undefined} size={AVATAR_SIZE} />
       <View style={styles.rowText}>
         <Text style={styles.rowTitle} numberOfLines={1}>{isMe ? `${member.nickname} (toi)` : member.nickname}</Text>
@@ -174,7 +176,8 @@ export function MemberRow({ member, isMe, canRemove, onRemove }: {
           <Ionicons name="close-circle-outline" size={22} color={Colors.textMuted} />
         </TouchableOpacity>
       )}
-    </View>
+      {onPress && !canRemove && <Ionicons name="chevron-forward" size={18} color={Colors.textMuted} />}
+    </TouchableOpacity>
   );
 }
 

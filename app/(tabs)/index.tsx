@@ -14,7 +14,7 @@ import { router } from 'expo-router';
 import Animated, { Easing, FadeInDown, ReduceMotion, withTiming } from 'react-native-reanimated';
 
 import { ExpandedDashboard, CardLayout } from '@/components/home/ExpandedDashboard';
-import { FirstTripEmpty } from '@/components/home/FirstTripEmpty';
+import { CreateTripFrame, FirstTripEmpty } from '@/components/home/FirstTripEmpty';
 import { InvitationBanner } from '@/components/home/InvitationBanner';
 import { NextTripCard } from '@/components/home/NextTripCard';
 import { OtherTripCard } from '@/components/home/OtherTripCard';
@@ -154,7 +154,9 @@ export default function HomeScreen() {
         {/* Header */}
         <View style={styles.header}>
           <View style={styles.headerLeft}>
-            <Avatar name={nickname} uri={avatarUrl} size={48} />
+            <TouchableOpacity onPress={() => router.navigate('/profile')} activeOpacity={0.85} accessibilityRole="button" accessibilityLabel="Mon profil">
+              <Avatar name={nickname} uri={avatarUrl} size={48} />
+            </TouchableOpacity>
             <Text style={styles.greeting} numberOfLines={1}>Hello, {nickname} !</Text>
           </View>
           <TouchableOpacity style={styles.bell} onPress={() => router.push('/notifications')} activeOpacity={0.85} accessibilityLabel="Notifications">
@@ -182,16 +184,23 @@ export default function HomeScreen() {
           <FirstTripEmpty onCreate={() => router.push('/trip/create')} />
         ) : (
           <>
-            {nextTrip && (
-              <Animated.View entering={FadeInDown.duration(Motion.enter).reduceMotion(ReduceMotion.System)}>
-                <NextTripCard trip={nextTrip} onExpand={layout => handleExpand(nextTrip, layout)} />
-              </Animated.View>
-            )}
+            {/* Prochain voyage, sinon le cadre « Créer un voyage » à sa place */}
+            <Animated.View entering={FadeInDown.duration(Motion.enter).reduceMotion(ReduceMotion.System)}>
+              {nextTrip
+                ? <NextTripCard trip={nextTrip} onExpand={layout => handleExpand(nextTrip, layout)} />
+                : (
+                  <CreateTripFrame
+                    title="Pas encore de prochain voyage"
+                    subtitle="On repart ? Crée le voyage et invite ta bande."
+                    onCreate={() => router.push('/trip/create')}
+                  />
+                )}
+            </Animated.View>
 
             {others.length > 0 && (
               <Animated.View entering={FadeInDown.delay(Motion.stagger * 2).duration(Motion.enter).reduceMotion(ReduceMotion.System)} style={styles.section}>
                 <View style={styles.sectionRow}>
-                  <Text style={styles.sectionLabel}>{nextTrip ? 'TES AUTRES VOYAGES' : 'TES VOYAGES'}</Text>
+                  <Text style={styles.sectionLabel}>{nextTrip ? 'TES AUTRES VOYAGES' : 'TES VOYAGES PASSÉS'}</Text>
                   <TouchableOpacity onPress={() => setShowAllTrips(v => !v)} hitSlop={10}>
                     <Text style={styles.sectionLink}>{showAllTrips ? 'Réduire' : `Tout voir (${others.length})`}</Text>
                   </TouchableOpacity>

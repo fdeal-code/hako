@@ -171,6 +171,7 @@ export default function TripSettingsScreen() {
                   isMe={m.userId === s.userId}
                   canRemove={s.isOwner && m.userId !== s.userId}
                   onRemove={() => confirmRemove(m.userId, m.nickname)}
+                  onPress={m.userId === s.userId ? undefined : () => router.push({ pathname: '/user/[id]', params: { id: m.userId } })}
                 />
               </View>
             ))}
@@ -178,6 +179,8 @@ export default function TripSettingsScreen() {
             <SettingsRow icon="link-outline" title="Partager le lien d’invitation" value="WhatsApp, Messages…" onPress={() => { void shareInvite(); }} />
             <Divider />
             <SettingsRow icon="person-add-outline" title="Inviter des amis" value="Depuis tes amis Hako ou par e-mail" onPress={() => router.push({ pathname: '/trip/[id]/invite', params: { id: tripId } })} />
+            <Divider />
+            <SettingsRow icon="flag-outline" title="Départ et transport" value="D’où vous partez, en quoi" onPress={() => router.push({ pathname: '/trip/[id]/getting-there', params: { id: tripId } })} />
           </SettingsGroup>
 
           <SettingsGroup title="PRÉFÉRENCES">

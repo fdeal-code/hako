@@ -4,6 +4,7 @@ import {
   Text,
   StyleSheet,
   ActivityIndicator,
+  Keyboard,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Radii, Spacing } from '@/constants/theme';
@@ -31,7 +32,7 @@ export function ActionButton({
   return (
     <TouchableOpacity
       style={[s.btn, s[variant], (disabled || loading) && s.disabled]}
-      onPress={onPress}
+      onPress={() => { Keyboard.dismiss(); onPress(); }}
       disabled={disabled || loading}
       activeOpacity={0.85}
     >

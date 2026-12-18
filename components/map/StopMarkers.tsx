@@ -14,6 +14,8 @@ interface StopMarkersProps {
   /** Étiquette « Rome · 3 nuits » sous le repère (cartes plein écran). */
   showLabels?: boolean;
   onStopPress?: (stop: TripStop) => void;
+  /** false : tracé seul, sans les repères des villes (carte plein écran : villes en haut) */
+  pins?: boolean;
 }
 
 const PIN_SIZE = 30;
@@ -25,7 +27,7 @@ function nights(stop: TripStop): number {
   return Math.round((Date.parse(stop.end_date) - Date.parse(stop.start_date)) / MS_PER_DAY);
 }
 
-export function StopMarkers({ stops, showLabels = false, onStopPress }: StopMarkersProps) {
+export function StopMarkers({ stops, showLabels = false, onStopPress, pins = true }: StopMarkersProps) {
   const located = stops.filter(
     (s): s is TripStop & { lat: number; lng: number } => s.lat !== null && s.lng !== null,
   );
@@ -41,7 +43,7 @@ export function StopMarkers({ stops, showLabels = false, onStopPress }: StopMark
           lineDashPattern={ROUTE_DASH}
         />
       )}
-      {located.map(stop => {
+      {pins && located.map(stop => {
         const n = nights(stop);
         return (
           <Marker

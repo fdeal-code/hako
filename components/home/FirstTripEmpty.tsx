@@ -1,4 +1,6 @@
 // HAKO — Accueil : premier lancement (maquette « Accueil · Premier lancement »)
+// CreateTripFrame (le cadre pointillé « Créer un voyage ») sert aussi quand
+// il n'y a plus de prochain voyage : il prend la place de la grande carte.
 
 import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -14,26 +16,37 @@ const STEPS = [
 ];
 const STEP_COLORS = [Colors.primary, Colors.accent, Colors.textMuted];
 
+/** Cadre pointillé : logo, titre, « Créer un voyage » et « J'ai un lien d'invitation ». */
+export function CreateTripFrame({ title, subtitle, onCreate }: { title: string; subtitle: string; onCreate: () => void }) {
+  return (
+    <View style={styles.hero}>
+      <View style={styles.logo}><Text style={styles.logoText}>H</Text></View>
+      <Text style={styles.title}>{title}</Text>
+      <Text style={styles.sub}>{subtitle}</Text>
+      <TouchableOpacity style={[styles.btn, styles.btnAccent]} onPress={onCreate} activeOpacity={0.85}>
+        <Ionicons name="add" size={20} color={Colors.textInverted} />
+        <Text style={[styles.btnText, styles.btnTextOn]}>Créer un voyage</Text>
+      </TouchableOpacity>
+      <TouchableOpacity
+        style={[styles.btn, styles.btnGhost]}
+        onPress={() => Alert.alert('Lien d’invitation', 'Ouvre le lien reçu (WhatsApp, SMS…) : il t’amène directement dans le voyage.')}
+        activeOpacity={0.85}
+      >
+        <Ionicons name="link" size={18} color={Colors.textPrimary} />
+        <Text style={styles.btnText}>J’ai un lien d’invitation</Text>
+      </TouchableOpacity>
+    </View>
+  );
+}
+
 export function FirstTripEmpty({ onCreate }: { onCreate: () => void }) {
   return (
     <View style={styles.wrap}>
-      <View style={styles.hero}>
-        <View style={styles.logo}><Text style={styles.logoText}>H</Text></View>
-        <Text style={styles.title}>Ton premier voyage commence ici</Text>
-        <Text style={styles.sub}>Une boîte pour tout mettre : envies, votes, planning, budget.</Text>
-        <TouchableOpacity style={[styles.btn, styles.btnAccent]} onPress={onCreate} activeOpacity={0.85}>
-          <Ionicons name="add" size={20} color={Colors.textInverted} />
-          <Text style={[styles.btnText, styles.btnTextOn]}>Créer un voyage</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.btn, styles.btnGhost]}
-          onPress={() => Alert.alert('Lien d’invitation', 'Ouvre le lien reçu (WhatsApp, SMS…) : il t’amène directement dans le voyage.')}
-          activeOpacity={0.85}
-        >
-          <Ionicons name="link" size={18} color={Colors.textPrimary} />
-          <Text style={styles.btnText}>J’ai un lien d’invitation</Text>
-        </TouchableOpacity>
-      </View>
+      <CreateTripFrame
+        title="Ton premier voyage commence ici"
+        subtitle="Une boîte pour tout mettre : envies, votes, planning, budget."
+        onCreate={onCreate}
+      />
 
       <Text style={styles.label}>COMMENT ÇA MARCHE</Text>
       <View style={styles.steps}>

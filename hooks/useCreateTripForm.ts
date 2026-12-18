@@ -258,17 +258,17 @@ export function useCreateTripForm() {
   /* ── Création ── */
   const [creating, setCreating] = useState(false);
 
-  /** Crée le voyage ; renvoie un message d'erreur affichable, ou null si OK. */
-  const create = useCallback(async (skipStyle: boolean): Promise<string | null> => {
-    if (creating) return null;
-    if (!userId) return 'Connecte-toi pour créer un voyage.';
-    if (!startDate || !endDate) return 'Choisis tes dates.';
+  /** Crée le voyage ; renvoie son id, ou un message d'erreur affichable. */
+  const create = useCallback(async (skipStyle: boolean): Promise<{ tripId: string | null; error: string | null }> => {
+    if (creating) return { tripId: null, error: null };
+    if (!userId) return { tripId: null, error: 'Connecte-toi pour créer un voyage.' };
+    if (!startDate || !endDate) return { tripId: null, error: 'Choisis tes dates.' };
     setCreating(true);
     try {
       let coverImageUrl: string | null = null;
       if (coverUri) {
         const upload = await uploadCoverImage(userId, coverUri);
-        if (upload.error !== null) return upload.error;
+        if (upload.error !== null) return { tripId: null, error: upload.error };
         coverImageUrl = upload.data;
       } else if (selectedCover) {
         coverImageUrl = selectedCover.uri;
@@ -293,7 +293,7 @@ export function useCreateTripForm() {
         vibes: skipStyle ? [] : vibes,
         budget_per_person: skipStyle ? null : budget,
       });
-      if (error !== null) return error;
+      if (error !== null) return { tripId: null, error };
 
       // Non bloquant : le voyage existe, les étapes se gèrent ensuite dans l'itinéraire
       const stopsResult = await createTripStops(trip.id, newStops);
@@ -309,7 +309,7 @@ export function useCreateTripForm() {
       }
 
       tripEvents.emit();
-      return null;
+      return { tripId: trip.id, error: null };
     } finally {
       setCreating(false);
     }

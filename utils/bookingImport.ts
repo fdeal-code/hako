@@ -18,6 +18,8 @@ export interface BookingLike {
   travelers: string[];
   total_price: number | null;
   currency: string | null;
+  address?: string | null;
+  city?: string | null;
 }
 
 export interface PlanningSlot { title: string; day: string; start: string | null; end: string | null; notes: string | null }
@@ -61,6 +63,7 @@ export function ticketDetailsFor(b: BookingLike): Record<string, string> {
     set('arrival', b.end_time);
   }
   set('reference', b.reference);
+  if (b.kind === 'hotel') set('address', b.address ?? b.city ?? null);
   if (b.travelers.length > 0) details.passenger = b.travelers.join(', ');
   return details;
 }
@@ -123,4 +126,76 @@ export function isDuplicate(b: BookingLike, existing: readonly { reference: stri
   if (!b.reference) return false;
   const day = bookingDay(b);
   return existing.some(e => e.reference === b.reference && e.day === day);
+}
+
+// ─── Saisie à la main (et vols du calendrier) ────────────────────────────────
+
+const KIND_LABEL: Record<Kind, string> = {
+  flight: 'Vol', train: 'Train', bus: 'Bus', ferry: 'Ferry', hotel: 'Logement',
+  car: 'Voiture', activity: 'Activité', restaurant: 'Restaurant', other: 'Réservation',
+};
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+/** « 31/12 », « 31/12/2026 », « 31.12.26 » ou « 2026-12-31 » → 2026-12-31 (année manquante : refYear). */
+export function parseDayInput(value: string, refYear: number): string | null {
+  const v = value.trim();
+  const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(v);
+  const fr = /^(\d{1,2})[/.\- ](\d{1,2})(?:[/.\- ](\d{2}|\d{4}))?$/.exec(v);
+  const [y, m, d] = iso
+    ? [Number(iso[1]), Number(iso[2]), Number(iso[3])]
+    : fr ? [fr[3] ? (fr[3].length === 2 ? 2000 + Number(fr[3]) : Number(fr[3])) : refYear, Number(fr[2]), Number(fr[1])] : [0, 0, 0];
+  if (!y || m < 1 || m > 12 || d < 1) return null;
+  const date = new Date(Date.UTC(y, m - 1, d));
+  if (date.getUTCMonth() !== m - 1) return null; // 31/02
+  return `${y}-${pad2(m)}-${pad2(d)}`;
+}
+
+/** 2026-12-31 → « 31/12/2026 » (valeur affichée dans le champ). */
+export function dayInputValue(day: string | null): string {
+  if (!day) return '';
+  const [y, m, d] = day.split('-');
+  return `${d}/${m}/${y}`;
+}
+
+/** « 6h », « 06h05 », « 6:05 », « 0605 », « 18.30 » → « 06:00 », « 06:05 »… */
+export function parseTimeInput(value: string): string | null {
+  const v = value.trim().toLowerCase();
+  const m = /^(\d{1,2})\s*(?:[:h.]\s*(\d{2})?)?$/.exec(v) ?? /^(\d{2})(\d{2})$/.exec(v);
+  if (!m) return null;
+  const h = Number(m[1]);
+  const min = m[2] ? Number(m[2]) : 0;
+  return h <= 23 && min <= 59 ? `${pad2(h)}:${pad2(min)}` : null;
+}
+
+/** Titre quand on n'en a pas écrit : « Vol Paris → Lisbonne », « Logement · Porto », « Train ». */
+export function defaultTitle(b: Pick<BookingLike, 'kind' | 'from_place' | 'to_place'> & { city?: string | null }): string {
+  const label = KIND_LABEL[b.kind];
+  if (b.from_place && b.to_place) return `${label} ${b.from_place} → ${b.to_place}`;
+  const place = b.to_place ?? b.city ?? b.from_place;
+  return place ? `${label} · ${place}` : label;
+}
+
+function frenchDay(day: string): string {
+  return dayInputValue(day);
+}
+
+/**
+ * Texte gardé comme document quand il n'y a pas de confirmation
+ * (vols lus dans le calendrier, saisie à la main).
+ */
+export function bookingSummary(bookings: readonly BookingLike[], origin: 'calendar' | 'manual'): string {
+  const blocks = bookings.map(b => {
+    const transport = isTransport(b.kind);
+    const [startLabel, endLabel] = transport ? ['Départ', 'Arrivée'] : b.kind === 'hotel' ? ['Arrivée', 'Départ'] : ['Début', 'Fin'];
+    const endDay = b.end_date ?? b.start_date;
+    return [
+      b.title,
+      [b.provider, b.reference].filter(Boolean).join(' · ') || null,
+      b.start_date ? `${startLabel} : ${frenchDay(b.start_date)}${b.start_time ? ` à ${b.start_time}` : ''}${transport && b.from_place ? ` — ${b.from_place}` : ''}` : null,
+      endDay && (b.end_time || b.end_date) ? `${endLabel} : ${frenchDay(endDay)}${b.end_time ? ` à ${b.end_time}` : ''}${transport && b.to_place ? ` — ${b.to_place}` : ''}` : null,
+      b.total_price !== null ? `Montant : ${b.total_price} ${b.currency ?? HOME_CURRENCY}` : null,
+    ].filter(Boolean).join('\n');
+  });
+  const footer = origin === 'calendar' ? 'Ajouté depuis le calendrier du téléphone.' : 'Saisi à la main dans Hako.';
+  return `${blocks.join('\n\n')}\n\n${footer}`;
 }
